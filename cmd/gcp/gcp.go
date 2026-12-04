@@ -27,7 +27,7 @@ Globus Connect Personal agent. 'gcp create mapped' registers an endpoint with
 Globus and prints a setup key you use to configure an installed GCP agent.`,
 	}
 
-	gcpCmd.AddCommand(gcpCreateCmd(), gcpSetSubscriptionIDCmd())
+	gcpCmd.AddCommand(gcpCreateCmd(), gcpUpdateCmd(), gcpSetSubscriptionIDCmd(), gcpSetSubscriptionAdminVerifiedCmd())
 	return gcpCmd
 }
 
@@ -35,7 +35,7 @@ Globus and prints a setup key you use to configure an installed GCP agent.`,
 
 type gcpDocFlags struct {
 	description      string
-	organization    string
+	organization     string
 	department       string
 	contactEmail     string
 	contactInfo      string
@@ -210,10 +210,10 @@ host endpoint.`,
 			}
 
 			doc := map[string]interface{}{
-				"DATA_TYPE":    "shared_endpoint",
-				"display_name": args[0],
+				"DATA_TYPE":     "shared_endpoint",
+				"display_name":  args[0],
 				"host_endpoint": hostID,
-				"host_path":    hostPath,
+				"host_path":     hostPath,
 			}
 			if err := applyDocFlags(cmd, &f, doc); err != nil {
 				return err
