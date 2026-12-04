@@ -7,7 +7,9 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"math"
 	"reflect"
+	"sort"
 	"strconv"
 	"strings"
 	"text/tabwriter"
@@ -137,93 +139,180 @@ func (f *Formatter) formatJSON(data interface{}) error {
 	return nil
 }
 
-// formatCSV formats the data as CSV
-func (f *Formatter) formatCSV(data interface{}, headers []string) error {
-	w := csv.NewWriter(f.Writer)
-	defer w.Flush()
+// table is data resolved into rows of cell values under a header row. A single
+// map passed without headers is a record: headers holds its sorted keys and the
+// one row their values.
+type table struct {
+	headers []string
+	rows    [][]string
+	record  bool
+}
 
-	// Write headers
-	if err := w.Write(headers); err != nil {
-		return fmt.Errorf("failed to write CSV headers: %w", err)
-	}
+// resolveTable turns data into a table. A slice or array yields one row per
+// element, a struct or map one row. Struct fields and map keys are matched to
+// headers case-insensitively (map keys also ignoring "_", "-" and spaces, so
+// "IsError" finds "is_error"). With no headers, the columns of a slice of maps
+// are the sorted union of its keys, and a single map becomes a record.
+func resolveTable(data interface{}, headers []string, format FormatType) (table, error) {
+	value := deref(reflect.ValueOf(data))
+	t := table{headers: headers}
 
-	// Write data
-	value := reflect.ValueOf(data)
-	if value.Kind() == reflect.Pointer {
-		value = value.Elem()
-	}
-
+	var items []reflect.Value
 	switch value.Kind() {
-	case reflect.Slice:
+	case reflect.Slice, reflect.Array:
 		for i := 0; i < value.Len(); i++ {
-			item := value.Index(i)
-			if err := writeCSVRow(w, item, headers); err != nil {
-				return err
-			}
+			items = append(items, value.Index(i))
+		}
+		if len(headers) == 0 {
+			t.headers = mapKeyUnion(items)
 		}
 	case reflect.Struct:
-		if err := writeCSVRow(w, value, headers); err != nil {
-			return err
-		}
+		items = []reflect.Value{value}
 	case reflect.Map:
-		itemsField := value.FieldByName("Items")
-		if itemsField.IsValid() && itemsField.Kind() == reflect.Slice {
-			for i := 0; i < itemsField.Len(); i++ {
-				item := itemsField.Index(i)
-				if err := writeCSVRow(w, item, headers); err != nil {
-					return err
-				}
-			}
-		} else {
-			if err := writeCSVRow(w, value, headers); err != nil {
-				return err
-			}
+		if len(headers) == 0 {
+			t.headers = mapKeyUnion([]reflect.Value{value})
+			t.record = true
 		}
+		items = []reflect.Value{value}
 	default:
-		return fmt.Errorf("unsupported data type for CSV formatting: %v", value.Kind())
+		return t, fmt.Errorf("unsupported data type for %s formatting: %v", format, value.Kind())
 	}
 
-	return nil
+	for _, item := range items {
+		t.rows = append(t.rows, rowValues(item, t.headers))
+	}
+	return t, nil
+}
+
+// deref follows pointers and interfaces to the underlying value; a nil one
+// yields the invalid Value.
+func deref(v reflect.Value) reflect.Value {
+	for v.Kind() == reflect.Pointer || v.Kind() == reflect.Interface {
+		if v.IsNil() {
+			return reflect.Value{}
+		}
+		v = v.Elem()
+	}
+	return v
+}
+
+// mapKeyUnion returns the sorted, de-duplicated keys of the maps among items.
+func mapKeyUnion(items []reflect.Value) []string {
+	seen := map[string]bool{}
+	var keys []string
+	for _, item := range items {
+		item = deref(item)
+		if item.Kind() != reflect.Map {
+			continue
+		}
+		for _, k := range item.MapKeys() {
+			name := fmt.Sprint(k.Interface())
+			if !seen[name] {
+				seen[name] = true
+				keys = append(keys, name)
+			}
+		}
+	}
+	sort.Strings(keys)
+	return keys
+}
+
+// normalizeKey folds case and drops separators, so a header such as
+// "DisplayName" matches a map key such as "display_name".
+var keySeparators = strings.NewReplacer("_", "", "-", "", " ", "")
+
+func normalizeKey(s string) string { return strings.ToLower(keySeparators.Replace(s)) }
+
+// lookupField returns the value for header in a struct or map row, or the
+// invalid Value when the row has none.
+func lookupField(item reflect.Value, header string) reflect.Value {
+	item = deref(item)
+	switch item.Kind() {
+	case reflect.Struct:
+		if field := item.FieldByName(header); field.IsValid() {
+			return field
+		}
+		for j := 0; j < item.NumField(); j++ {
+			if strings.EqualFold(item.Type().Field(j).Name, header) {
+				return item.Field(j)
+			}
+		}
+	case reflect.Map:
+		keyType := item.Type().Key()
+		if keyType.Kind() == reflect.String {
+			if v := item.MapIndex(reflect.ValueOf(header).Convert(keyType)); v.IsValid() {
+				return v
+			}
+		}
+		want := normalizeKey(header)
+		var match reflect.Value
+		var matchKey string
+		for iter := item.MapRange(); iter.Next(); {
+			key := fmt.Sprint(iter.Key().Interface())
+			// Pick the smallest matching key so the choice is deterministic.
+			if normalizeKey(key) == want && (!match.IsValid() || key < matchKey) {
+				match, matchKey = iter.Value(), key
+			}
+		}
+		return match
+	}
+	return reflect.Value{}
+}
+
+// rowValues returns the cell values of a single row of tabular data.
+func rowValues(item reflect.Value, headers []string) []string {
+	row := make([]string, len(headers))
+	for i, header := range headers {
+		if field := lookupField(item, header); field.IsValid() {
+			row[i] = formatValue(field)
+		}
+	}
+	return row
+}
+
+// formatCSV formats the data as CSV
+func (f *Formatter) formatCSV(data interface{}, headers []string) error {
+	t, err := resolveTable(data, headers, FormatCSV)
+	if err != nil {
+		return err
+	}
+
+	w := csv.NewWriter(f.Writer)
+	if err := w.Write(t.headers); err != nil {
+		return fmt.Errorf("failed to write CSV headers: %w", err)
+	}
+	for _, row := range t.rows {
+		if err := w.Write(row); err != nil {
+			return fmt.Errorf("failed to write CSV row: %w", err)
+		}
+	}
+	w.Flush()
+	return w.Error()
 }
 
 // writeCSVRow writes a single row of CSV data
 func writeCSVRow(w *csv.Writer, item reflect.Value, headers []string) error {
-	if item.Kind() == reflect.Pointer {
-		item = item.Elem()
-	}
-
-	row := make([]string, len(headers))
-	for i, header := range headers {
-		field := item.FieldByName(header)
-		if !field.IsValid() {
-			// Try case-insensitive match
-			for j := 0; j < item.NumField(); j++ {
-				if strings.EqualFold(item.Type().Field(j).Name, header) {
-					field = item.Field(j)
-					break
-				}
-			}
-		}
-
-		if field.IsValid() {
-			row[i] = formatValue(field)
-		}
-	}
-
-	return w.Write(row)
+	return w.Write(rowValues(item, headers))
 }
 
 // formatText formats the data as a human-readable table. On a narrow
 // interactive terminal (or when GLOBUS_CLI_FOLD_TABLES forces it) a table too
 // wide for the terminal is folded into stacked rows; otherwise it is laid out
-// in aligned columns.
+// in aligned columns. A record (a map passed without headers) is printed as
+// aligned "key: value" lines.
 func (f *Formatter) formatText(data interface{}, headers []string) error {
-	rows, rowsErr := textRows(data, headers)
+	t, err := resolveTable(data, headers, FormatText)
+	if err == nil && t.record {
+		return writeRecord(f.Writer, t)
+	}
+	if err == nil {
+		headers = t.headers
+	}
 	style := textTableStyle(f.Writer)
 
-	if rowsErr == nil && style.fold && len(headers) > 0 {
-		if table := newFoldTable(headers, rows).fitToWidth(style.width); table.folded {
-			return table.writeFolded(f.Writer, style.bold)
+	if err == nil && style.fold && len(headers) > 0 {
+		if ft := newFoldTable(headers, t.rows).fitToWidth(style.width); ft.folded {
+			return ft.writeFolded(f.Writer, style.bold)
 		}
 	}
 
@@ -243,118 +332,49 @@ func (f *Formatter) formatText(data interface{}, headers []string) error {
 	fmt.Fprintln(w, strings.Join(headerCells, "\t"))
 	fmt.Fprintln(w, strings.Repeat("-", len(headers)*10))
 
-	if rowsErr != nil {
-		return rowsErr
+	if err != nil {
+		return err
 	}
-	for _, row := range rows {
+	for _, row := range t.rows {
 		fmt.Fprintln(w, strings.Join(row, "\t"))
 	}
 	return nil
 }
 
-// textRows extracts the cell values for each table row of data: every element
-// of a slice, or the value itself for a struct.
-func textRows(data interface{}, headers []string) ([][]string, error) {
-	value := reflect.ValueOf(data)
-	if value.Kind() == reflect.Pointer {
-		value = value.Elem()
+// writeRecord prints a record as "key:" and value columns, one key per line.
+func writeRecord(out io.Writer, t table) error {
+	w := tabwriter.NewWriter(out, 0, 0, 1, ' ', 0)
+	for i, key := range t.headers {
+		fmt.Fprintf(w, "%s:\t%s\n", key, t.rows[0][i])
 	}
-
-	var rows [][]string
-	switch value.Kind() {
-	case reflect.Slice:
-		for i := 0; i < value.Len(); i++ {
-			rows = append(rows, textRowValues(value.Index(i), headers))
-		}
-	case reflect.Struct:
-		rows = append(rows, textRowValues(value, headers))
-	case reflect.Map:
-		itemsField := value.FieldByName("Items")
-		if itemsField.IsValid() && itemsField.Kind() == reflect.Slice {
-			for i := 0; i < itemsField.Len(); i++ {
-				rows = append(rows, textRowValues(itemsField.Index(i), headers))
-			}
-		} else {
-			rows = append(rows, textRowValues(value, headers))
-		}
-	default:
-		return nil, fmt.Errorf("unsupported data type for text formatting: %v", value.Kind())
-	}
-	return rows, nil
+	return w.Flush()
 }
 
 // formatUnix formats the data as tab-delimited rows with no header line, for
-// line-oriented processing (the Python CLI's "unix" format).
+// line-oriented processing (the Python CLI's "unix" format). A record (a map
+// passed without headers) is printed as "key<TAB>value" lines.
 func (f *Formatter) formatUnix(data interface{}, headers []string) error {
-	value := reflect.ValueOf(data)
-	if value.Kind() == reflect.Pointer {
-		value = value.Elem()
+	t, err := resolveTable(data, headers, FormatUnix)
+	if err != nil {
+		return err
 	}
-
-	writeRow := func(item reflect.Value) {
-		if item.Kind() == reflect.Pointer {
-			item = item.Elem()
+	if t.record {
+		for i, key := range t.headers {
+			fmt.Fprintf(f.Writer, "%s\t%s\n", key, t.rows[0][i])
 		}
-		cols := make([]string, len(headers))
-		for i, header := range headers {
-			field := item.FieldByName(header)
-			if !field.IsValid() && item.Kind() == reflect.Struct {
-				for j := 0; j < item.NumField(); j++ {
-					if strings.EqualFold(item.Type().Field(j).Name, header) {
-						field = item.Field(j)
-						break
-					}
-				}
-			}
-			if field.IsValid() {
-				cols[i] = formatValue(field)
-			}
-		}
-		fmt.Fprintln(f.Writer, strings.Join(cols, "\t"))
+		return nil
 	}
-
-	switch value.Kind() {
-	case reflect.Slice:
-		for i := 0; i < value.Len(); i++ {
-			writeRow(value.Index(i))
-		}
-	case reflect.Struct:
-		writeRow(value)
-	default:
-		return fmt.Errorf("unsupported data type for unix formatting: %v", value.Kind())
+	for _, row := range t.rows {
+		fmt.Fprintln(f.Writer, strings.Join(row, "\t"))
 	}
 	return nil
 }
 
-// textRowValues returns the cell values of a single row of tabular text data
-func textRowValues(item reflect.Value, headers []string) []string {
-	if item.Kind() == reflect.Pointer {
-		item = item.Elem()
-	}
-
-	rowValues := make([]string, len(headers))
-	for i, header := range headers {
-		field := item.FieldByName(header)
-		if !field.IsValid() {
-			// Try case-insensitive match
-			for j := 0; j < item.NumField(); j++ {
-				if strings.EqualFold(item.Type().Field(j).Name, header) {
-					field = item.Field(j)
-					break
-				}
-			}
-		}
-
-		if field.IsValid() {
-			rowValues[i] = formatValue(field)
-		}
-	}
-
-	return rowValues
-}
-
 // formatValue formats a reflect.Value as a string
 func formatValue(v reflect.Value) string {
+	if v = deref(v); !v.IsValid() {
+		return ""
+	}
 	switch v.Kind() {
 	case reflect.String:
 		return v.String()
@@ -363,11 +383,15 @@ func formatValue(v reflect.Value) string {
 	case reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64:
 		return strconv.FormatUint(v.Uint(), 10)
 	case reflect.Float32, reflect.Float64:
+		// JSON numbers decode to float64; show whole ones as integers.
+		if f := v.Float(); f == math.Trunc(f) && math.Abs(f) < 1e15 {
+			return strconv.FormatInt(int64(f), 10)
+		}
 		return strconv.FormatFloat(v.Float(), 'f', 2, 64)
 	case reflect.Bool:
 		return strconv.FormatBool(v.Bool())
 	case reflect.Slice, reflect.Array:
-		if v.Type().Elem().Kind() == reflect.Uint8 {
+		if v.Kind() == reflect.Slice && v.Type().Elem().Kind() == reflect.Uint8 {
 			// Handle []byte as string
 			return string(v.Bytes())
 		}
@@ -383,18 +407,17 @@ func formatValue(v reflect.Value) string {
 		result.WriteString("]")
 		return result.String()
 	case reflect.Map:
+		keys := v.MapKeys()
+		sort.Slice(keys, func(i, j int) bool { return formatValue(keys[i]) < formatValue(keys[j]) })
 		var result strings.Builder
 		result.WriteString("{")
-		iter := v.MapRange()
-		first := true
-		for iter.Next() {
-			if !first {
+		for i, k := range keys {
+			if i > 0 {
 				result.WriteString(", ")
 			}
-			first = false
-			result.WriteString(formatValue(iter.Key()))
+			result.WriteString(formatValue(k))
 			result.WriteString(": ")
-			result.WriteString(formatValue(iter.Value()))
+			result.WriteString(formatValue(v.MapIndex(k)))
 		}
 		result.WriteString("}")
 		return result.String()

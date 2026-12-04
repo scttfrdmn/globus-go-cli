@@ -54,6 +54,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   longer fail with an SDK validation error. With the default native client
   they now explain that introspection needs a confidential client
   (`GLOBUS_CLIENT_ID`/`GLOBUS_CLIENT_SECRET`, #69).
+- **Text and CSV output no longer panic on map-shaped responses (#76).**
+  Commands that render a raw service document, such as `task pause-info`,
+  crashed in `--format text` and `csv`, and `unix` rejected them. A map with
+  no column list now prints as sorted `key: value` lines (`key<TAB>value` for
+  `unix`, one header row plus one data row for `csv`). A list of maps gets
+  the sorted union of its keys as columns. Map keys match column headers
+  case-insensitively, ignoring `_`, `-` and spaces. Nested maps print in key
+  order, whole JSON numbers print without `.00`, and nil pointers print empty.
 
 ### Changed
 - `api timers` is now the command name and `api timer` its alias, matching
