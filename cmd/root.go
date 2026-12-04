@@ -259,6 +259,7 @@ func addServiceCommands() {
 		getConfigCommand(),
 		getCLIProfileListCommand(),
 		getListCommandsCommand(),
+		getUpdateCommand(),
 		getVersionCommand(),
 	)
 }
