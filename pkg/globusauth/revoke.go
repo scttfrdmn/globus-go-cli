@@ -1,0 +1,117 @@
+// SPDX-License-Identifier: Apache-2.0
+// SPDX-FileCopyrightText: 2026 Scott Friedman and Project Contributors
+package globusauth
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"net/url"
+	"os"
+	"sort"
+	"strings"
+	"time"
+
+	"github.com/scttfrdmn/globus-go-sdk/v4/pkg/tokenstorage"
+)
+
+// AuthBaseURL is the Globus Auth base URL used for token revocation. Tests
+// point it at a mock server.
+var AuthBaseURL = "https://auth.globus.org"
+
+// revokeHTTPClient performs revocation requests.
+var revokeHTTPClient = &http.Client{Timeout: 30 * time.Second}
+
+// NetworkError reports that Globus Auth could not be reached at all, as
+// opposed to Auth answering with an error status. Logout aborts on it (the
+// tokens may still be live) unless told to ignore errors, as the Python CLI
+// does.
+type NetworkError struct{ Err error }
+
+func (e *NetworkError) Error() string { return "cannot reach Globus Auth: " + e.Err.Error() }
+func (e *NetworkError) Unwrap() error { return e.Err }
+
+// RevokeToken revokes one access or refresh token at Globus Auth
+// (POST /v2/oauth2/token/revoke, RFC 7009). A confidential client (non-empty
+// clientSecret) authenticates with HTTP Basic auth; a native client sends its
+// client_id in the form body. Basic auth with an empty secret is not a valid
+// native-client credential, which is the bug Python globus-cli 3.45.0 fixed.
+func RevokeToken(ctx context.Context, clientID, clientSecret, token string) error {
+	form := url.Values{"token": {token}}
+	if clientSecret == "" {
+		form.Set("client_id", clientID)
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost,
+		strings.TrimRight(AuthBaseURL, "/")+"/v2/oauth2/token/revoke", strings.NewReader(form.Encode()))
+	if err != nil {
+		return fmt.Errorf("build revoke request: %w", err)
+	}
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	if clientSecret != "" {
+		req.SetBasicAuth(clientID, clientSecret)
+	}
+	resp, err := revokeHTTPClient.Do(req)
+	if err != nil {
+		return &NetworkError{Err: err}
+	}
+	defer resp.Body.Close()
+	body, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
+	if resp.StatusCode < 200 || resp.StatusCode > 299 {
+		return fmt.Errorf("revoke returned HTTP %d: %s", resp.StatusCode, strings.TrimSpace(string(body)))
+	}
+	return nil
+}
+
+// IsNetworkError reports whether err (or anything it wraps) is a NetworkError.
+func IsNetworkError(err error) bool {
+	var ne *NetworkError
+	return errors.As(err, &ne)
+}
+
+// TokenNamespaces lists every token-storage namespace present in the
+// profile's token file: "globus-cli" for the login tokens, plus any dedicated
+// namespaces used for scoped consents (e.g. manage_projects, per-collection
+// data access). Missing file means no namespaces.
+func TokenNamespaces(profile string) ([]string, error) {
+	path, err := tokenStoragePath(profile)
+	if err != nil {
+		return nil, err
+	}
+	raw, err := os.ReadFile(path)
+	if errors.Is(err, os.ErrNotExist) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("cannot read token storage: %w", err)
+	}
+	var doc struct {
+		ByRS map[string]json.RawMessage `json:"by_rs"`
+	}
+	if len(raw) > 0 {
+		if err := json.Unmarshal(raw, &doc); err != nil {
+			return nil, fmt.Errorf("cannot parse token storage %s: %w", path, err)
+		}
+	}
+	names := make([]string, 0, len(doc.ByRS))
+	for ns := range doc.ByRS {
+		names = append(names, ns)
+	}
+	sort.Strings(names)
+	return names, nil
+}
+
+// NamespaceStore opens the profile's token storage for one namespace.
+func NamespaceStore(profile, namespace string) (*tokenstorage.JSONTokenStorage, error) {
+	path, err := tokenStoragePath(profile)
+	if err != nil {
+		return nil, err
+	}
+	store, err := tokenstorage.NewJSONTokenStorageWithNamespace(path, namespace)
+	if err != nil {
+		return nil, fmt.Errorf("cannot open token storage: %w", err)
+	}
+	return store, nil
+}

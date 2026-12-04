@@ -76,19 +76,24 @@ current profile, including when each expires and its scopes.`,
 	}
 }
 
-// newRevokeAuthClient builds an auth client authenticated with client Basic
-// auth, used for the token revocation endpoint.
-func newRevokeAuthClient(ctx context.Context) (*auth.Client, error) {
+// newIntrospectAuthClient builds an auth client that authenticates as the
+// configured OAuth client with HTTP Basic auth, as token introspection
+// requires. Only confidential clients can introspect: the default native
+// client has no secret, so this returns an actionable error instead of letting
+// Globus Auth reject the request.
+func newIntrospectAuthClient(ctx context.Context) (*auth.Client, error) {
 	clientCfg, err := config.LoadClientConfig()
 	if err != nil {
 		return nil, fmt.Errorf("failed to load client configuration: %w", err)
 	}
-	clientID := clientCfg.ClientID
-	if clientID == "" {
-		clientID = globusauth.DefaultClientID
+	if clientCfg.ClientSecret == "" {
+		return nil, fmt.Errorf("token introspection requires a confidential client; set GLOBUS_CLIENT_ID and GLOBUS_CLIENT_SECRET (the default native client cannot introspect tokens)")
 	}
 	return auth.NewClient(ctx, &core.Config{
-		Authorizer: authorizers.NewBasicAuthAuthorizer(clientID, clientCfg.ClientSecret),
+		Authorizer: authorizers.NewBasicAuthAuthorizer(clientCfg.ClientID, clientCfg.ClientSecret),
+		// The v4 SDK requires explicit scopes; Basic-auth calls request none,
+		// so name the OpenID scope the endpoints relate to.
+		Scopes: []string{"openid"},
 	})
 }
 
@@ -110,7 +115,7 @@ to revoke and remove tokens for every service.`,
 			fmt.Printf("Using profile: %s\n", profile)
 
 			if tokenType == "all" {
-				return logout(cmd)
+				return logout(cmd, false)
 			}
 
 			// Load the stored auth token.
@@ -122,15 +127,18 @@ to revoke and remove tokens for every service.`,
 			ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 			defer cancel()
 
-			authClient, err := newRevokeAuthClient(ctx)
+			clientCfg, err := config.LoadClientConfig()
 			if err != nil {
-				return fmt.Errorf("failed to create auth client: %w", err)
+				return fmt.Errorf("failed to load client configuration: %w", err)
+			}
+			revoke := func(token string) error {
+				return globusauth.RevokeToken(ctx, clientCfg.ClientID, clientCfg.ClientSecret, token)
 			}
 
 			switch tokenType {
 			case "access":
 				fmt.Println("Revoking access token...")
-				if err := authClient.RevokeToken(ctx, td.AccessToken); err != nil {
+				if err := revoke(td.AccessToken); err != nil {
 					return fmt.Errorf("failed to revoke access token: %w", err)
 				}
 				fmt.Println("Access token revoked successfully")
@@ -139,7 +147,7 @@ to revoke and remove tokens for every service.`,
 					return fmt.Errorf("no refresh token available")
 				}
 				fmt.Println("Revoking refresh token...")
-				if err := authClient.RevokeToken(ctx, td.RefreshToken); err != nil {
+				if err := revoke(td.RefreshToken); err != nil {
 					return fmt.Errorf("failed to revoke refresh token: %w", err)
 				}
 				fmt.Println("Refresh token revoked successfully")
@@ -181,7 +189,7 @@ by introspecting it with Globus Auth.`,
 			defer cancel()
 
 			// Introspection authenticates the client with Basic auth.
-			authClient, err := newRevokeAuthClient(ctx)
+			authClient, err := newIntrospectAuthClient(ctx)
 			if err != nil {
 				return fmt.Errorf("failed to create auth client: %w", err)
 			}

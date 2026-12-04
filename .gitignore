@@ -36,3 +36,6 @@ dist/
 # Local multi-module dev workspace (not for CI/consumers)
 go.work
 go.work.sum
+
+# Claude Code agent worktrees
+.claude/worktrees/
