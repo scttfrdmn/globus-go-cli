@@ -14,6 +14,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `GLOBUS_CLI_FOLD_TABLES=0` turns folding off; `=1` forces it (output that
   isn't a terminal then counts as 80 columns). Headers are bold on a terminal.
   Tables that don't fold, and JSON/unix/CSV output, are unchanged.
+- `group set-subscription-admin-verified GROUP_ID SUBSCRIPTION_ID|null` (#57):
+  mark a group as verified by a subscription, or clear it with `null`.
+- `group set-policies GROUP_ID`, the Python path for `group policies set`
+  (#57). Both now accept `--no-high-assurance` and `--no-join-requests`, and
+  check `--visibility`, `--members-visibility` and `--signup-fields` against
+  Python's allowed values.
+- `gcp update mapped COLLECTION_ID` and `gcp update guest COLLECTION_ID`
+  with Python's options, and `gcp set-subscription-admin-verified ENDPOINT_ID
+  STATUS` (#57).
 
 ### Fixed
 - **`globus logout` works again (#67).** With any stored token it failed with

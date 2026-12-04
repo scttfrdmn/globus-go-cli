@@ -178,10 +178,9 @@ Each gap is a GitHub issue:
 - **GCS trees** (`gcs collection ...`, `gcs endpoint ...`, `collection role ...`,
   `collection create guest|mapped`, `endpoint storage-gateway list`): #55.
 - **User credentials** (`gcs/endpoint user-credential ...`): #56.
-- **Group/GCP subscription commands and aliases** (`group get-by-subscription`,
-  `get-subscription-info`, `set-subscription-admin-verified`,
-  `group invite accept|decline`, `group set-policies`,
-  `gcp set-subscription-admin-verified`, `gcp update guest|mapped`): #57.
+- **Group subscription lookups and invite aliases** (`group get-by-subscription`,
+  `get-subscription-info`, `group invite accept|decline`): #57, blocked on SDK
+  result types (globus-go-sdk issues linked there).
 - **Misc** (`task generate-submission-id`, `search delete-by-query`,
   `cli-profile-list`, `update`, `api gcs`): #58. (`api timers` is now an alias of `api timer`.)
 - **Flows login scope** — Python 3.41 requests the Flows `all` scope; the Go

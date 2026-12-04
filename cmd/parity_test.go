@@ -87,6 +87,9 @@ func TestCommandParity(t *testing.T) {
 		"streams tunnel create", "streams tunnel list", "streams tunnel show",
 		"streams tunnel update", "streams tunnel stop", "streams tunnel delete",
 		"streams tunnel events", "streams access-point show",
+		// Python globus-cli group/gcp subscription commands (#57).
+		"group set-policies", "group set-subscription-admin-verified",
+		"gcp update mapped", "gcp update guest", "gcp set-subscription-admin-verified",
 		// Raw API passthrough.
 		"api transfer", "api auth",
 		// Session.
