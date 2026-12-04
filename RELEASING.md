@@ -1,176 +1,47 @@
-# Release Process
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<!-- SPDX-FileCopyrightText: 2025-2026 Scott Friedman and Project Contributors -->
 
-This document describes how to create a new release of the Globus Go CLI.
+# Releasing
 
-## Automated Releases with GoReleaser
+Releases are built by [GoReleaser](https://goreleaser.com/) from a pushed
+`v*` tag (`.github/workflows/release.yml`, config in `.goreleaser.yaml`).
 
-The project uses [GoReleaser](https://goreleaser.com/) for automated releases. When you push a new tag, GitHub Actions automatically:
+## Version numbers
 
-1. Builds binaries for multiple platforms (Linux, macOS, Windows)
-2. Creates GitHub release with changelog
-3. Generates checksums and signs them with Cosign
-4. Builds and pushes Docker images (optional)
-5. Updates Homebrew tap (optional)
+`MAJOR.MINOR.PATCH-N`: `MAJOR.MINOR.PATCH` is the Python globus-sdk version
+the pinned Go SDK ports (e.g. `4.10.0` for globus-go-sdk `v4.10.0-3`), and
+`N` is this project's release number for that SDK version, starting at 1.
+Every `-N` tag is a semver pre-release, so GitHub marks it as one and
+GoReleaser skips the Homebrew and Scoop uploads (`skip_upload: auto`).
 
-## Prerequisites
+## Steps
 
-### For Manual Testing
-```bash
-# Install GoReleaser
-brew install goreleaser
+1. Make sure `main` is green and the milestone's issues are closed or moved.
+2. Open a PR that moves the `## [Unreleased]` entries in `CHANGELOG.md`
+   under `## [X.Y.Z-N] - YYYY-MM-DD`. Merge it once CI passes.
+3. Tag the merge commit and push the tag:
 
-# Or using Go
-go install github.com/goreleaser/goreleaser@latest
-```
+   ```bash
+   git checkout main && git pull
+   git tag -a vX.Y.Z-N -m "Release vX.Y.Z-N"
+   git push origin vX.Y.Z-N
+   ```
 
-### GitHub Secrets Required
+4. Watch the "Release with GoReleaser" workflow. It publishes binaries for
+   macOS, Linux and Windows plus `checksums.txt`. The Docker image is pushed
+   only when the `DOCKER_USERNAME` and `DOCKER_TOKEN` secrets are set.
+5. Check the release: download one archive, verify it against
+   `checksums.txt`, and confirm that `globus version` prints the new version.
+6. Close the milestone.
 
-Configure these secrets in your repository settings (Settings > Secrets and variables > Actions):
+## Fixing a bad tag
 
-- `GITHUB_TOKEN` - Automatically provided by GitHub Actions
-- `DOCKER_USERNAME` - Docker Hub username (optional, for Docker images)
-- `DOCKER_TOKEN` - Docker Hub access token (optional, for Docker images)
-- `HOMEBREW_TAP_GITHUB_TOKEN` - Personal access token for Homebrew tap updates (optional)
-- `SCOOP_BUCKET_GITHUB_TOKEN` - Personal access token for Scoop bucket updates (optional)
-
-## Release Checklist
-
-### 1. Prepare the Release
-
-- [ ] Ensure all tests pass: `go test ./...`
-- [ ] Update `CHANGELOG.md` with release notes
-- [ ] Update version in documentation if needed
-- [ ] Commit all changes
-- [ ] Push to main branch
-
-### 2. Test Locally (Optional)
+If the workflow failed before publishing, delete the tag and re-tag the
+fixed commit:
 
 ```bash
-# Test the build without releasing
-goreleaser build --snapshot --clean
-
-# Test the full release process without publishing
-goreleaser release --snapshot --clean --skip=publish
+git tag -d vX.Y.Z-N
+git push origin :refs/tags/vX.Y.Z-N
 ```
 
-### 3. Create and Push Tag
-
-```bash
-# Create a new tag (semantic versioning)
-git tag -a v3.39.0-3 -m "Release v3.39.0-3"
-
-# Push the tag to trigger the release
-git push origin v3.39.0-3
-```
-
-### 4. Monitor the Release
-
-1. Go to the Actions tab in GitHub
-2. Watch the "Release with GoReleaser" workflow
-3. Once complete, check the Releases page
-
-### 5. Verify the Release
-
-- [ ] Download and test binaries for your platform
-- [ ] Verify checksums
-- [ ] Check Docker images (if enabled)
-- [ ] Test Homebrew installation (if tap is configured)
-- [ ] Test Scoop installation on Windows (if bucket is configured)
-
-## Release Artifacts
-
-Each release includes:
-
-- **Binaries**: Pre-compiled for Linux, macOS, and Windows (amd64 and arm64)
-- **Archives**: `.tar.gz` for Unix, `.zip` for Windows
-- **Checksums**: `checksums.txt` with SHA256 hashes
-- **Signatures**: Cosign signatures for verification
-- **SBOM**: Software Bill of Materials
-- **Docker Images**: Multi-arch images (if configured)
-
-## Version Numbering
-
-This project follows semantic versioning with an additional suffix:
-
-```
-v[MAJOR].[MINOR].[PATCH]-[BUILD]
-```
-
-Where:
-- **MAJOR**: Aligns with upstream Globus CLI major version (3)
-- **MINOR**: Aligns with upstream Globus CLI minor version (39)
-- **PATCH**: Aligns with upstream Globus CLI patch version (0)
-- **BUILD**: Our build number (1, 2, 3, etc.)
-
-Example: `v3.39.0-2` means:
-- Upstream CLI v3.39.0
-- Our 2nd build for this version
-
-## Manual Release Process
-
-If you need to release manually without GitHub Actions:
-
-```bash
-# Set up environment
-export GITHUB_TOKEN="your_github_token"
-
-# Run GoReleaser
-goreleaser release --clean
-```
-
-## Troubleshooting
-
-### Build Fails
-
-1. Check Go version matches `.goreleaser.yaml`
-2. Ensure all dependencies are available
-3. Run `go mod tidy` and `go test ./...`
-
-### Docker Build Fails
-
-1. Verify Docker is running
-2. Check Docker Hub credentials
-3. Test local Docker build: `docker build -t test .`
-
-### Homebrew Tap Update Fails
-
-1. Verify tap repository exists
-2. Check `HOMEBREW_TAP_GITHUB_TOKEN` has correct permissions
-3. Ensure tap repository has `Formula` directory
-
-### Scoop Bucket Update Fails
-
-1. Verify scoop-bucket repository exists
-2. Check `SCOOP_BUCKET_GITHUB_TOKEN` has correct permissions
-3. Ensure bucket repository structure is valid for Scoop
-
-## Rolling Back a Release
-
-If you need to delete a release:
-
-```bash
-# Delete the tag locally
-git tag -d v3.39.0-3
-
-# Delete the tag remotely
-git push origin :refs/tags/v3.39.0-3
-
-# Delete the release on GitHub
-# Go to Releases page and delete manually
-```
-
-## Post-Release Tasks
-
-After a successful release:
-
-1. Announce the release (blog post, social media, etc.)
-2. Update documentation sites if needed
-3. Monitor issue tracker for bug reports
-4. Plan next release
-
-## Resources
-
-- [GoReleaser Documentation](https://goreleaser.com/)
-- [Semantic Versioning](https://semver.org/)
-- [GitHub Actions Documentation](https://docs.github.com/en/actions)
-- [Cosign Documentation](https://docs.sigstore.dev/cosign/overview/)
+If a release was already published, don't reuse its version. Cut `-N+1`.
