@@ -44,6 +44,9 @@ Examples:
 	groupCmd.AddCommand(group.LeaveCmd)
 	groupCmd.AddCommand(group.GetMemberCmd())
 	groupCmd.AddCommand(group.PolicyCmd())
+	// Python globus-cli paths (3.45.0).
+	groupCmd.AddCommand(group.SetPoliciesCmd())
+	groupCmd.AddCommand(group.SetSubscriptionAdminVerifiedCmd())
 
 	return groupCmd
 }
