@@ -14,10 +14,10 @@ import (
 // ls, globus mkdir, globus rm, globus transfer, globus task ..., globus
 // endpoint ...).
 func addTransferCommands(root *cobra.Command) {
-	// The Python CLI also mounts the GCS storage-gateway group under
-	// "endpoint"; it lives with the other GCS commands.
+	// The Python CLI also mounts the GCS storage-gateway and user-credential
+	// groups under "endpoint"; they live with the other GCS commands.
 	endpointCmd := transfer.EndpointCmd()
-	endpointCmd.AddCommand(collection.StorageGatewayCmd())
+	endpointCmd.AddCommand(collection.StorageGatewayCmd(), collection.UserCredentialCmd())
 
 	root.AddCommand(
 		transfer.LsCmd(),

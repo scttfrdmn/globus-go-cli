@@ -14,8 +14,8 @@ import (
 )
 
 // GCSCmd returns the gcs command tree, matching the Python Globus CLI's
-// "gcs collection", "gcs endpoint" and "gcs storage-gateway" groups,
-// plus this CLI's "gcs info" and the earlier
+// "gcs collection", "gcs endpoint", "gcs storage-gateway" and
+// "gcs user-credential" groups, plus this CLI's "gcs info" and the earlier
 // "gcs role" (endpoint and collection roles by flag).
 func GCSCmd() *cobra.Command {
 	gcsCmd := &cobra.Command{
@@ -33,6 +33,7 @@ paste-code login).`,
 		CollectionCmd(),
 		gcsEndpointCmd(),
 		StorageGatewayCmd(),
+		UserCredentialCmd(),
 		gcsInfoCmd(),
 		gcsRoleCmd(),
 	)
