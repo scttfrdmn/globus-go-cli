@@ -13,6 +13,7 @@ import (
 func TestProfilesListsOnlyProfilesWithTokens(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home) // os.UserHomeDir on Windows
 
 	if got, err := Profiles(); err != nil || len(got) != 0 {
 		t.Fatalf("Profiles() with no tokens dir = %v, %v; want none", got, err)

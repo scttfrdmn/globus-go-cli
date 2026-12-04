@@ -29,7 +29,9 @@ type revokeCall struct {
 // revocation at a mock Auth server answering with status.
 func setupLogout(t *testing.T, status int) (*[]revokeCall, *sync.Mutex) {
 	t.Helper()
-	t.Setenv("HOME", t.TempDir())
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home) // os.UserHomeDir on Windows
 	t.Setenv("GLOBUS_CLIENT_ID", "")
 	t.Setenv("GLOBUS_CLIENT_SECRET", "")
 	viper.Set("profile", "")
@@ -189,7 +191,9 @@ func TestLogoutNetworkErrorCancelsUnlessIgnored(t *testing.T) {
 }
 
 func TestLogoutNoTokens(t *testing.T) {
-	t.Setenv("HOME", t.TempDir())
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home) // os.UserHomeDir on Windows
 	out, _, err := runLogout(t, "--yes")
 	if err != nil {
 		t.Fatal(err)

@@ -17,7 +17,9 @@ import (
 // holding token files for the given profiles, as the given current profile.
 func runCLIProfileList(t *testing.T, current string, profiles []string, args ...string) string {
 	t.Helper()
-	t.Setenv("HOME", t.TempDir())
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home) // os.UserHomeDir on Windows
 	tok := globusauth.StoredToken{
 		ResourceServer: "auth.globus.org",
 		AccessToken:    "AgAuthAccessToken",
