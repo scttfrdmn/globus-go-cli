@@ -36,16 +36,21 @@ type groupsRequest struct {
 	body   map[string]interface{}
 }
 
-// useMockGroups points getClient at handler for the duration of the test.
+// useMockGroups points getClient and the raw batch-action requests
+// (getBatchConfig) at handler for the duration of the test.
 func useMockGroups(t *testing.T, handler http.HandlerFunc) {
 	t.Helper()
 	srv := httptest.NewServer(handler)
 	t.Cleanup(srv.Close)
-	orig := getClient
-	getClient = func(ctx context.Context) (*groups.Client, error) {
-		return groups.NewClient(ctx, &core.Config{BaseURL: srv.URL, AccessToken: "test-token", Scopes: []string{"test"}})
+	testConfig := func() *core.Config {
+		return &core.Config{BaseURL: srv.URL, AccessToken: "test-token", Scopes: []string{"test"}}
 	}
-	t.Cleanup(func() { getClient = orig })
+	orig, origBatch := getClient, getBatchConfig
+	getClient = func(ctx context.Context) (*groups.Client, error) {
+		return groups.NewClient(ctx, testConfig())
+	}
+	getBatchConfig = func(context.Context) (*core.Config, error) { return testConfig(), nil }
+	t.Cleanup(func() { getClient, getBatchConfig = orig, origBatch })
 }
 
 // recordRequests serves policies documents and records every request.

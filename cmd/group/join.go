@@ -4,8 +4,6 @@ package group
 
 import (
 	"context"
-	"fmt"
-	"os"
 	"time"
 
 	"github.com/scttfrdmn/globus-go-sdk/v4/pkg/services/groups"
@@ -23,7 +21,8 @@ var JoinCmd = &cobra.Command{
 	Short: "Join a Globus group",
 	Long: `Join a Globus group as a member.
 
-The --identity flag specifies the identity ID that joins the group.
+The --identity flag specifies the identity (an identity ID or a username)
+that joins the group.
 
 Examples:
   # Join a group as a specific identity
@@ -33,7 +32,7 @@ Examples:
 }
 
 func init() {
-	JoinCmd.Flags().StringVar(&joinIdentity, "identity", "", "Identity ID to join the group as (required)")
+	JoinCmd.Flags().StringVar(&joinIdentity, "identity", "", "Identity ID or username to join the group as (required)")
 	JoinCmd.Flags().BoolVar(&joinRequest, "request", false, "Create a join request to be approved by a group administrator instead of joining directly")
 	_ = JoinCmd.MarkFlagRequired("identity")
 }
@@ -45,8 +44,7 @@ func runJoinGroup(cmd *cobra.Command, args []string) error {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
-	// Build a v4 Groups client authorized for the current profile.
-	groupsClient, err := getClient(ctx)
+	identityID, err := resolveIdentity(ctx, joinIdentity, false, "value")
 	if err != nil {
 		return err
 	}
@@ -54,23 +52,18 @@ func runJoinGroup(cmd *cobra.Command, args []string) error {
 	// Join the group via a single batch membership action
 	// (POST /groups/{id}); the API has no dedicated join route. With --request,
 	// submit a join request (request_join) instead of joining directly.
+	action := "join"
 	actions := &groups.BatchMembershipActions{}
 	if joinRequest {
-		actions.RequestJoin = []groups.MemberID{{IdentityID: joinIdentity}}
+		action = "request_join"
+		actions.RequestJoin = memberIDs(identityID)
 	} else {
-		actions.Join = []groups.MemberID{{IdentityID: joinIdentity}}
+		actions.Join = memberIDs(identityID)
 	}
-	_, err = groupsClient.BatchMembershipAction(ctx, groupID, actions)
-	if err != nil {
-		return fmt.Errorf("error joining group: %w", err)
-	}
-
-	// Display success message
-	if joinRequest {
-		fmt.Fprintf(os.Stdout, "Submitted join request for group %s as identity %s.\n", groupID, joinIdentity)
-	} else {
-		fmt.Fprintf(os.Stdout, "Successfully joined group %s as identity %s.\n", groupID, joinIdentity)
-	}
-
-	return nil
+	return batchAction{
+		action:    action,
+		errPrefix: "error joining group",
+		fallback:  "Could not join group",
+		text:      memberRecord(action, "User ID", "Username"),
+	}.apply(ctx, cmd, groupID, actions)
 }

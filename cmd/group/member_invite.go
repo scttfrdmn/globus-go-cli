@@ -4,24 +4,26 @@ package group
 
 import (
 	"context"
-	"fmt"
-	"os"
 	"time"
 
 	"github.com/scttfrdmn/globus-go-sdk/v4/pkg/services/groups"
 	"github.com/spf13/cobra"
 )
 
-var inviteRole string
+var (
+	inviteRole      string
+	inviteProvision bool
+)
 
 // MemberInviteCmd represents the member invite command
 var MemberInviteCmd = &cobra.Command{
-	Use:   "invite GROUP_ID IDENTITY_ID",
+	Use:   "invite GROUP_ID USER",
 	Short: "Invite a member to join a group",
 	Long: `Invite a user to join a Globus group.
 
-The invitee is identified by their Globus identity ID (not an email
-address); the Groups API requires an identity ID for invitations.
+USER may be an identity ID or a username. A username is looked up in Globus
+Auth; with --provision-identity, an identity that does not exist yet is
+created.
 
 Available roles:
   - member: Basic group membership (default)
@@ -40,33 +42,29 @@ Examples:
 
 func init() {
 	MemberInviteCmd.Flags().StringVar(&inviteRole, "role", "member", "Role for the invited member (member, manager, admin)")
+	MemberInviteCmd.Flags().BoolVar(&inviteProvision, "provision-identity", false, "The invited identity will be provisioned if it does not exist")
 }
 
 func runMemberInvite(cmd *cobra.Command, args []string) error {
 	groupID := args[0]
-	identityID := args[1]
 
 	// Create context with timeout
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
-	// Build a v4 Groups client authorized for the current profile.
-	groupsClient, err := getClient(ctx)
+	identityID, err := resolveIdentity(ctx, args[1], inviteProvision, "user value")
 	if err != nil {
 		return err
 	}
 
 	// Invite member via a single batch membership action
 	// (POST /groups/{id}); the API has no dedicated invite route.
-	_, err = groupsClient.BatchMembershipAction(ctx, groupID, &groups.BatchMembershipActions{
+	return batchAction{
+		action:    "invite",
+		errPrefix: "error inviting member",
+		fallback:  "Could not invite the user to the group",
+		text:      memberRecord("invite", "Invited User ID", "Invited User Username"),
+	}.apply(ctx, cmd, groupID, &groups.BatchMembershipActions{
 		Invite: []groups.MemberWithRole{{IdentityID: identityID, Role: inviteRole}},
 	})
-	if err != nil {
-		return fmt.Errorf("error inviting member: %w", err)
-	}
-
-	// Display success message
-	fmt.Fprintf(os.Stdout, "Successfully invited identity %s to group %s with role '%s'.\n", identityID, groupID, inviteRole)
-
-	return nil
 }

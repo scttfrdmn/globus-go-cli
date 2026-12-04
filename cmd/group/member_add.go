@@ -4,8 +4,6 @@ package group
 
 import (
 	"context"
-	"fmt"
-	"os"
 	"time"
 
 	"github.com/scttfrdmn/globus-go-sdk/v4/pkg/services/groups"
@@ -16,9 +14,11 @@ var memberAddRole string
 
 // MemberAddCmd represents the member add command
 var MemberAddCmd = &cobra.Command{
-	Use:   "add GROUP_ID IDENTITY_ID",
+	Use:   "add GROUP_ID USER",
 	Short: "Add a member to a group",
 	Long: `Add a member to a Globus group with a specified role.
+
+USER may be an identity ID or a username.
 
 Available roles:
   - member: Basic group membership (default)
@@ -44,29 +44,24 @@ func init() {
 
 func runMemberAdd(cmd *cobra.Command, args []string) error {
 	groupID := args[0]
-	identityID := args[1]
 
 	// Create context with timeout
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
-	// Build a v4 Groups client authorized for the current profile.
-	groupsClient, err := getClient(ctx)
+	identityID, err := resolveIdentity(ctx, args[1], false, "user value")
 	if err != nil {
 		return err
 	}
 
 	// Add member to group via a single batch membership action
 	// (POST /groups/{id}); the API has no dedicated add-member route.
-	_, err = groupsClient.BatchMembershipAction(ctx, groupID, &groups.BatchMembershipActions{
+	return batchAction{
+		action:    "add",
+		errPrefix: "error adding member",
+		fallback:  "Could not add user to group",
+		text:      memberRecord("add", "Added User ID", "Added User Username"),
+	}.apply(ctx, cmd, groupID, &groups.BatchMembershipActions{
 		Add: []groups.MemberWithRole{{IdentityID: identityID, Role: memberAddRole}},
 	})
-	if err != nil {
-		return fmt.Errorf("error adding member: %w", err)
-	}
-
-	// Display success message
-	fmt.Fprintf(os.Stdout, "Successfully added member %s to group %s with role '%s'.\n", identityID, groupID, memberAddRole)
-
-	return nil
 }
