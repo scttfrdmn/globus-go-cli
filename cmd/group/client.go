@@ -10,6 +10,8 @@ import (
 
 	"github.com/scttfrdmn/globus-go-cli/pkg/config"
 	"github.com/scttfrdmn/globus-go-cli/pkg/globusauth"
+	"github.com/scttfrdmn/globus-go-sdk/v4/pkg/core"
+	"github.com/scttfrdmn/globus-go-sdk/v4/pkg/services/auth"
 	"github.com/scttfrdmn/globus-go-sdk/v4/pkg/services/groups"
 )
 
@@ -21,8 +23,19 @@ import (
 // It is a variable so tests can substitute a client pointed at a mock server.
 var getClient = defaultClient
 
-// defaultClient is the production getClient.
-func defaultClient(ctx context.Context) (*groups.Client, error) {
+// getBatchConfig returns the core config used to POST batch membership
+// actions directly (see batchMembershipAction). It is a variable so tests can
+// point those requests at a mock server.
+var getBatchConfig = groupsConfig
+
+// getAuthClient builds a v4 Auth client for the current profile, used to
+// resolve usernames to identity IDs. It is a variable so tests can substitute
+// a client pointed at a mock server.
+var getAuthClient = defaultAuthClient
+
+// groupsConfig builds a core config for the Groups service, authorized for the
+// current profile.
+func groupsConfig(ctx context.Context) (*core.Config, error) {
 	profile := viper.GetString("profile")
 
 	clientCfg, err := config.LoadClientConfig()
@@ -34,10 +47,40 @@ func defaultClient(ctx context.Context) (*groups.Client, error) {
 	if err != nil {
 		return nil, fmt.Errorf("not logged in: %w", err)
 	}
+	return cfg, nil
+}
+
+// defaultClient is the production getClient.
+func defaultClient(ctx context.Context) (*groups.Client, error) {
+	cfg, err := groupsConfig(ctx)
+	if err != nil {
+		return nil, err
+	}
 
 	client, err := groups.NewClient(ctx, cfg)
 	if err != nil {
 		return nil, fmt.Errorf("failed to create groups client: %w", err)
+	}
+	return client, nil
+}
+
+// defaultAuthClient is the production getAuthClient.
+func defaultAuthClient(ctx context.Context) (*auth.Client, error) {
+	profile := viper.GetString("profile")
+
+	clientCfg, err := config.LoadClientConfig()
+	if err != nil {
+		return nil, fmt.Errorf("failed to load client configuration: %w", err)
+	}
+
+	cfg, err := globusauth.AuthClientConfig(ctx, profile, clientCfg.ClientID, clientCfg.ClientSecret)
+	if err != nil {
+		return nil, fmt.Errorf("not logged in: %w", err)
+	}
+
+	client, err := auth.NewClient(ctx, cfg)
+	if err != nil {
+		return nil, fmt.Errorf("failed to create auth client: %w", err)
 	}
 	return client, nil
 }

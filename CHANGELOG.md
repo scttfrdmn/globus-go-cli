@@ -57,6 +57,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   [--storage-gateway ID]`, `show`, `delete`, `create posix`, `create s3` and
   `create from-json` (inline JSON, a file path, `file:PATH` or `-`).
   GLOBUS_IDENTITY can be a username.
+- `group invite accept GROUP_ID` and `group invite decline GROUP_ID` (#57).
+  Without `--identity`, they answer every pending invitation your identities
+  have for the group. Output is `Accepted invitation as ID (username)`.
 
 ### Fixed
 - **`globus logout` works again (#67).** With any stored token it failed with
@@ -84,6 +87,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the sorted union of its keys as columns. Map keys match column headers
   case-insensitively, ignoring `_`, `-` and spaces. Nested maps print in key
   order, whole JSON numbers print without `.00`, and nil pointers print empty.
+- **`group member` actions, `group join` and `group leave` no longer report
+  success when Groups rejected them (#74).** Groups returns HTTP 200 with an
+  `errors` map for a failed action. These commands now exit 1 with the
+  service's error detail (or Python's fallback message, e.g. `Could not add
+  user to group`). On success, text output is Python's record (`Group ID`,
+  `Added User ID`, `Added User Username`, ...), and `--format json` prints
+  the full response. The USER argument and `--identity` accept a username as
+  well as an identity ID, and `member invite` gains `--provision-identity`.
 
 ### Changed
 - **`collection` output now matches the Python CLI** (#55):
