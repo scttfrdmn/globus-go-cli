@@ -184,8 +184,6 @@ Each gap is a GitHub issue:
   `gcp set-subscription-admin-verified`, `gcp update guest|mapped`): #57.
 - **Misc** (`task generate-submission-id`, `search delete-by-query`,
   `cli-profile-list`, `update`, `api gcs`): #58. (`api timers` is now an alias of `api timer`.)
-- **Output** — folded tables on narrow TTYs (`GLOBUS_CLI_FOLD_TABLES`, 3.42/3.43):
-  #54.
 - **Flows login scope** — Python 3.41 requests the Flows `all` scope; the Go
   CLI still requests `manage_flows` pending a live-login check: #52.
 

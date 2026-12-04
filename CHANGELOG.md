@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Folded table output** (Python CLI 3.42/3.43, #54). In text format on an
+  interactive terminal, a table wider than the terminal folds each row into
+  halves, thirds, or a single column inside a box-drawn grid.
+  `GLOBUS_CLI_FOLD_TABLES=0` turns folding off; `=1` forces it (output that
+  isn't a terminal then counts as 80 columns). Headers are bold on a terminal.
+  Tables that don't fold, and JSON/unix/CSV output, are unchanged.
+
 ### Fixed
 - **`globus logout` works again (#67).** With any stored token it failed with
   `failed to create auth client: ... explicit scopes are required`, revoked

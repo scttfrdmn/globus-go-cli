@@ -213,52 +213,74 @@ func writeCSVRow(w *csv.Writer, item reflect.Value, headers []string) error {
 	return w.Write(row)
 }
 
-// formatText formats the data as human-readable text
+// formatText formats the data as a human-readable table. On a narrow
+// interactive terminal (or when GLOBUS_CLI_FOLD_TABLES forces it) a table too
+// wide for the terminal is folded into stacked rows; otherwise it is laid out
+// in aligned columns.
 func (f *Formatter) formatText(data interface{}, headers []string) error {
+	rows, rowsErr := textRows(data, headers)
+	style := textTableStyle(f.Writer)
+
+	if rowsErr == nil && style.fold && len(headers) > 0 {
+		if table := newFoldTable(headers, rows).fitToWidth(style.width); table.folded {
+			return table.writeFolded(f.Writer, style.bold)
+		}
+	}
+
 	w := tabwriter.NewWriter(f.Writer, 0, 0, 2, ' ', 0)
 	defer w.Flush()
 
-	// Write headers
-	fmt.Fprintln(w, strings.Join(headers, "\t"))
+	// Write headers. The dashed rule below has no tabs, so it ends the
+	// header's tabwriter column block: bold escape codes in the header cells
+	// cannot shift the alignment of the data rows.
+	headerCells := headers
+	if style.bold {
+		headerCells = make([]string, len(headers))
+		for i, h := range headers {
+			headerCells[i] = ansiBold + h + ansiReset
+		}
+	}
+	fmt.Fprintln(w, strings.Join(headerCells, "\t"))
 	fmt.Fprintln(w, strings.Repeat("-", len(headers)*10))
 
-	// Write data
+	if rowsErr != nil {
+		return rowsErr
+	}
+	for _, row := range rows {
+		fmt.Fprintln(w, strings.Join(row, "\t"))
+	}
+	return nil
+}
+
+// textRows extracts the cell values for each table row of data: every element
+// of a slice, or the value itself for a struct.
+func textRows(data interface{}, headers []string) ([][]string, error) {
 	value := reflect.ValueOf(data)
 	if value.Kind() == reflect.Pointer {
 		value = value.Elem()
 	}
 
+	var rows [][]string
 	switch value.Kind() {
 	case reflect.Slice:
 		for i := 0; i < value.Len(); i++ {
-			item := value.Index(i)
-			if err := writeTextRow(w, item, headers); err != nil {
-				return err
-			}
+			rows = append(rows, textRowValues(value.Index(i), headers))
 		}
 	case reflect.Struct:
-		if err := writeTextRow(w, value, headers); err != nil {
-			return err
-		}
+		rows = append(rows, textRowValues(value, headers))
 	case reflect.Map:
 		itemsField := value.FieldByName("Items")
 		if itemsField.IsValid() && itemsField.Kind() == reflect.Slice {
 			for i := 0; i < itemsField.Len(); i++ {
-				item := itemsField.Index(i)
-				if err := writeTextRow(w, item, headers); err != nil {
-					return err
-				}
+				rows = append(rows, textRowValues(itemsField.Index(i), headers))
 			}
 		} else {
-			if err := writeTextRow(w, value, headers); err != nil {
-				return err
-			}
+			rows = append(rows, textRowValues(value, headers))
 		}
 	default:
-		return fmt.Errorf("unsupported data type for text formatting: %v", value.Kind())
+		return nil, fmt.Errorf("unsupported data type for text formatting: %v", value.Kind())
 	}
-
-	return nil
+	return rows, nil
 }
 
 // formatUnix formats the data as tab-delimited rows with no header line, for
@@ -304,8 +326,8 @@ func (f *Formatter) formatUnix(data interface{}, headers []string) error {
 	return nil
 }
 
-// writeTextRow writes a single row of tabular text data
-func writeTextRow(w *tabwriter.Writer, item reflect.Value, headers []string) error {
+// textRowValues returns the cell values of a single row of tabular text data
+func textRowValues(item reflect.Value, headers []string) []string {
 	if item.Kind() == reflect.Pointer {
 		item = item.Elem()
 	}
@@ -328,8 +350,7 @@ func writeTextRow(w *tabwriter.Writer, item reflect.Value, headers []string) err
 		}
 	}
 
-	fmt.Fprintln(w, strings.Join(rowValues, "\t"))
-	return nil
+	return rowValues
 }
 
 // formatValue formats a reflect.Value as a string
