@@ -23,6 +23,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `gcp update mapped COLLECTION_ID` and `gcp update guest COLLECTION_ID`
   with Python's options, and `gcp set-subscription-admin-verified ENDPOINT_ID
   STATUS` (#57).
+- `task generate-submission-id` (#58). Text output is the bare UUID, so
+  `sub_id="$(globus task generate-submission-id)"` works.
+- `search delete-by-query INDEX_ID` with `-q`, `--query-document` and
+  `--advanced` (#58).
+- `cli-profile-list` (#58): lists the profiles with stored login tokens and
+  marks the current one with `->`.
+- `update` (#58): compares the running version with the newest GitHub
+  release (pre-releases included) and prints how to upgrade (`brew`/`scoop`
+  if installed that way, otherwise the release page). It never downloads or
+  replaces the binary.
+- `api gcs ENDPOINT_ID METHOD PATH` (#58): resolves the endpoint's GCS Manager
+  URL via Transfer and uses the endpoint's manage_collections consent.
 
 ### Fixed
 - **`globus logout` works again (#67).** With any stored token it failed with
@@ -44,6 +56,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (`GLOBUS_CLIENT_ID`/`GLOBUS_CLIENT_SECRET`, #69).
 
 ### Changed
+- `api timers` is now the command name and `api timer` its alias, matching
+  the Python CLI. All `api` subcommands reject methods other than
+  HEAD/GET/PUT/POST/PATCH/DELETE before sending, `HEAD` requests succeed, and
+  text output prints the JSON response instead of failing on JSON objects
+  (#58).
 - Toolchain go1.27.4 (#68).
 
 ## [4.10.0-1] - 2026-11-02
