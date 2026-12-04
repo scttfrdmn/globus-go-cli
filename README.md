@@ -249,7 +249,7 @@ For guidelines on ensuring cross-platform compatibility, see [CROSS_PLATFORM.md]
 
 ## Release Process
 
-For information about the release process, see [RELEASE_PROCESS.md](RELEASE_PROCESS.md).
+See [RELEASING.md](RELEASING.md).
 
 ## Release Notes
 

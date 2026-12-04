@@ -54,7 +54,6 @@ archives:
       - README.md
       - LICENSE
       - CHANGELOG.md
-      - RELEASE_NOTES.md
 
 checksum:
   name_template: 'checksums.txt'
