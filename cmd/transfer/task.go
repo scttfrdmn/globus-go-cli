@@ -44,6 +44,7 @@ showing details, canceling, and waiting for completion.`,
 		taskEventListCmd(),
 		taskPauseInfoCmd(),
 		taskUpdateCmd(),
+		taskGenerateSubmissionIDCmd(),
 	)
 
 	return taskCmd
