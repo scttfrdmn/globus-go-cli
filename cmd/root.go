@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"sync"
 
 	"github.com/spf13/cobra"
 	"github.com/spf13/viper"
@@ -83,15 +84,41 @@ func Execute() *cobra.Command {
 
 // ExecuteCmd executes the root command.
 func ExecuteCmd() error {
+	silenceUsageForRunErrors(rootCmd)
 	return rootCmd.Execute()
+}
+
+var silenceUsageOnce sync.Once
+
+// silenceUsageForRunErrors stops cobra from printing a command's full usage
+// when its RunE fails. Cobra validates flags and arguments before RunE, so
+// usage errors still show usage, as in the Python CLI. Runtime errors (not
+// logged in, an API error, ...) print only the error.
+func silenceUsageForRunErrors(root *cobra.Command) {
+	silenceUsageOnce.Do(func() { wrapRunE(root) })
+}
+
+// wrapRunE makes every RunE in the tree under c set SilenceUsage before it
+// runs.
+func wrapRunE(c *cobra.Command) {
+	if run := c.RunE; run != nil {
+		c.RunE = func(cmd *cobra.Command, args []string) error {
+			cmd.SilenceUsage = true
+			return run(cmd, args)
+		}
+	}
+	for _, child := range c.Commands() {
+		wrapRunE(child)
+	}
 }
 
 // ExitCode runs the root command and returns the process exit code, honoring
 // --map-http-status: if the command fails with an error carrying an HTTP status
 // that the user mapped, that mapped code is returned. Otherwise a non-nil error
 // yields 1 and success yields 0. The error (if any) is also returned so the
-// caller can print it.
+// caller can inspect it; cobra has already printed it.
 func ExitCode() (int, error) {
+	silenceUsageForRunErrors(rootCmd)
 	err := rootCmd.Execute()
 	if err == nil {
 		return 0, nil

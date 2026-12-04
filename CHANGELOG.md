@@ -95,6 +95,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `Added User ID`, `Added User Username`, ...), and `--format json` prints
   the full response. The USER argument and `--identity` accept a username as
   well as an identity ID, and `member invite` gains `--provision-identity`.
+- Errors print once (#82). A failing command used to print `Error: ...`
+  twice on stderr with its full usage in between. Usage is now shown only
+  for flag and argument errors, as in the Python CLI.
 
 ### Changed
 - **`collection` output now matches the Python CLI** (#55):

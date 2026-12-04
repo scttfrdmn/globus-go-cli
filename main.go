@@ -3,16 +3,13 @@
 package main
 
 import (
-	"fmt"
 	"os"
 
 	"github.com/scttfrdmn/globus-go-cli/cmd"
 )
 
 func main() {
-	code, err := cmd.ExitCode()
-	if err != nil {
-		fmt.Fprintf(os.Stderr, "Error: %v\n", err)
-	}
+	// Cobra prints the error (once); ExitCode only maps it to a status.
+	code, _ := cmd.ExitCode()
 	os.Exit(code)
 }
