@@ -37,6 +37,7 @@ Examples:
 	// Add subcommands
 	searchCmd.AddCommand(search.QueryCmd)
 	searchCmd.AddCommand(search.IngestCmd)
+	searchCmd.AddCommand(search.DeleteByQueryCmd())
 	searchCmd.AddCommand(search.GetIndexCmd())
 	searchCmd.AddCommand(search.GetSubjectCmd())
 	searchCmd.AddCommand(search.GetTaskCmd())
