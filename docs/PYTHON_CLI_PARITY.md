@@ -181,8 +181,6 @@ Each gap is a GitHub issue:
 - **Group subscription lookups and invite aliases** (`group get-by-subscription`,
   `get-subscription-info`, `group invite accept|decline`): #57, blocked on SDK
   result types (globus-go-sdk issues linked there).
-- **Misc** (`task generate-submission-id`, `search delete-by-query`,
-  `cli-profile-list`, `update`, `api gcs`): #58. (`api timers` is now an alias of `api timer`.)
 - **Flows login scope** — Python 3.41 requests the Flows `all` scope; the Go
   CLI still requests `manage_flows` pending a live-login check: #52.
 

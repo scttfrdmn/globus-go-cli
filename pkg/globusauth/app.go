@@ -10,9 +10,13 @@ package globusauth
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
+	"sort"
+	"strings"
 	"time"
 
 	"github.com/scttfrdmn/globus-go-sdk/v4/pkg/app"
@@ -190,6 +194,38 @@ func tokenStoragePath(profile string) (string, error) {
 		return "", fmt.Errorf("cannot create tokens directory: %w", err)
 	}
 	return filepath.Join(dir, profile+".json"), nil
+}
+
+// Profiles returns the names of the CLI profiles that have stored login tokens
+// (a ~/.globus-cli/tokens/<profile>.json file holding at least one token),
+// sorted by name. Token files that are empty or cannot be parsed are skipped;
+// opening a profile's storage creates an empty file, so a file alone does not
+// mean the profile was ever logged in. A missing tokens directory yields no
+// profiles.
+func Profiles() ([]string, error) {
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return nil, fmt.Errorf("cannot determine home directory: %w", err)
+	}
+	entries, err := os.ReadDir(filepath.Join(home, ".globus-cli", "tokens"))
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("cannot read tokens directory: %w", err)
+	}
+	var profiles []string
+	for _, e := range entries {
+		name, ok := strings.CutSuffix(e.Name(), ".json")
+		if !ok || name == "" || !e.Type().IsRegular() {
+			continue
+		}
+		if tokens, err := AllTokens(name); err == nil && len(tokens) > 0 {
+			profiles = append(profiles, name)
+		}
+	}
+	sort.Strings(profiles)
+	return profiles, nil
 }
 
 // NewApp builds a UserApp for the given profile with the provided client
