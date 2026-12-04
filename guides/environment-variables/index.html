@@ -1065,6 +1065,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#globus_cli_fold_tables" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        GLOBUS_CLI_FOLD_TABLES
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -1473,6 +1484,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#globus_cli_fold_tables" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        GLOBUS_CLI_FOLD_TABLES
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -1665,14 +1687,27 @@
 <p>Enable debug output.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="nb">export</span><span class="w"> </span><span class="nv">GLOBUS_CLI_DEBUG</span><span class="o">=</span><span class="nb">true</span>
 </code></pre></div>
+<h3 id="globus_cli_fold_tables">GLOBUS_CLI_FOLD_TABLES<a class="headerlink" href="#globus_cli_fold_tables" title="Permanent link">&para;</a></h3>
+<p>Control folded table output in text format. By default, when output goes to an
+interactive terminal, a table too wide for the terminal is folded: each row's
+cells are stacked into a box-drawn grid instead of overflowing. Table headers
+are bold on a terminal.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="nb">export</span><span class="w"> </span><span class="nv">GLOBUS_CLI_FOLD_TABLES</span><span class="o">=</span><span class="m">0</span><span class="w">  </span><span class="c1"># never fold; plain headers</span>
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="nb">export</span><span class="w"> </span><span class="nv">GLOBUS_CLI_FOLD_TABLES</span><span class="o">=</span><span class="m">1</span><span class="w">  </span><span class="c1"># always fold tables that don't fit</span>
+</code></pre></div>
+<p>Values: <code>1</code>/<code>true</code>/<code>yes</code>/<code>on</code> force folding even when output is not a
+terminal (a non-terminal is treated as 80 columns wide). <code>0</code>/<code>false</code>/<code>no</code>/<code>off</code>
+disable folding and bold headers. When unset, folding happens only on an
+interactive terminal. <code>COLUMNS</code>, if set to a positive number, overrides the
+detected terminal width. JSON, unix and CSV output are never folded.</p>
 <h2 id="authentication">Authentication<a class="headerlink" href="#authentication" title="Permanent link">&para;</a></h2>
 <h3 id="globus_client_id">GLOBUS_CLIENT_ID<a class="headerlink" href="#globus_client_id" title="Permanent link">&para;</a></h3>
 <p>Client ID for client credentials authentication.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="nb">export</span><span class="w"> </span><span class="nv">GLOBUS_CLIENT_ID</span><span class="o">=</span>your-client-id
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="nb">export</span><span class="w"> </span><span class="nv">GLOBUS_CLIENT_ID</span><span class="o">=</span>your-client-id
 </code></pre></div>
 <h3 id="globus_client_secret">GLOBUS_CLIENT_SECRET<a class="headerlink" href="#globus_client_secret" title="Permanent link">&para;</a></h3>
 <p>Client secret for client credentials authentication.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="nb">export</span><span class="w"> </span><span class="nv">GLOBUS_CLIENT_SECRET</span><span class="o">=</span>your-client-secret
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="nb">export</span><span class="w"> </span><span class="nv">GLOBUS_CLIENT_SECRET</span><span class="o">=</span>your-client-secret
 </code></pre></div>
 <div class="admonition warning">
 <p class="admonition-title">Warning</p>
@@ -1681,7 +1716,7 @@
 <h2 id="configuration-file-location">Configuration File Location<a class="headerlink" href="#configuration-file-location" title="Permanent link">&para;</a></h2>
 <h3 id="globus_config_dir">GLOBUS_CONFIG_DIR<a class="headerlink" href="#globus_config_dir" title="Permanent link">&para;</a></h3>
 <p>Override the default configuration directory location.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="nb">export</span><span class="w"> </span><span class="nv">GLOBUS_CONFIG_DIR</span><span class="o">=</span>/custom/path/to/config
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="nb">export</span><span class="w"> </span><span class="nv">GLOBUS_CONFIG_DIR</span><span class="o">=</span>/custom/path/to/config
 </code></pre></div>
 <p>Default locations:</p>
 <ul>
@@ -1691,38 +1726,38 @@
 <h2 id="transfer-options">Transfer Options<a class="headerlink" href="#transfer-options" title="Permanent link">&para;</a></h2>
 <h3 id="globus_cli_sync_level">GLOBUS_CLI_SYNC_LEVEL<a class="headerlink" href="#globus_cli_sync_level" title="Permanent link">&para;</a></h3>
 <p>Set the default sync level for transfers.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="nb">export</span><span class="w"> </span><span class="nv">GLOBUS_CLI_SYNC_LEVEL</span><span class="o">=</span>mtime
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="nb">export</span><span class="w"> </span><span class="nv">GLOBUS_CLI_SYNC_LEVEL</span><span class="o">=</span>mtime
 </code></pre></div>
 <p>Values: <code>exists</code>, <code>size</code>, <code>mtime</code>, <code>checksum</code></p>
 <h2 id="using-in-scripts">Using in Scripts<a class="headerlink" href="#using-in-scripts" title="Permanent link">&para;</a></h2>
 <h3 id="bash-example">Bash Example<a class="headerlink" href="#bash-example" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="ch">#!/bin/bash</span>
-<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>
-<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="c1"># Set output to JSON for parsing</span>
-<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="nb">export</span><span class="w"> </span><span class="nv">GLOBUS_CLI_FORMAT</span><span class="o">=</span>json
-<a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a>
-<a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a><span class="c1"># Authenticate with client credentials</span>
-<a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a><span class="nb">export</span><span class="w"> </span><span class="nv">GLOBUS_CLIENT_ID</span><span class="o">=</span>abc123
-<a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a><span class="nb">export</span><span class="w"> </span><span class="nv">GLOBUS_CLIENT_SECRET</span><span class="o">=</span>secret456
-<a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a>
-<a id="__codelineno-6-10" name="__codelineno-6-10" href="#__codelineno-6-10"></a><span class="c1"># Run commands</span>
-<a id="__codelineno-6-11" name="__codelineno-6-11" href="#__codelineno-6-11"></a>globus<span class="w"> </span>whoami
-<a id="__codelineno-6-12" name="__codelineno-6-12" href="#__codelineno-6-12"></a>globus<span class="w"> </span>endpoint<span class="w"> </span>list
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="ch">#!/bin/bash</span>
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>
+<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="c1"># Set output to JSON for parsing</span>
+<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="nb">export</span><span class="w"> </span><span class="nv">GLOBUS_CLI_FORMAT</span><span class="o">=</span>json
+<a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a>
+<a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a><span class="c1"># Authenticate with client credentials</span>
+<a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a><span class="nb">export</span><span class="w"> </span><span class="nv">GLOBUS_CLIENT_ID</span><span class="o">=</span>abc123
+<a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a><span class="nb">export</span><span class="w"> </span><span class="nv">GLOBUS_CLIENT_SECRET</span><span class="o">=</span>secret456
+<a id="__codelineno-7-9" name="__codelineno-7-9" href="#__codelineno-7-9"></a>
+<a id="__codelineno-7-10" name="__codelineno-7-10" href="#__codelineno-7-10"></a><span class="c1"># Run commands</span>
+<a id="__codelineno-7-11" name="__codelineno-7-11" href="#__codelineno-7-11"></a>globus<span class="w"> </span>whoami
+<a id="__codelineno-7-12" name="__codelineno-7-12" href="#__codelineno-7-12"></a>globus<span class="w"> </span>endpoint<span class="w"> </span>list
 </code></pre></div>
 <h3 id="python-example">Python Example<a class="headerlink" href="#python-example" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
-<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="kn">import</span><span class="w"> </span><span class="nn">subprocess</span>
-<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>
-<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="c1"># Set environment</span>
-<a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a><span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s1">'GLOBUS_CLI_FORMAT'</span><span class="p">]</span> <span class="o">=</span> <span class="s1">'json'</span>
-<a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a>
-<a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a><span class="c1"># Run command</span>
-<a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a><span class="n">result</span> <span class="o">=</span> <span class="n">subprocess</span><span class="o">.</span><span class="n">run</span><span class="p">(</span>
-<a id="__codelineno-7-9" name="__codelineno-7-9" href="#__codelineno-7-9"></a>    <span class="p">[</span><span class="s1">'globus'</span><span class="p">,</span> <span class="s1">'auth'</span><span class="p">,</span> <span class="s1">'whoami'</span><span class="p">],</span>
-<a id="__codelineno-7-10" name="__codelineno-7-10" href="#__codelineno-7-10"></a>    <span class="n">capture_output</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
-<a id="__codelineno-7-11" name="__codelineno-7-11" href="#__codelineno-7-11"></a>    <span class="n">text</span><span class="o">=</span><span class="kc">True</span>
-<a id="__codelineno-7-12" name="__codelineno-7-12" href="#__codelineno-7-12"></a><span class="p">)</span>
-<a id="__codelineno-7-13" name="__codelineno-7-13" href="#__codelineno-7-13"></a><span class="nb">print</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">stdout</span><span class="p">)</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="kn">import</span><span class="w"> </span><span class="nn">subprocess</span>
+<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>
+<a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a><span class="c1"># Set environment</span>
+<a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a><span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s1">'GLOBUS_CLI_FORMAT'</span><span class="p">]</span> <span class="o">=</span> <span class="s1">'json'</span>
+<a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a>
+<a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a><span class="c1"># Run command</span>
+<a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a><span class="n">result</span> <span class="o">=</span> <span class="n">subprocess</span><span class="o">.</span><span class="n">run</span><span class="p">(</span>
+<a id="__codelineno-8-9" name="__codelineno-8-9" href="#__codelineno-8-9"></a>    <span class="p">[</span><span class="s1">'globus'</span><span class="p">,</span> <span class="s1">'auth'</span><span class="p">,</span> <span class="s1">'whoami'</span><span class="p">],</span>
+<a id="__codelineno-8-10" name="__codelineno-8-10" href="#__codelineno-8-10"></a>    <span class="n">capture_output</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+<a id="__codelineno-8-11" name="__codelineno-8-11" href="#__codelineno-8-11"></a>    <span class="n">text</span><span class="o">=</span><span class="kc">True</span>
+<a id="__codelineno-8-12" name="__codelineno-8-12" href="#__codelineno-8-12"></a><span class="p">)</span>
+<a id="__codelineno-8-13" name="__codelineno-8-13" href="#__codelineno-8-13"></a><span class="nb">print</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">stdout</span><span class="p">)</span>
 </code></pre></div>
 <h2 id="priority-order">Priority Order<a class="headerlink" href="#priority-order" title="Permanent link">&para;</a></h2>
 <p>Configuration values are resolved in this order (highest to lowest):</p>
@@ -1760,7 +1795,7 @@
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="July 21, 2026 18:52:18 UTC">July 21, 2026</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 4, 2026 22:58:04 UTC">December 4, 2026</span>
   </span>
 
     
