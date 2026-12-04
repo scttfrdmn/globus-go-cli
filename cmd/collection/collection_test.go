@@ -1,0 +1,483 @@
+// SPDX-License-Identifier: Apache-2.0
+// SPDX-FileCopyrightText: 2026 Scott Friedman and Project Contributors
+package collection
+
+import (
+	"encoding/json"
+	"fmt"
+	"net/http"
+	"strings"
+	"testing"
+)
+
+func TestCollectionShowResolvesEndpointFromCollectionID(t *testing.T) {
+	m := newMockServices(t)
+	m.gcs = routes(t, map[string]string{
+		"GET /api/collections/" + testMappedID: gcsResult(mappedCollectionDoc(m.gcsURL, false)),
+	})
+
+	out, err := run(t, CollectionCmd(), "text", "show", testMappedID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if tr := only(t, m.transferReqs); tr.Path != "/v0.10/endpoint/"+testMappedID {
+		t.Errorf("collection should be looked up in Transfer, got %s", tr.Path)
+	}
+	call := m.managerCalls[0]
+	if call.EndpointID != testEndpointID || call.ManagerURL != m.gcsURL ||
+		call.Scope != "urn:globus:auth:scope:"+testEndpointID+":manage_collections" || call.Namespace != manageNamespace {
+		t.Errorf("manager client should target the owning endpoint's manage_collections scope, got %+v", call)
+	}
+	if req := only(t, m.gcsReqs); req.Method != http.MethodGet || len(req.Query) != 0 {
+		t.Errorf("unexpected GCS request %+v", req)
+	}
+	mustContain(t, out,
+		"Display Name:", "Happy Fun Collection Name",
+		"Owner:", testIdentityID,
+		"Collection Type:", "mapped",
+		"Storage Gateway ID:", testGatewayID,
+		"Connector:", "POSIX",
+		"Allow Guest Collections:", "True",
+		"High Assurance:", "False",
+		"Authentication Timeout (Minutes): 15840",
+		"HTTPS URL:", "https://m-abc123.xyz.data.globus.org",
+		"Keywords:", "happy,fun",
+		"Contact E-mail:", "support@globus.org",
+	)
+	for _, absent := range []string{"Root Path:", "Mapped Collection ID:", "Contact Info:"} {
+		if strings.Contains(out, absent) {
+			t.Errorf("output should not contain %q:\n%s", absent, out)
+		}
+	}
+}
+
+func TestCollectionShowPrivatePolicies(t *testing.T) {
+	m := newMockServices(t)
+	m.gcs = routes(t, map[string]string{
+		"GET /api/collections/" + testMappedID: gcsResult(mappedCollectionDoc(m.gcsURL, false)),
+	})
+	out, err := run(t, CollectionCmd(), "text", "show", testMappedID, "--include-private-policies")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := only(t, m.gcsReqs).Query.Get("include"); got != "private_policies" {
+		t.Errorf("include = %q", got)
+	}
+	mustContain(t, out,
+		"Root Path:", "Default Directory:", "/~/",
+		`Sharing Path Restrictions:`, `{"DATA_TYPE": "path_restrictions#1.0.0", "read": ["/public"], "read_write": ["/home"]}`,
+		"Sharing Allowed POSIX Groups:     globus",
+	)
+}
+
+func TestCollectionShowLegacyEndpointFirst(t *testing.T) {
+	m := newMockServices(t)
+	m.gcs = routes(t, map[string]string{
+		"GET /api/collections/" + testMappedID: gcsResult(mappedCollectionDoc(m.gcsURL, false)),
+	})
+	out, err := run(t, CollectionCmd(), "json", "show", testEndpointID, testMappedID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if tr := only(t, m.transferReqs); tr.Path != "/v0.10/endpoint/"+testEndpointID {
+		t.Errorf("legacy form should resolve the given endpoint, got %s", tr.Path)
+	}
+	var doc map[string]interface{}
+	if err := json.Unmarshal([]byte(out), &doc); err != nil {
+		t.Fatalf("-F json is not JSON: %v\n%s", err, out)
+	}
+	if doc["id"] != testMappedID || doc["DATA_TYPE"] != "collection#1.12.0" {
+		t.Errorf("-F json should emit the collection document, got %v", doc)
+	}
+}
+
+func TestCollectionShowRejectsEndpointID(t *testing.T) {
+	m := newMockServices(t)
+	_, err := run(t, CollectionCmd(), "text", "show", testEndpointID)
+	want := fmt.Sprintf("Expected %s to be a collection ID. Instead, found it was of type 'Globus Connect Server v5 Endpoint'.", testEndpointID)
+	if err == nil || err.Error() != want {
+		t.Fatalf("got %v, want %q", err, want)
+	}
+	if len(m.gcsReqs) != 0 || len(m.managerCalls) != 0 {
+		t.Error("no GCS client should be built for the wrong entity type")
+	}
+}
+
+func TestCollectionShowRejectsNonUUID(t *testing.T) {
+	newMockServices(t)
+	_, err := run(t, CollectionCmd(), "text", "show", "not-a-uuid")
+	if err == nil || !strings.Contains(err.Error(), "is not a valid UUID") {
+		t.Fatalf("got %v", err)
+	}
+}
+
+func TestCollectionListPaginatesFiltersAndLimits(t *testing.T) {
+	m := newMockServices(t)
+	coll := func(n int) string {
+		return fmt.Sprintf(`{"DATA_TYPE": "collection#1.0.0", "public": true, "id": "c%d", "display_name": "Collection %d",
+		  "identity_id": %q, "collection_type": "mapped", "storage_gateway_id": %q, "high_assurance": false,
+		  "authentication_timeout_mins": 15840}`, n, n, testIdentityID, testGatewayID)
+	}
+	m.gcs = func(r recorded) (int, string) {
+		if r.Path != "/api/collections" {
+			t.Errorf("unexpected path %s", r.Path)
+		}
+		if r.Query.Get("marker") == "" {
+			return http.StatusOK, gcsPage(true, "m2", coll(1), coll(2))
+		}
+		return http.StatusOK, gcsPage(false, "", coll(3), coll(4))
+	}
+
+	out, err := run(t, CollectionCmd(), "json", "list", testEndpointID,
+		"--filter", "mapped-collections", "--filter", "Managed_By_Me", "--limit", "3",
+		"--mapped-collection-id", testMappedID, "--include-private-policies")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(m.gcsReqs) != 2 || m.gcsReqs[1].Query.Get("marker") != "m2" {
+		t.Fatalf("expected two pages following the marker, got %+v", m.gcsReqs)
+	}
+	q := m.gcsReqs[0].Query
+	if q.Get("filter") != "mapped_collections,managed_by_me" || q.Get("include") != "private_policies" ||
+		q.Get("mapped_collection_id") != testMappedID {
+		t.Errorf("unexpected query %v", q)
+	}
+	var doc struct {
+		Data []map[string]interface{} `json:"DATA"`
+	}
+	if err := json.Unmarshal([]byte(out), &doc); err != nil {
+		t.Fatalf("-F json is not JSON: %v\n%s", err, out)
+	}
+	if len(doc.Data) != 3 || doc.Data[2]["id"] != "c3" {
+		t.Errorf("--limit 3 should yield c1..c3 under DATA, got %v", doc.Data)
+	}
+
+	m.gcsReqs = nil
+	out, err = run(t, CollectionCmd(), "text", "list", testEndpointID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	mustContain(t, out, "ID", "DisplayName", "Owner", "CollectionType", "StorageGatewayID",
+		"Collection 4", testIdentityID, testGatewayID)
+}
+
+func TestCollectionListRejectsUnknownFilter(t *testing.T) {
+	newMockServices(t)
+	_, err := run(t, CollectionCmd(), "text", "list", testEndpointID, "--filter", "everything")
+	if err == nil || !strings.Contains(err.Error(), "Invalid value for '--filter'") {
+		t.Fatalf("got %v", err)
+	}
+}
+
+func TestCollectionUpdateBuildsVersionedMappedDocument(t *testing.T) {
+	m := newMockServices(t)
+	m.gcs = routes(t, map[string]string{
+		"PATCH /api/collections/" + testMappedID: gcsResult(mappedCollectionDoc(m.gcsURL, false)),
+	})
+	out, err := run(t, CollectionCmd(), "text", "update", testMappedID,
+		"--display-name", "Renamed", "--user-message", "hi", "--verify", "force",
+		"--sharing-user-allow", "bob", "--no-allow-guest-collections",
+		"--sharing-restrict-paths", `{"DATA_TYPE": "path_restrictions#1.0.0", "read": ["/"]}`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	body := only(t, m.gcsReqs).Body
+	want := map[string]interface{}{
+		"DATA_TYPE":               "collection#1.4.0",
+		"collection_type":         "mapped",
+		"display_name":            "Renamed",
+		"user_message":            "hi",
+		"force_verify":            true,
+		"disable_verify":          false,
+		"allow_guest_collections": false,
+	}
+	for k, v := range want {
+		if body[k] != v {
+			t.Errorf("body[%q] = %v, want %v", k, body[k], v)
+		}
+	}
+	if _, ok := body["public"]; ok {
+		t.Error("update must not send public unless --public/--private is given")
+	}
+	if fmt.Sprint(body["sharing_users_allow"]) != "[bob]" {
+		t.Errorf("sharing_users_allow = %v", body["sharing_users_allow"])
+	}
+	if paths, _ := body["sharing_restrict_paths"].(map[string]interface{}); paths["DATA_TYPE"] != "path_restrictions#1.0.0" {
+		t.Errorf("sharing_restrict_paths = %v", body["sharing_restrict_paths"])
+	}
+	if strings.TrimSpace(out) != "code: success" {
+		t.Errorf("output = %q", out)
+	}
+}
+
+func TestCollectionUpdateRejectsMappedOptionsOnGuest(t *testing.T) {
+	m := newMockServices(t)
+	_, err := run(t, CollectionCmd(), "text", "update", testGuestID, "--domain-name", "x.example.org", "--sharing-user-deny", "eve")
+	if err == nil {
+		t.Fatal("expected an error")
+	}
+	for _, want := range []string{"Globus Connect Server v5 Guest Collection", "--domain-name", "--sharing-user-deny"} {
+		if !strings.Contains(err.Error(), want) {
+			t.Errorf("error %q missing %q", err, want)
+		}
+	}
+	if len(m.gcsReqs) != 0 {
+		t.Error("no PATCH should be sent")
+	}
+}
+
+func TestCollectionUpdateGuestActivityNotifications(t *testing.T) {
+	m := newMockServices(t)
+	m.gcs = routes(t, map[string]string{
+		"PATCH /api/collections/" + testGuestID: gcsResult(guestCollectionDoc(testGuestID, "Guest")),
+	})
+	if _, err := run(t, CollectionCmd(), "text", "update", testGuestID, "--activity-notifications", "failed"); err != nil {
+		t.Fatal(err)
+	}
+	body := only(t, m.gcsReqs).Body
+	if body["collection_type"] != "guest" || body["DATA_TYPE"] != "collection#1.14.0" {
+		t.Errorf("unexpected body %v", body)
+	}
+	policy, _ := json.Marshal(body["activity_notification_policy"])
+	if string(policy) != `{"status":["failed"],"transfer_use":["destination","source"]}` {
+		t.Errorf("activity_notification_policy = %s", policy)
+	}
+}
+
+func TestCollectionDelete(t *testing.T) {
+	m := newMockServices(t)
+	m.gcs = routes(t, map[string]string{
+		"DELETE /api/collections/" + testGuestID: `{"DATA_TYPE": "result#1.0.0", "code": "success", "data": [], "detail": "success", "has_next_page": false, "http_response_code": 200}`,
+	})
+	out, err := run(t, CollectionCmd(), "text", "delete", testGuestID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	only(t, m.gcsReqs)
+	if strings.TrimSpace(out) != "success" {
+		t.Errorf("output = %q", out)
+	}
+
+	m.gcsReqs = nil
+	out, err = run(t, CollectionCmd(), "json", "delete", testEndpointID, testGuestID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(out, `"code": "success"`) {
+		t.Errorf("-F json output = %q", out)
+	}
+}
+
+func TestCollectionCreateMappedSelectsOnlyGateway(t *testing.T) {
+	m := newMockServices(t)
+	created := mappedCollectionDoc(m.gcsURL, false)
+	m.gcs = routes(t, map[string]string{
+		"GET /api/storage_gateways": gcsResult(fixtureStorageGateway1),
+		"POST /api/collections":     gcsResult(created),
+	})
+	out, err := run(t, CollectionCmd(), "text", "create", "mapped", testEndpointID, "Happy Fun Collection Name",
+		"--description", "A collection for testing", "--posix-sharing-group-allow", "globus")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(m.gcsReqs) != 2 {
+		t.Fatalf("expected storage gateway lookup then create, got %+v", m.gcsReqs)
+	}
+	body := m.gcsReqs[1].Body
+	want := map[string]interface{}{
+		"DATA_TYPE":            "collection#1.0.0",
+		"collection_type":      "mapped",
+		"display_name":         "Happy Fun Collection Name",
+		"collection_base_path": "/",
+		"storage_gateway_id":   "a0cbde58-0183-11ea-92bd-9cb6d0d9fd63",
+		"identity_id":          testIdentityID,
+		"public":               true,
+		"description":          "A collection for testing",
+	}
+	for k, v := range want {
+		if body[k] != v {
+			t.Errorf("body[%q] = %v, want %v", k, body[k], v)
+		}
+	}
+	pol, _ := json.Marshal(body["policies"])
+	if string(pol) != `{"DATA_TYPE":"posix_collection_policies#1.0.0","sharing_groups_allow":["globus"],"sharing_groups_deny":[]}` {
+		t.Errorf("policies = %s", pol)
+	}
+	if len(m.authReqs) != 1 || m.authReqs[0].Path != "/oauth2/userinfo" {
+		t.Errorf("identity should default to the current user, auth requests %+v", m.authReqs)
+	}
+	mustContain(t, out, "Display Name:", "Happy Fun Collection Name", "ID:", testMappedID)
+}
+
+func TestCollectionCreateMappedNeedsGatewayChoice(t *testing.T) {
+	m := newMockServices(t)
+	m.gcs = routes(t, map[string]string{
+		"GET /api/storage_gateways": gcsResult(fixtureStorageGateway1, fixtureStorageGateway2),
+	})
+	_, err := run(t, CollectionCmd(), "text", "create", "mapped", testEndpointID, "Name")
+	if err == nil || !strings.Contains(err.Error(), "multiple storage gateways") {
+		t.Fatalf("got %v", err)
+	}
+}
+
+func TestCollectionCreateGuestSelectsCredentialAndRequestsDataAccess(t *testing.T) {
+	m := newMockServices(t)
+	otherCred := strings.Replace(strings.Replace(fixtureUserCredential, testCredentialID, "c96b8f70-1448-46db-89af-292623c93ee4", 1),
+		`"username": "testuser"`, `"username": "otheruser"`, 1)
+	m.gcs = func(r recorded) (int, string) {
+		switch r.Method + " " + r.Path {
+		case "GET /api/collections/" + testMappedID:
+			return http.StatusOK, gcsResult(mappedCollectionDoc(m.gcsURL, false))
+		case "GET /api/user_credentials":
+			return http.StatusOK, gcsResult(fixtureUserCredential, otherCred)
+		case "POST /api/collections":
+			return http.StatusOK, gcsResult(guestCollectionDoc(testGuestID, "My Guest"))
+		}
+		t.Errorf("unexpected GCS request %s %s", r.Method, r.Path)
+		return http.StatusNotFound, `{}`
+	}
+	out, err := run(t, CollectionCmd(), "text", "create", "guest", testMappedID, "/projects", "My Guest",
+		"--local-username", "testuser", "--activity-notifications", "all")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(m.gcsReqs) != 3 {
+		t.Fatalf("expected 3 GCS requests, got %+v", m.gcsReqs)
+	}
+	if got := m.gcsReqs[1].Query.Get("storage_gateway"); got != testGatewayID {
+		t.Errorf("credentials should be listed on the mapped collection's gateway, got %q", got)
+	}
+	post := m.gcsReqs[2]
+	dataAccessNS := "globus-cli-gcs-data-access-" + testMappedID
+	if post.Auth != "Bearer token-"+dataAccessNS {
+		t.Errorf("create should use the data_access-dependent consent, got %q", post.Auth)
+	}
+	last := m.managerCalls[len(m.managerCalls)-1]
+	wantScope := fmt.Sprintf("urn:globus:auth:scope:%s:manage_collections[https://auth.globus.org/scopes/%s/data_access]", testEndpointID, testMappedID)
+	if last.Scope != wantScope || last.Namespace != dataAccessNS {
+		t.Errorf("data access consent = %+v, want scope %s", last, wantScope)
+	}
+	body := post.Body
+	want := map[string]interface{}{
+		"DATA_TYPE":            "collection#1.14.0",
+		"collection_type":      "guest",
+		"mapped_collection_id": testMappedID,
+		"collection_base_path": "/projects",
+		"display_name":         "My Guest",
+		"user_credential_id":   testCredentialID,
+		"identity_id":          testIdentityID,
+		"public":               true,
+	}
+	for k, v := range want {
+		if body[k] != v {
+			t.Errorf("body[%q] = %v, want %v", k, body[k], v)
+		}
+	}
+	mustContain(t, out, "Display Name:", "My Guest", "Mapped Collection ID:", testMappedID, "User Credential ID:", testCredentialID)
+}
+
+func TestCollectionCreateGuestHighAssuranceSkipsDataAccess(t *testing.T) {
+	m := newMockServices(t)
+	m.gcs = routes(t, map[string]string{
+		"GET /api/collections/" + testMappedID: gcsResult(mappedCollectionDoc(m.gcsURL, true)),
+		"POST /api/collections":                gcsResult(guestCollectionDoc(testGuestID, "HA Guest")),
+	})
+	if _, err := run(t, CollectionCmd(), "text", "create", "guest", testMappedID, "/", "HA Guest",
+		"--user-credential-id", testCredentialID, "--identity-id", testIdentityID); err != nil {
+		t.Fatal(err)
+	}
+	if len(m.managerCalls) != 1 || m.managerCalls[0].Namespace != manageNamespace {
+		t.Errorf("a high-assurance mapped collection needs only manage_collections, got %+v", m.managerCalls)
+	}
+	if len(m.authReqs) != 0 {
+		t.Errorf("--identity-id should avoid an Auth lookup, got %+v", m.authReqs)
+	}
+}
+
+func TestCollectionCreateGuestNoCredential(t *testing.T) {
+	m := newMockServices(t)
+	m.gcs = routes(t, map[string]string{
+		"GET /api/collections/" + testMappedID: gcsResult(mappedCollectionDoc(m.gcsURL, false)),
+		"GET /api/user_credentials":            gcsResult(),
+	})
+	_, err := run(t, CollectionCmd(), "text", "create", "guest", testMappedID, "/", "Guest")
+	if err == nil || !strings.Contains(err.Error(), "No valid gcs user credentials discovered") ||
+		!strings.Contains(err.Error(), "Endpoint ID: "+testEndpointID) {
+		t.Fatalf("got %v", err)
+	}
+}
+
+func TestCollectionCreateGuestRequiresMappedCollection(t *testing.T) {
+	newMockServices(t)
+	_, err := run(t, CollectionCmd(), "text", "create", "guest", testGuestID, "/", "Guest")
+	want := "Instead, found it was of type 'Globus Connect Server v5 Guest Collection'."
+	if err == nil || !strings.Contains(err.Error(), want) {
+		t.Fatalf("got %v", err)
+	}
+}
+
+func TestCollectionCreateLegacyForm(t *testing.T) {
+	m := newMockServices(t)
+	m.gcs = routes(t, map[string]string{
+		"POST /api/collections": gcsResult(mappedCollectionDoc(m.gcsURL, false)),
+	})
+	out, err := run(t, CollectionCmd(), "text", "create", testEndpointID,
+		"--type", "mapped", "--display-name", "Happy Fun Collection Name", "--storage-gateway-id", testGatewayID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	body := only(t, m.gcsReqs).Body
+	if body["collection_type"] != "mapped" || body["storage_gateway_id"] != testGatewayID || body["DATA_TYPE"] != "collection#1.0.0" {
+		t.Errorf("unexpected body %v", body)
+	}
+	if strings.TrimSpace(out) != fmt.Sprintf("Created collection %s (Happy Fun Collection Name)", testMappedID) {
+		t.Errorf("legacy output = %q", out)
+	}
+
+	_, err = run(t, CollectionCmd(), "text", "create", testEndpointID, "--display-name", "x")
+	if err == nil || !strings.Contains(err.Error(), `"type"`) {
+		t.Errorf("legacy form without --type should fail, got %v", err)
+	}
+}
+
+func TestCollectionRoleListShowDelete(t *testing.T) {
+	m := newMockServices(t)
+	coll := testMappedID
+	m.gcs = routes(t, map[string]string{
+		"GET /api/roles": gcsResult(
+			roleDoc(testRoleID, "administrator", "urn:globus:auth:identity:"+testIdentityID, &coll),
+			roleDoc("b2d3e4f5-6a7b-4c8d-9e0f-1a2b3c4d5e6f", "access_manager", "urn:globus:groups:id:fdb38a24-03c1-11e3-86f7-12313809f035", &coll)),
+		"GET /api/roles/" + testRoleID:    gcsResult(roleDoc(testRoleID, "administrator", "urn:globus:auth:identity:"+testIdentityID, &coll)),
+		"DELETE /api/roles/" + testRoleID: `{"DATA_TYPE": "result#1.0.0", "code": "success", "data": [], "http_response_code": 200}`,
+	})
+
+	out, err := run(t, CollectionCmd(), "text", "role", "list", testMappedID, "--all-roles")
+	if err != nil {
+		t.Fatal(err)
+	}
+	q := only(t, m.gcsReqs).Query
+	if q.Get("collection_id") != testMappedID || q.Get("include") != "all_roles" {
+		t.Errorf("unexpected query %v", q)
+	}
+	mustContain(t, out, "ID:        "+testRoleID, "Role:      administrator", "Principal: urn:globus:auth:identity:"+testIdentityID,
+		"\n\nID:", "access_manager")
+
+	m.gcsReqs = nil
+	out, err = run(t, CollectionCmd(), "text", "role", "show", testMappedID, testRoleID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	mustContain(t, out, "Role:      administrator")
+
+	m.gcsReqs = nil
+	out, err = run(t, CollectionCmd(), "text", "role", "delete", testMappedID, testRoleID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if req := only(t, m.gcsReqs); req.Method != http.MethodDelete {
+		t.Errorf("unexpected request %+v", req)
+	}
+	if strings.TrimSpace(out) != "success" {
+		t.Errorf("output = %q", out)
+	}
+}
