@@ -35,6 +35,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   replaces the binary.
 - `api gcs ENDPOINT_ID METHOD PATH` (#58): resolves the endpoint's GCS Manager
   URL via Transfer and uses the endpoint's manage_collections consent.
+- **`gcs collection` / `collection` trees with the Python CLI's shape**
+  (Python CLI 3.45.0, #55): `list`, `show`, `create guest`, `create mapped`,
+  `update`, `delete` and `role list/show/delete`. Commands take COLLECTION_ID
+  and find the owning endpoint and GCS Manager through Transfer. An ID of the
+  wrong type is rejected with Python's message. The older two-ID forms
+  (`show|update|delete|cat ENDPOINT_ID COLLECTION_ID`, `collection create
+  ENDPOINT_ID --type ...`) still work. `create mapped` picks the endpoint's
+  only storage gateway. `create guest` picks your only user credential (or
+  `--local-username`) and asks for `data_access` consent on
+  non-high-assurance mapped collections. `list` follows pagination up to
+  `--limit` (default 25).
+- **`gcs endpoint show/update` and `gcs endpoint role
+  list/show/create/delete`** (#55). `role create ENDPOINT_ID ROLE PRINCIPAL
+  [--principal-type identity|group]` turns usernames into identity URNs.
+  `update` takes all of Python's options, including
+  `--subscription-id UUID|DEFAULT`.
+- **`endpoint storage-gateway list`** (#55), the same tree as
+  `gcs storage-gateway`.
+- **`gcs user-credential` / `endpoint user-credential`** (#56): `list
+  [--storage-gateway ID]`, `show`, `delete`, `create posix`, `create s3` and
+  `create from-json` (inline JSON, a file path, `file:PATH` or `-`).
+  GLOBUS_IDENTITY can be a username.
 
 ### Fixed
 - **`globus logout` works again (#67).** With any stored token it failed with
@@ -64,6 +86,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   order, whole JSON numbers print without `.00`, and nil pointers print empty.
 
 ### Changed
+- **`collection` output now matches the Python CLI** (#55):
+  - `collection list` shows `ID/DisplayName/Owner/CollectionType/StorageGatewayID`.
+    It follows pagination, and `-F json` prints `{"DATA": [...]}` rather than
+    the first page's raw envelope.
+  - `collection show` prints Python's aligned record.
+  - `collection update` prints `code: success` and sends a version-matched
+    `DATA_TYPE`.
+  - `collection delete` prints `success`; with `-F json` it prints
+    `{"code": "success"}`.
+  - `gcs storage-gateway list` shows `ID/DisplayName/HighAssurance/AllowedDomains`.
+- ENDPOINT_ID and COLLECTION_ID arguments must be UUIDs of the right GCSv5
+  entity type (#55). Previously a collection ID given as an endpoint ID
+  reached the GCS Manager under the wrong consent scope.
 - `api timers` is now the command name and `api timer` its alias, matching
   the Python CLI. All `api` subcommands reject methods other than
   HEAD/GET/PUT/POST/PATCH/DELETE before sending, `HEAD` requests succeed, and

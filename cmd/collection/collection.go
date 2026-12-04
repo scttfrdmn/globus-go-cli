@@ -4,34 +4,43 @@ package collection
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/spf13/cobra"
-	"github.com/spf13/viper"
 
-	"github.com/scttfrdmn/globus-go-cli/pkg/output"
 	"github.com/scttfrdmn/globus-go-sdk/v4/pkg/services/gcs"
 )
 
-// CollectionCmd returns the collection command tree.
-//
-// Every subcommand takes the owning endpoint's ID as its first positional
-// argument: GCS Manager operations are scoped to a specific endpoint, and
-// getManagerClient resolves that endpoint's GCS Manager URL and manage_collections
-// consent from it.
+// commandTimeout bounds each GCS command (Transfer lookup, possible consent
+// prompt, and the GCS Manager calls).
+const commandTimeout = 5 * time.Minute
+
+// dataList is the {"DATA": [...]} document the Python CLI emits for -F json on
+// paginated list commands.
+type dataList[T any] struct {
+	Data []T `json:"DATA"`
+}
+
+// CollectionCmd returns the `collection` command tree (also mounted as
+// `gcs collection`), matching the Python Globus CLI: commands that act on a
+// collection take its ID and resolve the owning endpoint and GCS Manager from
+// it; `list` and `create mapped` take the endpoint ID.
 func CollectionCmd() *cobra.Command {
 	collectionCmd := &cobra.Command{
 		Use:   "collection",
-		Short: "Commands for managing Globus Connect Server collections",
-		Long: `Commands for managing collections on a Globus Connect Server v5
-endpoint's GCS Manager, including listing, showing, creating, updating,
-and deleting mapped and guest collections.
+		Short: "Manage your Collections",
+		Long: `Manage Globus Connect Server v5 mapped and guest collections through the
+owning endpoint's GCS Manager.
 
-Every subcommand takes the owning endpoint's ID as its first argument. The
-CLI resolves that endpoint's GCS Manager URL and escalates the endpoint's
-manage_collections consent on first use (a paste-code login prompt).`,
+Commands that act on an existing collection take its COLLECTION_ID; the CLI
+looks up the collection's endpoint and GCS Manager URL from it. The endpoint's
+manage_collections consent is requested on first use (a paste-code login).
+
+For compatibility with earlier releases of this CLI, show, update, delete and
+cat also accept the owning ENDPOINT_ID before the COLLECTION_ID, and
+"create ENDPOINT_ID --type mapped|guest ..." still works.`,
 	}
 
 	collectionCmd.AddCommand(
@@ -40,493 +49,299 @@ manage_collections consent on first use (a paste-code login prompt).`,
 		collectionCreateCmd(),
 		collectionUpdateCmd(),
 		collectionDeleteCmd(),
+		collectionRoleCmd(),
 		collectionCatCmd(),
 	)
 
 	return collectionCmd
 }
 
-// Options for collection listing and mutation.
-var (
-	collectionMappedID      string
-	collectionPageSize      int
-	collectionLimit         int
-	collectionFilter        []string
-	collectionInclPrivate   bool
-	collectionType          string
-	collectionDisplayName   string
-	collectionStorageGWID   string
-	collectionBasePath      string
-	collectionIdentityID    string
-	collectionUserCredID    string
-	collectionPublic        bool
-	collectionPrivate       bool
-	collectionDescription   string
-	collectionOrganization  string
-	collectionDepartment    string
-	collectionContactEmail  string
-	collectionContactInfo   string
-	collectionInfoLink      string
-	collectionKeywords      []string
-	collectionForceEnc      bool
-	collectionNoForceEnc    bool
-	collectionDefaultDir    string
-	collectionDomainName    string
-	collectionUserMessage   string
-	collectionUserMsgLink   string
-	collectionVerify        string
-	collectionEnableHTTPS   bool
-	collectionDisableHTTPS  bool
-	collectionAllowGuest    bool
-	collectionNoAllowGuest  bool
-	collectionShareRestrict string
-	collectionShareAllow    []string
-	collectionShareDeny     []string
-)
+// collectionListFilters are the --filter choices, as the Python CLI shows them.
+var collectionListFilters = []string{"mapped-collections", "guest-collections", "managed-by-me", "created-by-me"}
 
-// collectionListCmd returns the collection list command.
+// collectionListCmd returns "collection list ENDPOINT_ID".
 func collectionListCmd() *cobra.Command {
+	var (
+		mappedID    string
+		filters     []string
+		inclPrivate bool
+		limit       int
+		pageSize    int
+	)
 	cmd := &cobra.Command{
 		Use:   "list ENDPOINT_ID",
-		Short: "List collections on a GCS endpoint",
-		Long: `List the collections hosted by the given endpoint's GCS Manager.
-
-Optionally filter to the guest collections of a single mapped collection.`,
-		Args: cobra.ExactArgs(1),
+		Short: "List all Collections on an Endpoint",
+		Long:  `List the Collections on a given Globus Connect Server v5 Endpoint.`,
+		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			return listCollections(cmd, args[0])
+			if err := requireUUID("ENDPOINT_ID", args[0]); err != nil {
+				return err
+			}
+			if mappedID != "" {
+				if err := requireUUID("--mapped-collection-id", mappedID); err != nil {
+					return err
+				}
+			}
+			if limit < 1 {
+				return fmt.Errorf("Invalid value for '--limit': %d is not in the range x>=1.", limit)
+			}
+			filterVals, err := normalizeCollectionFilters(filters)
+			if err != nil {
+				return err
+			}
+
+			ctx, cancel := context.WithTimeout(context.Background(), commandTimeout)
+			defer cancel()
+			client, err := getManagerClient(ctx, args[0])
+			if err != nil {
+				return err
+			}
+
+			opts := &gcs.ListCollectionsOptions{
+				MappedCollectionID: mappedID,
+				Filter:             filterVals,
+				PageSize:           pageSize,
+			}
+			if inclPrivate {
+				opts.Include = []string{"private_policies"}
+			}
+			items := []gcs.Collection{}
+			for {
+				page, err := client.ListCollections(ctx, opts)
+				if err != nil {
+					return fmt.Errorf("failed to list collections: %w", err)
+				}
+				items = append(items, page.Data...)
+				if len(items) >= limit {
+					items = items[:limit]
+					break
+				}
+				if !page.HasNextPage || page.Marker == "" {
+					break
+				}
+				opts.Marker = page.Marker
+			}
+
+			// Python CLI fields: ID, Display Name, Owner, Collection Type,
+			// Storage Gateway ID.
+			type row struct {
+				ID               string
+				DisplayName      string
+				Owner            string
+				CollectionType   string
+				StorageGatewayID string
+			}
+			rows := make([]row, 0, len(items))
+			for _, c := range items {
+				rows = append(rows, row{c.ID, c.DisplayName, orNone(c.IdentityID), c.CollectionType, orNone(c.StorageGatewayID)})
+			}
+			return displayTable(cmd, dataList[gcs.Collection]{Data: items}, rows,
+				[]string{"ID", "DisplayName", "Owner", "CollectionType", "StorageGatewayID"})
 		},
 	}
 
-	cmd.Flags().StringVar(&collectionMappedID, "mapped-collection-id", "", "Filter to guest collections of this mapped collection")
-	cmd.Flags().StringSliceVar(&collectionFilter, "filter", nil, "Filter results to categories of collections (mapped-collections, guest-collections, managed-by-me, created-by-me); may be given multiple times")
-	cmd.Flags().BoolVar(&collectionInclPrivate, "include-private-policies", false, "Include private policies (requires administrator role)")
-	cmd.Flags().IntVar(&collectionLimit, "limit", 25, "Maximum number of collections to return")
-	cmd.Flags().IntVar(&collectionPageSize, "page-size", 100, "GCS Manager page size")
-
+	cmd.Flags().StringSliceVar(&filters, "filter", nil, "Filter results to one of the specified categories of collections (mapped-collections, guest-collections, managed-by-me, created-by-me). Can be applied multiple times")
+	cmd.Flags().BoolVar(&inclPrivate, "include-private-policies", false, "Include private policies. Requires administrator role on the endpoint. Some policy data may only be visible in --format JSON output")
+	cmd.Flags().StringVar(&mappedID, "mapped-collection-id", "", "Filter results to Guest Collections on a specific Mapped Collection. This is the ID of the Mapped Collection")
+	cmd.Flags().IntVar(&limit, "limit", 25, "The maximum number of results to return")
+	cmd.Flags().IntVar(&pageSize, "page-size", 0, "GCS Manager page size (default: the service's)")
 	return cmd
 }
 
-// collectionShowCmd returns the collection show command.
+// normalizeCollectionFilters validates --filter values case-insensitively,
+// accepting hyphens or underscores, and returns them in the underscore form
+// the GCS Manager expects (as the Python CLI's ChoiceSlugified does).
+func normalizeCollectionFilters(filters []string) ([]string, error) {
+	out := make([]string, 0, len(filters))
+	for _, f := range filters {
+		v := strings.ReplaceAll(strings.ToLower(f), "_", "-")
+		ok := false
+		for _, choice := range collectionListFilters {
+			if v == choice {
+				ok = true
+				break
+			}
+		}
+		if !ok {
+			return nil, fmt.Errorf("Invalid value for '--filter': '%s' is not one of %s.", f, strings.Join(collectionListFilters, ", "))
+		}
+		out = append(out, strings.ReplaceAll(v, "-", "_"))
+	}
+	return out, nil
+}
+
+// collectionShowCmd returns "collection show COLLECTION_ID".
 func collectionShowCmd() *cobra.Command {
+	var inclPrivate bool
 	cmd := &cobra.Command{
-		Use:   "show ENDPOINT_ID COLLECTION_ID",
-		Short: "Show collection details",
-		Long:  `Show detailed information about a collection on the given endpoint's GCS Manager.`,
-		Args:  cobra.ExactArgs(2),
+		Use:   "show COLLECTION_ID",
+		Short: "Show a Collection definition",
+		Long: `Display a Mapped or Guest Collection.
+
+The legacy form "show ENDPOINT_ID COLLECTION_ID" is also accepted.`,
+		Args: cobra.RangeArgs(1, 2),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			return showCollection(cmd, args[0], args[1])
+			if err := requireUUIDArgs(args, "COLLECTION_ID"); err != nil {
+				return err
+			}
+			ctx, cancel := context.WithTimeout(context.Background(), commandTimeout)
+			defer cancel()
+
+			ent, collectionID, err := resolveCollectionArgs(ctx, args)
+			if err != nil {
+				return err
+			}
+			client, err := managerFor(ctx, ent)
+			if err != nil {
+				return err
+			}
+			var opts *gcs.GetCollectionOptions
+			if inclPrivate {
+				opts = &gcs.GetCollectionOptions{QueryParams: map[string]string{"include": "private_policies"}}
+			}
+			col, err := client.GetCollection(ctx, collectionID, opts)
+			if err != nil {
+				return fmt.Errorf("failed to get collection: %w", err)
+			}
+			return displayRecord(cmd, col, collectionRecord(col, inclPrivate))
 		},
 	}
-
-	cmd.Flags().BoolVar(&collectionInclPrivate, "include-private-policies", false, "Include private policies (requires administrator role)")
-
+	cmd.Flags().BoolVar(&inclPrivate, "include-private-policies", false, "Include private policies. Requires administrator role on the endpoint. Some policy data may only be visible in --format JSON output")
 	return cmd
 }
 
-// collectionCreateCmd returns the collection create command.
-func collectionCreateCmd() *cobra.Command {
-	cmd := &cobra.Command{
-		Use:   "create ENDPOINT_ID",
-		Short: "Create a collection",
-		Long: `Create a mapped or guest collection on the given endpoint's GCS Manager.
-
-Mapped collections require --storage-gateway-id; guest collections require
---mapped-collection-id (and typically --base-path).`,
-		Args: cobra.ExactArgs(1),
-		RunE: func(cmd *cobra.Command, args []string) error {
-			return createCollection(cmd, args[0])
-		},
+// requireUUIDArgs validates "[ENDPOINT_ID] <last>" positional IDs.
+func requireUUIDArgs(args []string, lastName string) error {
+	if len(args) == 2 {
+		if err := requireUUID("ENDPOINT_ID", args[0]); err != nil {
+			return err
+		}
 	}
-
-	cmd.Flags().StringVar(&collectionType, "type", "", "Collection type: mapped or guest (required)")
-	cmd.Flags().StringVar(&collectionDisplayName, "display-name", "", "Display name for the collection (required)")
-	cmd.Flags().StringVar(&collectionStorageGWID, "storage-gateway-id", "", "Storage gateway ID (required for mapped collections)")
-	cmd.Flags().StringVar(&collectionBasePath, "base-path", "", "The location within the storage gateway where the collection is rooted")
-	cmd.Flags().StringVar(&collectionMappedID, "mapped-collection-id", "", "Mapped collection ID (for guest collections)")
-	cmd.Flags().StringVar(&collectionUserCredID, "user-credential-id", "", "Registered local user credential to associate with a guest collection")
-	cmd.Flags().StringVar(&collectionIdentityID, "identity-id", "", "User who should own the collection (defaults to the current user)")
-	cmd.Flags().BoolVar(&collectionPublic, "public", false, "Set the collection to be public")
-	cmd.Flags().BoolVar(&collectionPrivate, "private", false, "Set the collection to be private")
-	cmd.Flags().StringVar(&collectionDescription, "description", "", "Description for the collection")
-	cmd.Flags().StringVar(&collectionOrganization, "organization", "", "Organization for the collection")
-	cmd.Flags().StringVar(&collectionDepartment, "department", "", "Department which operates the collection")
-	cmd.Flags().StringVar(&collectionContactEmail, "contact-email", "", "Contact email for the collection")
-	cmd.Flags().StringVar(&collectionContactInfo, "contact-info", "", "Contact info for the collection")
-	cmd.Flags().StringVar(&collectionInfoLink, "info-link", "", "Link for info about the collection")
-	cmd.Flags().StringSliceVar(&collectionKeywords, "keywords", nil, "Comma separated list of keywords to help searches for the collection")
-	cmd.Flags().BoolVar(&collectionForceEnc, "force-encryption", false, "Force the collection to encrypt transfers")
-	cmd.Flags().BoolVar(&collectionNoForceEnc, "no-force-encryption", false, "Do not force the collection to encrypt transfers")
-	cmd.Flags().StringVar(&collectionDefaultDir, "default-directory", "", "Default directory when browsing or executing tasks on the collection")
-	cmd.Flags().StringVar(&collectionDomainName, "domain-name", "", "DNS host name for the collection (mapped collections only)")
-	cmd.Flags().StringVar(&collectionUserMessage, "user-message", "", "A message for clients to display to users when interacting with this collection")
-	cmd.Flags().StringVar(&collectionUserMsgLink, "user-message-link", "", "Link to additional messaging for clients to display to users")
-	cmd.Flags().StringVar(&collectionVerify, "verify", "", "File integrity verification policy: force, disable, or default")
-	cmd.Flags().BoolVar(&collectionEnableHTTPS, "enable-https", false, "Explicitly enable HTTPS support")
-	cmd.Flags().BoolVar(&collectionDisableHTTPS, "disable-https", false, "Explicitly disable HTTPS support")
-	cmd.Flags().BoolVar(&collectionAllowGuest, "allow-guest-collections", false, "Allow guest collections on this mapped collection")
-	cmd.Flags().BoolVar(&collectionNoAllowGuest, "no-allow-guest-collections", false, "Disallow guest collections on this mapped collection")
-	cmd.Flags().StringVar(&collectionShareRestrict, "sharing-restrict-paths", "", "JSON path restrictions for sharing on guest collections (mapped collections only)")
-	cmd.Flags().StringArrayVar(&collectionShareAllow, "sharing-user-allow", nil, "Connector-specific username allowed to create guest collections; may be given multiple times")
-	cmd.Flags().StringArrayVar(&collectionShareDeny, "sharing-user-deny", nil, "Connector-specific username denied permission to create guest collections; may be given multiple times")
-	_ = cmd.MarkFlagRequired("type")
-	_ = cmd.MarkFlagRequired("display-name")
-
-	return cmd
+	return requireUUID(lastName, args[len(args)-1])
 }
 
-// collectionUpdateCmd returns the collection update command.
+// guestUnsupportedFlags are the update options a guest collection rejects.
+var guestUnsupportedFlags = []string{
+	"sharing-restrict-paths",
+	"allow-guest-collections", "no-allow-guest-collections",
+	"disable-anonymous-writes", "enable-anonymous-writes",
+	"domain-name", "sharing-user-allow", "sharing-user-deny",
+}
+
+// mappedUnsupportedFlags are the update options a mapped collection rejects.
+var mappedUnsupportedFlags = []string{"activity-notifications"}
+
+// collectionUpdateCmd returns "collection update COLLECTION_ID".
 func collectionUpdateCmd() *cobra.Command {
+	f := &collectionFlags{}
 	cmd := &cobra.Command{
-		Use:   "update ENDPOINT_ID COLLECTION_ID",
-		Short: "Update a collection",
-		Long: `Update mutable fields of a collection on the given endpoint's GCS Manager.
+		Use:   "update COLLECTION_ID",
+		Short: "Update a Collection definition",
+		Long: `Update a Mapped or Guest Collection. Only the options you give are changed.
 
-Only the fields you supply as flags are changed.`,
-		Args: cobra.ExactArgs(2),
+The legacy form "update ENDPOINT_ID COLLECTION_ID" is also accepted (the
+collection type is then not checked against the options given).`,
+		Args: cobra.RangeArgs(1, 2),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			return updateCollection(cmd, args[0], args[1])
+			if err := requireUUIDArgs(args, "COLLECTION_ID"); err != nil {
+				return err
+			}
+			doc := &gcs.CollectionDocument{}
+			if err := applyCollectionFlags(cmd, f, doc, nil); err != nil {
+				return err
+			}
+
+			ctx, cancel := context.WithTimeout(context.Background(), commandTimeout)
+			defer cancel()
+			ent, collectionID, err := resolveCollectionArgs(ctx, args)
+			if err != nil {
+				return err
+			}
+
+			var unsupported []string
+			switch ent.Kind {
+			case kindGCSv5Guest:
+				doc.CollectionType = "guest"
+				unsupported = guestUnsupportedFlags
+			case kindGCSv5Mapped:
+				doc.CollectionType = "mapped"
+				unsupported = mappedUnsupportedFlags
+			}
+			var bad []string
+			for _, name := range unsupported {
+				if changed(cmd, name) {
+					bad = append(bad, "--"+name)
+				}
+			}
+			if len(bad) > 0 {
+				return fmt.Errorf("Use of incompatible options with %s.\nThe following options are not supported on this collection type:\n  %s",
+					ent.Kind.niceName(), strings.Join(bad, "\n  "))
+			}
+			if err := setCollectionDatatype(doc); err != nil {
+				return err
+			}
+
+			client, err := managerFor(ctx, ent)
+			if err != nil {
+				return err
+			}
+			col, err := client.UpdateCollection(ctx, collectionID, doc)
+			if err != nil {
+				return fmt.Errorf("failed to update collection: %w", err)
+			}
+			// The Python CLI prints the response's result code; the SDK
+			// returns only the unpacked collection, so a successful update is
+			// reported as GCS's "success" code.
+			return displayRecord(cmd, col, record{{"code", "success"}})
 		},
 	}
-
-	cmd.Flags().StringVar(&collectionDisplayName, "display-name", "", "Name for the collection")
-	cmd.Flags().StringVar(&collectionDescription, "description", "", "Description for the collection")
-	cmd.Flags().StringVar(&collectionOrganization, "organization", "", "Organization for the collection")
-	cmd.Flags().StringVar(&collectionDepartment, "department", "", "Department which operates the collection")
-	cmd.Flags().StringVar(&collectionContactEmail, "contact-email", "", "Contact email for the collection")
-	cmd.Flags().StringVar(&collectionContactInfo, "contact-info", "", "Contact info for the collection")
-	cmd.Flags().StringVar(&collectionInfoLink, "info-link", "", "Link for info about the collection")
-	cmd.Flags().StringSliceVar(&collectionKeywords, "keywords", nil, "Comma separated list of keywords to help searches for the collection")
-	cmd.Flags().BoolVar(&collectionPublic, "public", false, "Set the collection to be public")
-	cmd.Flags().BoolVar(&collectionPrivate, "private", false, "Set the collection to be private")
-	cmd.Flags().BoolVar(&collectionForceEnc, "force-encryption", false, "Force the collection to encrypt transfers")
-	cmd.Flags().BoolVar(&collectionNoForceEnc, "no-force-encryption", false, "Do not force the collection to encrypt transfers")
-	cmd.Flags().StringVar(&collectionDefaultDir, "default-directory", "", "Default directory when browsing or executing tasks on the collection")
-	cmd.Flags().StringVar(&collectionDomainName, "domain-name", "", "DNS host name for the collection (mapped collections only)")
-	cmd.Flags().StringVar(&collectionUserMessage, "user-message", "", "A message for clients to display to users when interacting with this collection")
-	cmd.Flags().StringVar(&collectionUserMsgLink, "user-message-link", "", "Link to additional messaging for clients to display to users")
-	cmd.Flags().StringVar(&collectionVerify, "verify", "", "File integrity verification policy: force, disable, or default")
-	cmd.Flags().BoolVar(&collectionEnableHTTPS, "enable-https", false, "Explicitly enable HTTPS support")
-	cmd.Flags().BoolVar(&collectionDisableHTTPS, "disable-https", false, "Explicitly disable HTTPS support")
-	cmd.Flags().BoolVar(&collectionAllowGuest, "allow-guest-collections", false, "Allow guest collections on this mapped collection")
-	cmd.Flags().BoolVar(&collectionNoAllowGuest, "no-allow-guest-collections", false, "Disallow guest collections on this mapped collection")
-	cmd.Flags().StringVar(&collectionShareRestrict, "sharing-restrict-paths", "", "JSON path restrictions for sharing on guest collections (mapped collections only)")
-	cmd.Flags().StringArrayVar(&collectionShareAllow, "sharing-user-allow", nil, "Connector-specific username allowed to create guest collections; may be given multiple times")
-	cmd.Flags().StringArrayVar(&collectionShareDeny, "sharing-user-deny", nil, "Connector-specific username denied permission to create guest collections; may be given multiple times")
-
+	f.registerCommonFlags(cmd, true)
+	f.registerMappedFlags(cmd)
+	f.registerHTTPSFlags(cmd)
+	f.registerActivityNotificationsFlag(cmd)
 	return cmd
 }
 
-// collectionDeleteCmd returns the collection delete command.
+// collectionDeleteCmd returns "collection delete COLLECTION_ID".
 func collectionDeleteCmd() *cobra.Command {
 	return &cobra.Command{
-		Use:   "delete ENDPOINT_ID COLLECTION_ID",
-		Short: "Delete a collection",
-		Long:  `Permanently delete a collection from the given endpoint's GCS Manager.`,
-		Args:  cobra.ExactArgs(2),
+		Use:   "delete COLLECTION_ID",
+		Short: "Delete an existing Collection",
+		Long: `Delete an existing Collection.
+
+This requires that you are an owner or administrator on the Collection.
+
+Endpoint owners and administrators may delete Collections on the Endpoint.
+For Guest Collections, administrators of the Mapped Collection may also delete.
+
+If the collection has the 'delete_protection' property set to true, the
+Collection can not be deleted.
+
+All Collection-specific roles and 'sharing_policies' are also deleted.
+
+If a Mapped Collection is deleted, then all Guest Collections and roles
+associated with it are also deleted.
+
+The legacy form "delete ENDPOINT_ID COLLECTION_ID" is also accepted.`,
+		Args: cobra.RangeArgs(1, 2),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			return deleteCollection(cmd, args[0], args[1])
+			if err := requireUUIDArgs(args, "COLLECTION_ID"); err != nil {
+				return err
+			}
+			ctx, cancel := context.WithTimeout(context.Background(), commandTimeout)
+			defer cancel()
+			ent, collectionID, err := resolveCollectionArgs(ctx, args)
+			if err != nil {
+				return err
+			}
+			client, err := managerFor(ctx, ent)
+			if err != nil {
+				return err
+			}
+			if err := client.DeleteCollection(ctx, collectionID); err != nil {
+				return fmt.Errorf("failed to delete collection: %w", err)
+			}
+			return displaySuccess(cmd, "success")
 		},
-	}
-}
-
-// listCollections lists the collections on an endpoint's GCS Manager.
-func listCollections(cmd *cobra.Command, endpointID string) error {
-	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
-	defer cancel()
-
-	client, err := getManagerClient(ctx, endpointID)
-	if err != nil {
-		return err
-	}
-
-	// --limit sets the page size the user cares about; --page-size is the raw
-	// GCS Manager page size. Prefer --limit when explicitly set.
-	pageSize := collectionPageSize
-	if cmd.Flags().Changed("limit") {
-		pageSize = collectionLimit
-	}
-
-	opts := &gcs.ListCollectionsOptions{
-		MappedCollectionID: collectionMappedID,
-		PageSize:           pageSize,
-		Filter:             collectionFilter,
-	}
-	if collectionInclPrivate {
-		opts.Include = append(opts.Include, "private_policies")
-	}
-
-	resp, err := client.ListCollections(ctx, opts)
-	if err != nil {
-		return fmt.Errorf("failed to list collections: %w", err)
-	}
-
-	// Route all formats through the shared formatter so -F (text/json/unix) and
-	// --jmespath/--jq work uniformly. For JSON, emit the raw GCS response
-	// envelope; for text/unix, a projected row set.
-	format := viper.GetString("format")
-	formatter := output.NewFormatter(format, cmd.OutOrStdout())
-
-	if formatter.Format == output.FormatJSON {
-		return formatter.FormatOutput(resp, nil)
-	}
-
-	type collectionRow struct {
-		ID             string
-		DisplayName    string
-		Type           string
-		StorageGateway string
-		Public         bool
-	}
-	rows := make([]collectionRow, 0, len(resp.Data))
-	for _, c := range resp.Data {
-		rows = append(rows, collectionRow{
-			ID: c.ID, DisplayName: c.DisplayName, Type: c.CollectionType,
-			StorageGateway: c.StorageGatewayID, Public: c.PubliclyVisible,
-		})
-	}
-	return formatter.FormatOutput(rows, []string{"ID", "DisplayName", "Type", "StorageGateway", "Public"})
-}
-
-// showCollection shows details for a single collection.
-func showCollection(cmd *cobra.Command, endpointID, collectionID string) error {
-	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
-	defer cancel()
-
-	client, err := getManagerClient(ctx, endpointID)
-	if err != nil {
-		return err
-	}
-
-	var getOpts *gcs.GetCollectionOptions
-	if collectionInclPrivate {
-		getOpts = &gcs.GetCollectionOptions{
-			QueryParams: map[string]string{"include": "private_policies"},
-		}
-	}
-
-	col, err := client.GetCollection(ctx, collectionID, getOpts)
-	if err != nil {
-		return fmt.Errorf("failed to get collection: %w", err)
-	}
-
-	format := viper.GetString("format")
-	formatter := output.NewFormatter(format, cmd.OutOrStdout())
-	if formatter.Format == output.FormatJSON || formatter.Format == output.FormatUnix {
-		return formatter.FormatOutput(col, nil)
-	}
-
-	fmt.Println("Collection Details:")
-	fmt.Printf("  ID:                  %s\n", col.ID)
-	fmt.Printf("  Display Name:        %s\n", col.DisplayName)
-	fmt.Printf("  Type:                %s\n", col.CollectionType)
-	fmt.Printf("  Public:              %t\n", col.PubliclyVisible)
-	fmt.Printf("  High Assurance:      %t\n", col.HighAssurance)
-	if col.StorageGatewayID != "" {
-		fmt.Printf("  Storage Gateway:     %s\n", col.StorageGatewayID)
-	}
-	if col.MappedCollectionID != "" {
-		fmt.Printf("  Mapped Collection:   %s\n", col.MappedCollectionID)
-	}
-	if col.Organization != "" {
-		fmt.Printf("  Organization:        %s\n", col.Organization)
-	}
-	if col.ContactEmail != "" {
-		fmt.Printf("  Contact Email:       %s\n", col.ContactEmail)
-	}
-	if col.DomainName != "" {
-		fmt.Printf("  Domain Name:         %s\n", col.DomainName)
-	}
-	if col.HTTPSURL != "" {
-		fmt.Printf("  HTTPS URL:           %s\n", col.HTTPSURL)
-	}
-
-	return nil
-}
-
-// createCollection creates a collection, setting only the fields provided.
-func createCollection(cmd *cobra.Command, endpointID string) error {
-	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
-	defer cancel()
-
-	client, err := getManagerClient(ctx, endpointID)
-	if err != nil {
-		return err
-	}
-
-	// Build the document from the provided fields only. DataType is left empty:
-	// the SDK sets the appropriate default version.
-	doc := &gcs.CollectionDocument{
-		CollectionType: collectionType,
-		DisplayName:    collectionDisplayName,
-	}
-	if collectionStorageGWID != "" {
-		doc.StorageGatewayID = collectionStorageGWID
-	}
-	if collectionBasePath != "" {
-		doc.CollectionBasePath = collectionBasePath
-	}
-	if collectionMappedID != "" {
-		doc.MappedCollectionID = collectionMappedID
-	}
-	if collectionUserCredID != "" {
-		doc.UserCredentialID = collectionUserCredID
-	}
-	if collectionIdentityID != "" {
-		doc.IdentityID = collectionIdentityID
-	}
-	applyCollectionFlags(cmd, doc)
-
-	col, err := client.CreateCollection(ctx, doc)
-	if err != nil {
-		return fmt.Errorf("failed to create collection: %w", err)
-	}
-
-	fmt.Printf("Created collection %s (%s)\n", col.ID, col.DisplayName)
-	return nil
-}
-
-// updateCollection updates a collection with only the provided fields.
-func updateCollection(cmd *cobra.Command, endpointID, collectionID string) error {
-	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
-	defer cancel()
-
-	client, err := getManagerClient(ctx, endpointID)
-	if err != nil {
-		return err
-	}
-
-	doc := &gcs.CollectionDocument{}
-	applyCollectionFlags(cmd, doc)
-
-	if _, err := client.UpdateCollection(ctx, collectionID, doc); err != nil {
-		return fmt.Errorf("failed to update collection: %w", err)
-	}
-
-	fmt.Printf("Updated collection %s\n", collectionID)
-	return nil
-}
-
-// deleteCollection deletes a collection.
-func deleteCollection(cmd *cobra.Command, endpointID, collectionID string) error {
-	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
-	defer cancel()
-
-	client, err := getManagerClient(ctx, endpointID)
-	if err != nil {
-		return err
-	}
-
-	if err := client.DeleteCollection(ctx, collectionID); err != nil {
-		return fmt.Errorf("failed to delete collection: %w", err)
-	}
-
-	fmt.Printf("Deleted collection %s\n", collectionID)
-	return nil
-}
-
-// strPtr returns a pointer to s.
-func strPtr(s string) *string { return &s }
-
-// boolPtr returns a pointer to b.
-func boolPtr(b bool) *bool { return &b }
-
-// applyCollectionFlags sets the shared CollectionDocument fields from the flags
-// the user explicitly changed. It is used by both create and update so the two
-// commands accept the same field set (matching the Python CLI's shared options).
-func applyCollectionFlags(cmd *cobra.Command, doc *gcs.CollectionDocument) {
-	if cmd.Flags().Changed("display-name") {
-		doc.DisplayName = collectionDisplayName
-	}
-	if cmd.Flags().Changed("description") {
-		doc.Description = strPtr(collectionDescription)
-	}
-	if cmd.Flags().Changed("organization") {
-		doc.Organization = collectionOrganization
-	}
-	if cmd.Flags().Changed("department") {
-		doc.Department = strPtr(collectionDepartment)
-	}
-	if cmd.Flags().Changed("contact-email") {
-		doc.ContactEmail = strPtr(collectionContactEmail)
-	}
-	if cmd.Flags().Changed("contact-info") {
-		doc.ContactInfo = strPtr(collectionContactInfo)
-	}
-	if cmd.Flags().Changed("info-link") {
-		doc.InfoLink = strPtr(collectionInfoLink)
-	}
-	if cmd.Flags().Changed("keywords") {
-		doc.Keywords = collectionKeywords
-	}
-	if cmd.Flags().Changed("default-directory") {
-		doc.DefaultDirectory = collectionDefaultDir
-	}
-	if cmd.Flags().Changed("domain-name") {
-		doc.DomainName = collectionDomainName
-	}
-	if cmd.Flags().Changed("user-message") {
-		doc.UserMessage = strPtr(collectionUserMessage)
-	}
-	if cmd.Flags().Changed("user-message-link") {
-		doc.UserMessageLink = strPtr(collectionUserMsgLink)
-	}
-
-	// --public / --private
-	if cmd.Flags().Changed("public") {
-		doc.Public = boolPtr(collectionPublic)
-	}
-	if collectionPrivate {
-		doc.Public = boolPtr(false)
-	}
-
-	// --force-encryption / --no-force-encryption
-	if cmd.Flags().Changed("force-encryption") {
-		doc.ForceEncryption = boolPtr(collectionForceEnc)
-	}
-	if collectionNoForceEnc {
-		doc.ForceEncryption = boolPtr(false)
-	}
-
-	// --enable-https / --disable-https
-	if cmd.Flags().Changed("enable-https") {
-		doc.EnableHTTPS = boolPtr(collectionEnableHTTPS)
-	}
-	if collectionDisableHTTPS {
-		doc.EnableHTTPS = boolPtr(false)
-	}
-
-	// --allow-guest-collections / --no-allow-guest-collections (mapped only)
-	if cmd.Flags().Changed("allow-guest-collections") {
-		doc.AllowGuestCollections = boolPtr(collectionAllowGuest)
-	}
-	if collectionNoAllowGuest {
-		doc.AllowGuestCollections = boolPtr(false)
-	}
-
-	// --verify [force|disable|default]
-	if cmd.Flags().Changed("verify") {
-		switch collectionVerify {
-		case "force":
-			doc.ForceVerify = boolPtr(true)
-			doc.DisableVerify = boolPtr(false)
-		case "disable":
-			doc.DisableVerify = boolPtr(true)
-			doc.ForceVerify = boolPtr(false)
-		case "default":
-			doc.ForceVerify = boolPtr(false)
-			doc.DisableVerify = boolPtr(false)
-		}
-	}
-
-	// Sharing controls (mapped collections only).
-	if cmd.Flags().Changed("sharing-user-allow") {
-		doc.SharingUsersAllow = collectionShareAllow
-	}
-	if cmd.Flags().Changed("sharing-user-deny") {
-		doc.SharingUsersDeny = collectionShareDeny
-	}
-	if cmd.Flags().Changed("sharing-restrict-paths") {
-		doc.SharingRestrictPaths = json.RawMessage(collectionShareRestrict)
 	}
 }

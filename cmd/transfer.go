@@ -5,6 +5,7 @@ package cmd
 import (
 	"github.com/spf13/cobra"
 
+	"github.com/scttfrdmn/globus-go-cli/cmd/collection"
 	"github.com/scttfrdmn/globus-go-cli/cmd/transfer"
 )
 
@@ -13,6 +14,11 @@ import (
 // ls, globus mkdir, globus rm, globus transfer, globus task ..., globus
 // endpoint ...).
 func addTransferCommands(root *cobra.Command) {
+	// The Python CLI also mounts the GCS storage-gateway and user-credential
+	// groups under "endpoint"; they live with the other GCS commands.
+	endpointCmd := transfer.EndpointCmd()
+	endpointCmd.AddCommand(collection.StorageGatewayCmd(), collection.UserCredentialCmd())
+
 	root.AddCommand(
 		transfer.LsCmd(),
 		transfer.MkdirCmd(),
@@ -22,7 +28,7 @@ func addTransferCommands(root *cobra.Command) {
 		transfer.DeleteCmd(),
 		transfer.CpCmd(), // exposed as the top-level `transfer` verb
 		transfer.TaskCmd(),
-		transfer.EndpointCmd(),
+		endpointCmd,
 		transfer.BookmarkCmd(),
 		transfer.TunnelCmd(),
 		transfer.StreamAccessPointCmd(),

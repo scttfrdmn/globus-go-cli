@@ -5,7 +5,6 @@ package collection
 import (
 	"context"
 	"fmt"
-	"time"
 
 	"github.com/spf13/cobra"
 	"github.com/spf13/viper"
@@ -14,36 +13,33 @@ import (
 	"github.com/scttfrdmn/globus-go-sdk/v4/pkg/services/gcs"
 )
 
-// GCSCmd returns the gcs command tree for endpoint-level GCS Manager admin.
-//
-// Every subcommand takes the owning endpoint's ID as its first positional
-// argument, used by getManagerClient to resolve the GCS Manager URL and
-// manage_collections consent.
+// GCSCmd returns the gcs command tree, matching the Python Globus CLI's
+// "gcs collection", "gcs endpoint", "gcs storage-gateway" and
+// "gcs user-credential" groups, plus this CLI's "gcs info" and the earlier
+// "gcs role" (endpoint and collection roles by flag).
 func GCSCmd() *cobra.Command {
 	gcsCmd := &cobra.Command{
 		Use:   "gcs",
-		Short: "Commands for administering a Globus Connect Server endpoint",
-		Long: `Endpoint-level administration of a Globus Connect Server v5 endpoint's
-GCS Manager, including server info, storage gateways, and role assignments.
+		Short: "Manage Globus Connect Server (GCS) resources",
+		Long: `Manage Globus Connect Server v5 resources through an endpoint's GCS
+Manager: collections, the endpoint itself and its roles, storage gateways, and
+user credentials.
 
-Every subcommand takes the endpoint's ID as its first argument.`,
+The endpoint's manage_collections consent is requested on first use (a
+paste-code login).`,
 	}
 
 	gcsCmd.AddCommand(
+		CollectionCmd(),
+		gcsEndpointCmd(),
+		StorageGatewayCmd(),
+		UserCredentialCmd(),
 		gcsInfoCmd(),
-		gcsStorageGatewayCmd(),
 		gcsRoleCmd(),
 	)
 
 	return gcsCmd
 }
-
-// Options for role creation.
-var (
-	rolePrincipal  string
-	roleName       string
-	roleCollection string
-)
 
 // gcsInfoCmd returns the gcs info command.
 func gcsInfoCmd() *cobra.Command {
@@ -58,12 +54,13 @@ func gcsInfoCmd() *cobra.Command {
 	}
 }
 
-// gcsStorageGatewayCmd returns the storage-gateway subgroup.
-func gcsStorageGatewayCmd() *cobra.Command {
+// StorageGatewayCmd returns the "storage-gateway" group, mounted as both
+// "gcs storage-gateway" and "endpoint storage-gateway" (as in the Python CLI,
+// which has "list"; "show" is an extension of this CLI).
+func StorageGatewayCmd() *cobra.Command {
 	sgCmd := &cobra.Command{
 		Use:   "storage-gateway",
-		Short: "Commands for managing storage gateways",
-		Long:  `List and show storage gateways on the given endpoint's GCS Manager.`,
+		Short: "Manage Storage Gateways on a GCS Endpoint",
 	}
 
 	sgCmd.AddCommand(
@@ -78,8 +75,8 @@ func gcsStorageGatewayCmd() *cobra.Command {
 func storageGatewayListCmd() *cobra.Command {
 	return &cobra.Command{
 		Use:   "list ENDPOINT_ID",
-		Short: "List storage gateways",
-		Long:  `List the storage gateways on the given endpoint's GCS Manager.`,
+		Short: "List the Storage Gateways on an Endpoint",
+		Long:  `List the Storage Gateways on a given Globus Connect Server v5 Endpoint.`,
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return listStorageGateways(cmd, args[0])
@@ -104,8 +101,12 @@ func storageGatewayShowCmd() *cobra.Command {
 func gcsRoleCmd() *cobra.Command {
 	roleCmd := &cobra.Command{
 		Use:   "role",
-		Short: "Commands for managing role assignments",
-		Long:  `List, show, create, and delete role assignments on the given endpoint's GCS Manager.`,
+		Short: "Manage GCS role assignments by endpoint (see 'gcs endpoint role')",
+		Long: `List, show, create, and delete role assignments on the given endpoint's GCS
+Manager, taking the endpoint's ID first and the role and principal as flags.
+
+The Python-compatible commands are "gcs endpoint role ..." for endpoint roles
+and "collection role ..." for collection roles.`,
 	}
 
 	roleCmd.AddCommand(
@@ -146,6 +147,7 @@ func roleShowCmd() *cobra.Command {
 
 // roleCreateCmd returns the role create command.
 func roleCreateCmd() *cobra.Command {
+	var rolePrincipal, roleName, roleCollection string
 	cmd := &cobra.Command{
 		Use:   "create ENDPOINT_ID",
 		Short: "Create a role assignment",
@@ -154,7 +156,7 @@ func roleCreateCmd() *cobra.Command {
 Omit --collection to assign an endpoint-level role.`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			return createRole(cmd, args[0])
+			return createRole(cmd, args[0], &gcs.GCSRoleDocument{Principal: rolePrincipal, Role: roleName, Collection: roleCollection})
 		},
 	}
 
@@ -182,7 +184,7 @@ func roleDeleteCmd() *cobra.Command {
 
 // gcsInfo shows the GCS Manager info document.
 func gcsInfo(cmd *cobra.Command, endpointID string) error {
-	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), commandTimeout)
 	defer cancel()
 
 	client, err := getManagerClient(ctx, endpointID)
@@ -213,7 +215,10 @@ func gcsInfo(cmd *cobra.Command, endpointID string) error {
 
 // listStorageGateways lists the storage gateways on an endpoint's GCS Manager.
 func listStorageGateways(cmd *cobra.Command, endpointID string) error {
-	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
+	if err := requireUUID("ENDPOINT_ID", endpointID); err != nil {
+		return err
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), commandTimeout)
 	defer cancel()
 
 	client, err := getManagerClient(ctx, endpointID)
@@ -226,32 +231,26 @@ func listStorageGateways(cmd *cobra.Command, endpointID string) error {
 		return fmt.Errorf("failed to list storage gateways: %w", err)
 	}
 
-	format := viper.GetString("format")
-	formatter := output.NewFormatter(format, cmd.OutOrStdout())
-
-	if formatter.Format == output.FormatJSON {
-		return formatter.FormatOutput(resp, nil)
-	}
-
+	// Python CLI fields: ID, Display Name, High Assurance, Allowed Domains.
 	type gatewayRow struct {
-		ID            string
-		DisplayName   string
-		ConnectorID   string
-		HighAssurance bool
+		ID             string
+		DisplayName    string
+		HighAssurance  string
+		AllowedDomains string
 	}
 	rows := make([]gatewayRow, 0, len(resp.Data))
 	for _, g := range resp.Data {
 		rows = append(rows, gatewayRow{
 			ID: g.ID, DisplayName: g.DisplayName,
-			ConnectorID: g.ConnectorID, HighAssurance: g.HighAssurance,
+			HighAssurance: pyBool(g.HighAssurance), AllowedDomains: sortedList(g.AllowedDomains),
 		})
 	}
-	return formatter.FormatOutput(rows, []string{"ID", "DisplayName", "ConnectorID", "HighAssurance"})
+	return displayTable(cmd, resp, rows, []string{"ID", "DisplayName", "HighAssurance", "AllowedDomains"})
 }
 
 // showStorageGateway shows details for a single storage gateway.
 func showStorageGateway(cmd *cobra.Command, endpointID, storageGatewayID string) error {
-	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), commandTimeout)
 	defer cancel()
 
 	client, err := getManagerClient(ctx, endpointID)
@@ -282,7 +281,7 @@ func showStorageGateway(cmd *cobra.Command, endpointID, storageGatewayID string)
 
 // listRoles lists the role assignments on an endpoint's GCS Manager.
 func listRoles(cmd *cobra.Command, endpointID string) error {
-	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), commandTimeout)
 	defer cancel()
 
 	client, err := getManagerClient(ctx, endpointID)
@@ -323,7 +322,7 @@ func listRoles(cmd *cobra.Command, endpointID string) error {
 
 // showRole shows details for a single role assignment.
 func showRole(cmd *cobra.Command, endpointID, roleID string) error {
-	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), commandTimeout)
 	defer cancel()
 
 	client, err := getManagerClient(ctx, endpointID)
@@ -356,21 +355,13 @@ func showRole(cmd *cobra.Command, endpointID, roleID string) error {
 }
 
 // createRole creates a role assignment.
-func createRole(cmd *cobra.Command, endpointID string) error {
-	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
+func createRole(cmd *cobra.Command, endpointID string, doc *gcs.GCSRoleDocument) error {
+	ctx, cancel := context.WithTimeout(context.Background(), commandTimeout)
 	defer cancel()
 
 	client, err := getManagerClient(ctx, endpointID)
 	if err != nil {
 		return err
-	}
-
-	doc := &gcs.GCSRoleDocument{
-		Principal: rolePrincipal,
-		Role:      roleName,
-	}
-	if roleCollection != "" {
-		doc.Collection = roleCollection
 	}
 
 	role, err := client.CreateRole(ctx, doc)
@@ -384,7 +375,7 @@ func createRole(cmd *cobra.Command, endpointID string) error {
 
 // deleteRole deletes a role assignment.
 func deleteRole(cmd *cobra.Command, endpointID, roleID string) error {
-	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), commandTimeout)
 	defer cancel()
 
 	client, err := getManagerClient(ctx, endpointID)
