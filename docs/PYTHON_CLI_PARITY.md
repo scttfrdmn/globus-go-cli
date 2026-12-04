@@ -15,15 +15,15 @@ under `auth`/`transfer` groups. So `globus login`, `globus logout`,
 `group`, `search`, `flows`, and `timer` remain command groups (the Python CLI
 groups these too); `compute` is a Go-only extension group.
 
-- **Python globus-cli compared:** 3.44.0 (latest as of 2026-11-01). Its
-  `list-commands` lists 167 leaf commands; 49 of them are not yet in the Go CLI
-  (62 before the 4.10.0-1 work).
-  See the [Open gaps vs 3.44.0](#open-gaps-vs-python-globus-cli-3440) section below.
-- **Go CLI:** 245 command paths (groups included) across auth, transfer, search, groups, flows,
-  compute, timer, config.
+- **Python globus-cli compared:** 3.45.0 (latest as of 2026-12-04). Its
+  `list-commands` lists 168 leaf commands. 3 of them are not yet in the Go
+  CLI, all blocked on the SDK (49 at 4.10.0-1, 62 before it).
+  See the [Open gaps vs 3.45.0](#open-gaps-vs-python-globus-cli-3450) section below.
+- **Go CLI:** 305 command paths (groups included) across auth, transfer, GCS,
+  search, groups, flows, streams, timer, compute, project and config.
 
 Note the version numbers are independent: the Go CLI tracks the Globus **SDK**,
-while the Python **CLI** versions separately (3.44.0).
+while the Python **CLI** versions separately (3.45.0).
 
 ## SDK backing: v4 migration (Phase 2b)
 
@@ -58,23 +58,23 @@ device-code flow and `identities lookup` performs a real `GetIdentities` call
 | Login / logout / whoami | ✅ | ✅ (`login`/`logout`/`whoami`) | Covered |
 | Identity lookup | `get-identities` | ✅ (`get-identities`) | Covered |
 | Transfer submit / ls / mkdir / rename / rm / stat | ✅ | ✅ — `transfer`, `ls`, `mkdir`, `rm`, `rename`, `stat`, `delete` | Covered (Phase 4) |
-| Tasks (show/list/cancel/wait/event-list/pause-info/update) | ✅ (8) | ✅ — show/list/cancel/wait/event-list/pause-info/update | Covered (Phase 4) |
+| Tasks (show/list/cancel/wait/event-list/pause-info/update/generate-submission-id) | ✅ (8) | ✅ — all 8 | Covered |
 | Endpoint search / show / update / delete | ✅ | ✅ — search/show/list/update/delete | Covered (Phase 4) |
 | Endpoint roles | ✅ (create/delete/list/show) | ✅ (`endpoint role list/show/create/delete`) | Covered (Phase 4) |
 | Endpoint permissions (ACLs) | ✅ (5) | ✅ (`endpoint permission list/show/create/update/delete`) | Covered (Phase 4) |
 | Bookmarks | ✅ (5) | ✅ (`bookmark list/show/create/rename/delete`) | Covered (Phase 4) |
-| Collections / GCS management | ✅ (`collection`, `gcs`, 32 cmds) | ✅ core set — `collection list/show/create/update/delete`, `gcs info`, `gcs storage-gateway list/show`, `gcs role list/show/create/delete` | Covered (Phase 7) |
-| GCP (Connect Personal) | ✅ (6) | ✅ (`gcp create mapped/guest`, `gcp set-subscription-id`, `endpoint local-id`) | Covered — cloud-API mgmt (not local-agent control, same as Python) |
+| Collections / GCS management | ✅ (`collection`, `gcs`, `endpoint storage-gateway/user-credential`; 39 cmds) | ✅ — `gcs collection` / `collection` list/show/create guest\|mapped/update/delete/role, `gcs endpoint` show/update/role, `gcs`/`endpoint` storage-gateway and user-credential, plus Go-only `gcs info` and `collection cat` | Covered, except `gcs endpoint set-subscription-id` (#79) |
+| GCP (Connect Personal) | ✅ (6) | ✅ (`gcp create mapped/guest`, `gcp update mapped/guest`, `gcp set-subscription-id`, `gcp set-subscription-admin-verified`, `endpoint local-id`) | Covered — cloud-API mgmt (not local-agent control, same as Python) |
 | Streams / tunnels | ✅ (8, under `streams`) | ✅ `streams tunnel create/list/show/update/stop/delete/events`, `streams access-point show` (+ Go-only `list`), with the Python argument shapes. The older top-level `tunnel` / `stream-access-point` groups still work but are deprecated | Covered |
-| Search (index/query/ingest/task/role/subject) | ✅ (14) | ✅ comparable — incl. `index role list/create/delete` and `task list` | Covered |
-| Groups (member/role/policy/invite/join/leave) | ✅ (19) | ✅ — create/delete/list/show/update, member add/invite/list/remove/accept/decline/approve/reject, join/leave, `policies show/set` | Covered (Phase 4) |
-| Flows (create/run/list/show/update/validate/logs) | ✅ (22) | ✅ comparable — incl. `validate`, `run delete`, `run resume`, `web-input list/show/respond` (3.43), `registered-api list/show` (3.42) | Covered |
+| Search (index/query/ingest/task/role/subject/delete-by-query) | ✅ (15) | ✅ — incl. `index role list/create/delete`, `task list` and `delete-by-query` | Covered |
+| Groups (member/role/policy/invite/join/leave/subscription) | ✅ (19) | ✅ — create/delete/list/show/update, member add/invite/list/remove/approve/reject (+ Go-only accept/decline), `invite accept/decline`, join/leave, `set-policies` (+ `policies show/set`), `set-subscription-admin-verified` | Covered, except `get-by-subscription` / `get-subscription-info` (#57) |
+| Flows (create/run/list/show/update/validate/logs) | ✅ (20) | ✅ comparable — incl. `validate`, `run delete`, `run resume`, `web-input list/show/respond` (3.43), `registered-api list/show` (3.42) | Covered |
 | Timers | ✅ (7) | ✅ (create/list/show/pause/resume/delete) | Covered |
-| `api` raw passthrough | ✅ (7 services) | ✅ (`api auth/transfer/groups/search/flows/timer/compute`) | Covered (Phase 5) |
+| `api` raw passthrough | ✅ (7 services) | ✅ (`api auth/transfer/groups/search/flows/timers/gcs`, + Go-only `compute`) | Covered |
 | `session` (consent/show/update) | ✅ (3) | ✅ — `session show` (via `include=session_info`), `session update` (step-up re-auth), `session consent` (scoped consent) | Covered (Phase 8) |
 | Endpoint-manager (admin) | ✅ | ✅ (`endpoint-manager` — monitored-endpoints, task-list/show/cancel/pause/resume, pause-rule, ...) | Covered (Phase 6) |
 | Endpoint set-subscription-id / my-shared-endpoint-list | ✅ | ✅ | Covered (Phase 6) |
-| `list-commands` / `version` | ✅ | ✅ | Covered (Phase 6) |
+| `list-commands` / `version` / `cli-profile-list` / `update` | ✅ | ✅ | Covered |
 | Compute | ❌ (not in Python CLI) | ✅ (endpoint/function/task) | Go-only extension |
 | Project / client / credential management | ❌ (console-only in Python CLI) | ✅ (`project`, `project client`, `project credential` incl. rotation) | Go-only extension |
 
@@ -97,12 +97,8 @@ Two kinds of gap, important to distinguish:
 (`member accept/decline/approve/reject`, real `join`/`leave`/`invite`) plus
 `group policies show/set`.
 
-Still available in the SDK but not yet wired:
-
-- **Endpoint `set-subscription-id`, shared-endpoint list** — SDK:
-  `SetSubscriptionID`/`MySharedEndpointList`/`GetSharedEndpointList`.
-- **Endpoint-manager admin surface** — SDK: full `EndpointManager*` family
-  (monitored endpoints, admin task list/cancel/pause, pause rules).
+Endpoint `set-subscription-id`, `my-shared-endpoint-list` and the
+`endpoint-manager` admin surface followed in Phase 6.
 
 `session show/update/consent` is now DONE (Phase 8): `show` reads
 `include=session_info`; `update` re-runs the login flow with
@@ -124,12 +120,13 @@ Still available in the SDK but not yet wired:
      a GlobusApp for an endpoint/collection's dynamic scope and runs a consent
      login on first use. Management uses the endpoint's `manage_collections`
      scope (`gcs.EndpointManageCollectionsScope`, SDK v4.8.1-3).
-  `collection list/show/create/update/delete` and `gcs info` +
-  `storage-gateway`/`role` subcommands are wired. Each takes the owning
-  `ENDPOINT_ID` as its first argument. `collection cat ENDPOINT_ID
-  COLLECTION_ID PATH` reads a file over the collection's HTTPS data plane,
-  using the collection's `https` scope (a separate per-collection data-access
-  consent, escalated on first use).
+  The `gcs collection` / `collection`, `gcs endpoint`, storage-gateway and
+  user-credential trees follow Python 3.45.0's shape (#55, #56). Collection
+  commands take a COLLECTION_ID and find the owning endpoint and GCS Manager
+  through Transfer; the older `ENDPOINT_ID COLLECTION_ID` forms still work.
+  `collection cat ENDPOINT_ID COLLECTION_ID PATH` (Go-only) reads a file over
+  the collection's HTTPS data plane, using the collection's `https` scope (a
+  separate per-collection data-access consent, escalated on first use).
 - **GCP (Globus Connect Personal)** — DONE. Like the Python CLI, the `gcp`
   commands manage GCP endpoints/collections through the **Globus service API**,
   not the local agent: `gcp create mapped` registers an endpoint (via the new
@@ -170,26 +167,31 @@ login` scope set omits; the CLI obtains it via a one-time consent (escalated on
 first use), stored under a dedicated token namespace so it never collides with
 the login token (both live on `auth.globus.org`).
 
-## Open gaps vs Python globus-cli 3.44.0
+## Open gaps vs Python globus-cli 3.45.0
 
-From a `globus list-commands` diff against an installed globus-cli 3.44.0.
-Each gap is a GitHub issue:
+From a `globus list-commands` diff against an installed globus-cli 3.45.0.
+Each gap is a GitHub issue, and each is blocked on the Go SDK:
 
-- **GCS trees** (`gcs collection ...`, `gcs endpoint ...`, `collection role ...`,
-  `collection create guest|mapped`, `endpoint storage-gateway list`): #55.
-- **User credentials** (`gcs/endpoint user-credential ...`): #56.
-- **Group subscription lookups and invite aliases** (`group get-by-subscription`,
-  `get-subscription-info`, `group invite accept|decline`): #57, blocked on SDK
-  result types (globus-go-sdk issues linked there).
-- **Flows login scope** — Python 3.41 requests the Flows `all` scope; the Go
-  CLI still requests `manage_flows` pending a live-login check: #52.
+- **`gcs endpoint set-subscription-id`**: #79 (globus-go-sdk#92).
+- **`group get-by-subscription`, `group get-subscription-info`**: #57
+  (globus-go-sdk#89).
 
-Upstream 3.40–3.44 changes already matched: `flows create/update
+Behavior gaps:
+
+- **`session show` with the default native client.** Python creates a
+  templated confidential client to introspect tokens; the Go CLI needs
+  `GLOBUS_CLIENT_ID`/`GLOBUS_CLIENT_SECRET`. `whoami --linked-identities`
+  waits on userinfo `identity_set` (globus-go-sdk#86): #69.
+- **Flows login scope.** Python 3.41 requests the Flows `all` scope. The
+  change is ready in #71 and waits on a live-login check: #52.
+
+Upstream 3.40–3.45 changes already matched: `flows create/update
 --authentication-policy-id` (3.40), `session update --scope` (3.40),
 `api transfer` `/v0.10` prefixing with `/v2/` paths left alone (3.42),
 Domain in `endpoint search/show` and Subscription ID in `group list` (3.42),
-the `streams` group (3.41/3.42), and fish completion (3.44, via
-`globus completion fish`). The Python 3.41 timer-name and 3.43
+the `streams` group (3.41/3.42), fish completion (3.44, via
+`globus completion fish`), and 3.45's `logout` credential fix with `--yes` /
+`--ignore-errors`. The Python 3.41 timer-name and 3.43
 `get-identities` case-folding fixes don't apply here: the Go CLI requires
 `timer create --name` and prints identities as returned by Auth.
 
@@ -235,8 +237,8 @@ timer, auth/session). Flags that the v4 SDK cannot express are intentionally
   — transfer-body extras not modeled by the timers schedule/body types.
 - **`search query --bypass-visible-to/--filter-principal-sets`** and granular
   `task list --filter-task-id/type/label/date` — absent from the SDK options.
-- **`flows run resume --skip-inactive-reason-check`**, `flows list --limit`
-  (marker-paginated), and cosmetic `logout --yes/--ignore-errors`.
+- **`flows run resume --skip-inactive-reason-check`** and `flows list --limit`
+  (marker-paginated).
 
 These are tracked so the absence is intentional and discoverable; each becomes
 addable if/when the SDK grows the corresponding field.
