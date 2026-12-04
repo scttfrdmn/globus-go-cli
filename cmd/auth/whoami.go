@@ -93,7 +93,7 @@ func whoamiLinked(cmd *cobra.Command) error {
 	defer cancel()
 
 	// Introspection authenticates the client with Basic auth.
-	authClient, err := newRevokeAuthClient(ctx)
+	authClient, err := newIntrospectAuthClient(ctx)
 	if err != nil {
 		return fmt.Errorf("failed to create auth client: %w", err)
 	}

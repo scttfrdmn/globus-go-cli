@@ -7,6 +7,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- **`globus logout` works again (#67).** With any stored token it failed with
+  `failed to create auth client: ... explicit scopes are required`, revoked
+  nothing and left the tokens on disk. Logout now revokes each access and
+  refresh token itself: the default native client sends `client_id` in the
+  form body, and Basic auth is used only for a confidential client. That is
+  the credential bug Python globus-cli 3.45.0 fixed. It also covers tokens in
+  every namespace (login, `manage_projects`, collection consents), not just
+  the login tokens.
+- `logout` gains Python's `--yes` (skip the confirmation prompt, which is
+  shown only on an interactive terminal) and `--ignore-errors`. If Globus
+  Auth can't be reached, logout is cancelled and the tokens are kept, unless
+  `--ignore-errors` is passed.
+- `tokens revoke` uses the same corrected revocation.
+- `session show`, `tokens introspect` and `whoami --linked-identities` no
+  longer fail with an SDK validation error. With the default native client
+  they now explain that introspection needs a confidential client
+  (`GLOBUS_CLIENT_ID`/`GLOBUS_CLIENT_SECRET`, #69).
+
+### Changed
+- Toolchain go1.27.4 (#68).
+
 ## [4.10.0-1] - 2026-11-02
 
 Catch-up with Go SDK v4.10.0-3 (Python globus-sdk 4.10.0) and Python

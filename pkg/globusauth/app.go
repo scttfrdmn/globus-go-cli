@@ -311,24 +311,6 @@ func AllTokens(profile string) ([]*tokenstorage.TokenData, error) {
 	return store.GetAll()
 }
 
-// RemoveAllTokens deletes every stored token for a profile (used by logout).
-func RemoveAllTokens(profile string) error {
-	store, err := Store(profile)
-	if err != nil {
-		return err
-	}
-	all, err := store.GetAll()
-	if err != nil {
-		return err
-	}
-	for _, td := range all {
-		if rmErr := store.Remove(td.ResourceServer); rmErr != nil {
-			return rmErr
-		}
-	}
-	return nil
-}
-
 // AuthClientConfig builds a *core.Config for the Auth service, minted from the
 // profile's stored auth token. Convenience wrapper over ClientConfig with
 // ServiceAuth.
