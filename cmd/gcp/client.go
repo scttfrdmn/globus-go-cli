@@ -21,7 +21,12 @@ import (
 )
 
 // getClient builds a v4 Transfer client authorized for the current profile.
-func getClient(ctx context.Context) (*transfer.Client, error) {
+//
+// It is a variable so tests can substitute a client pointed at a mock server.
+var getClient = defaultClient
+
+// defaultClient is the production getClient.
+func defaultClient(ctx context.Context) (*transfer.Client, error) {
 	profile := viper.GetString("profile")
 
 	clientCfg, err := config.LoadClientConfig()
