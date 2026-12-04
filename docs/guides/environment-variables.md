@@ -20,6 +20,24 @@ Enable debug output.
 export GLOBUS_CLI_DEBUG=true
 ```
 
+### GLOBUS_CLI_FOLD_TABLES
+
+Control folded table output in text format. By default, when output goes to an
+interactive terminal, a table too wide for the terminal is folded: each row's
+cells are stacked into a box-drawn grid instead of overflowing. Table headers
+are bold on a terminal.
+
+```bash
+export GLOBUS_CLI_FOLD_TABLES=0  # never fold; plain headers
+export GLOBUS_CLI_FOLD_TABLES=1  # always fold tables that don't fit
+```
+
+Values: `1`/`true`/`yes`/`on` force folding even when output is not a
+terminal (a non-terminal is treated as 80 columns wide). `0`/`false`/`no`/`off`
+disable folding and bold headers. When unset, folding happens only on an
+interactive terminal. `COLUMNS`, if set to a positive number, overrides the
+detected terminal width. JSON, unix and CSV output are never folded.
+
 ## Authentication
 
 ### GLOBUS_CLIENT_ID

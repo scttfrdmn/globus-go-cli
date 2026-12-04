@@ -40,6 +40,11 @@ Email         user@example.edu
 Identity ID   aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee
 ```
 
+On an interactive terminal, a table too wide for the window is folded: each
+row's cells are stacked vertically inside a box-drawn grid. Set
+`GLOBUS_CLI_FOLD_TABLES=0` to turn folding off, or `=1` to force it (see
+[Environment Variables](environment-variables.md#globus_cli_fold_tables)).
+
 ## Setting Default Format
 
 ### Via Configuration
