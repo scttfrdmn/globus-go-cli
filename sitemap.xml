@@ -61,6 +61,10 @@
          <lastmod>2026-12-05</lastmod>
     </url>
     <url>
+         <loc>https://scttfrdmn.github.io/globus-go-cli/reference/cli/</loc>
+         <lastmod>2026-12-05</lastmod>
+    </url>
+    <url>
          <loc>https://scttfrdmn.github.io/globus-go-cli/reference/compute/</loc>
          <lastmod>2026-12-05</lastmod>
     </url>
@@ -69,7 +73,15 @@
          <lastmod>2026-12-05</lastmod>
     </url>
     <url>
+         <loc>https://scttfrdmn.github.io/globus-go-cli/reference/gcs/</loc>
+         <lastmod>2026-12-05</lastmod>
+    </url>
+    <url>
          <loc>https://scttfrdmn.github.io/globus-go-cli/reference/groups/</loc>
+         <lastmod>2026-12-05</lastmod>
+    </url>
+    <url>
+         <loc>https://scttfrdmn.github.io/globus-go-cli/reference/project/</loc>
          <lastmod>2026-12-05</lastmod>
     </url>
     <url>
