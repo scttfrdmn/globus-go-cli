@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.10.0-2] - 2026-12-05
+
+Python globus-cli 3.45.0 parity: 165 of its 168 commands; the other 3 are
+blocked on the Go SDK (#57, #79).
+
 ### Added
 - **Folded table output** (Python CLI 3.42/3.43, #54). In text format on an
   interactive terminal, a table wider than the terminal folds each row into
