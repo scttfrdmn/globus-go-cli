@@ -182,14 +182,13 @@ Behavior gaps:
   templated confidential client to introspect tokens; the Go CLI needs
   `GLOBUS_CLIENT_ID`/`GLOBUS_CLIENT_SECRET`. `whoami --linked-identities`
   waits on userinfo `identity_set` (globus-go-sdk#86): #69.
-- **Flows login scope.** Python 3.41 requests the Flows `all` scope. The
-  change is ready in #71 and waits on a live-login check: #52.
 
 Upstream 3.40–3.45 changes already matched: `flows create/update
 --authentication-policy-id` (3.40), `session update --scope` (3.40),
 `api transfer` `/v0.10` prefixing with `/v2/` paths left alone (3.42),
 Domain in `endpoint search/show` and Subscription ID in `group list` (3.42),
-the `streams` group (3.41/3.42), fish completion (3.44, via
+the Flows `all` login scope (3.41), the `streams` group (3.41/3.42), fish
+completion (3.44, via
 `globus completion fish`), and 3.45's `logout` credential fix with `--yes` /
 `--ignore-errors`. The Python 3.41 timer-name and 3.43
 `get-identities` case-folding fixes don't apply here: the Go CLI requires

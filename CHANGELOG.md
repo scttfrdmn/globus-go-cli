@@ -118,6 +118,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   HEAD/GET/PUT/POST/PATCH/DELETE before sending, `HEAD` requests succeed, and
   text output prints the JSON response instead of failing on JSON objects
   (#58).
+- **Flows login scope is now `.../flows/all`** (was `manage_flows`), matching
+  Python globus-cli since 3.41.0 (#52). `manage_flows` doesn't cover flow runs
+  or web inputs. Log in again (`globus logout && globus login`) to pick up the
+  new scope.
 - Toolchain go1.27.4 (#68).
 
 ## [4.10.0-1] - 2026-11-02
