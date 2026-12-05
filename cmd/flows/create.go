@@ -51,14 +51,14 @@ Examples:
   globus flows create --title "My Flow" --definition-file flow.json
 
   # Create with description and keywords
-  globus flows create --title "Transfer Flow" \\
-    --description "Automated data transfer" \\
-    --definition-file flow.json \\
+  globus flows create --title "Transfer Flow" \
+    --description "Automated data transfer" \
+    --definition-file flow.json \
     --keywords "transfer,automation"
 
   # Create a public flow
-  globus flows create --title "Public Flow" \\
-    --definition-file flow.json \\
+  globus flows create --title "Public Flow" \
+    --definition-file flow.json \
     --public`,
 	RunE: runFlowsCreate,
 }

@@ -63,11 +63,14 @@ nav:
       - Overview: reference/index.md
       - Auth Commands: reference/auth.md
       - Transfer Commands: reference/transfer.md
+      - GCS and GCP Commands: reference/gcs.md
       - Search Commands: reference/search.md
       - Groups Commands: reference/groups.md
       - Flows Commands: reference/flows.md
       - Timers Commands: reference/timers.md
       - Compute Commands: reference/compute.md
+      - Project Commands: reference/project.md
+      - CLI Commands: reference/cli.md
   - Guides:
       - Common Tasks: guides/common-tasks.md
       - Output Formats: guides/output-formats.md

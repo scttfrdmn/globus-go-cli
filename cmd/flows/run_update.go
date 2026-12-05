@@ -36,8 +36,8 @@ Examples:
   globus flows run update RUN_ID --tags "prod,critical,automated"
 
   # Update both label and tags
-  globus flows run update RUN_ID \\
-    --label "Updated label" \\
+  globus flows run update RUN_ID \
+    --label "Updated label" \
     --tags "new,tags"`,
 	Args: cobra.ExactArgs(1),
 	RunE: runFlowsRunUpdate,

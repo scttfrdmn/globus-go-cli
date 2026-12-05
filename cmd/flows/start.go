@@ -41,8 +41,8 @@ Examples:
   globus flows start FLOW_ID --input '{"param1": "value1"}'
 
   # Start with label and tags
-  globus flows start FLOW_ID --input-file input.json \\
-    --label "Production run" \\
+  globus flows start FLOW_ID --input-file input.json \
+    --label "Production run" \
     --tags "production,automated"
 
   # Start and wait for completion

@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- **The command reference is generated from the CLI** (#89). `make docs`
+  (`tools/gendocs`) writes `docs/reference/` from the command tree, and a
+  test fails when those pages are stale. The reference gains GCS/GCP, Project
+  and CLI pages and drops its outdated nested command paths. It also had the
+  default format and the exit codes wrong.
+
+### Fixed
+- `flows create`, `flows update`, `flows start` and `flows run update` help
+  examples showed `\\` instead of `\` at line continuations.
+
 ## [4.10.0-2] - 2026-12-05
 
 Python globus-cli 3.45.0 parity: 165 of its 168 commands; the other 3 are

@@ -56,9 +56,9 @@ Examples:
   globus flows update FLOW_ID --public=true
 
   # Update multiple fields
-  globus flows update FLOW_ID \\
-    --title "Updated Flow" \\
-    --definition-file flow_v2.json \\
+  globus flows update FLOW_ID \
+    --title "Updated Flow" \
+    --definition-file flow_v2.json \
     --keywords "transfer,v2"`,
 	Args: cobra.ExactArgs(1),
 	RunE: runFlowsUpdate,

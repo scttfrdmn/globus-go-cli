@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: 2025 Scott Friedman and Project Contributors
 
-.PHONY: build test lint clean
+.PHONY: build test lint clean docs
 
 BINARY_NAME=globus
 VERSION=$(shell git describe --tags --always --dirty 2>/dev/null || echo "dev")
@@ -20,6 +20,10 @@ lint:
 
 test:
 	go test -v -cover ./...
+
+# Regenerate the command reference in docs/reference from the CLI.
+docs:
+	go run ./tools/gendocs
 
 test-integration:
 	go test -v -tags=integration ./...
