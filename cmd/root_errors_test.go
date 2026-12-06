@@ -19,16 +19,22 @@ import (
 )
 
 // runTree executes a root with one "fail" child (exactly one argument; its
-// RunE errors) after wrapping RunE, and returns stdout+stderr.
+// RunE errors) after preparing it as ExitCode does, and returns
+// stdout+stderr.
 func runTree(t *testing.T, args ...string) string {
 	t.Helper()
+	// cobra runs initConfig, which creates ~/.globus-cli.
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home)
+	t.Setenv("COLUMNS", "80")
 	root := &cobra.Command{Use: "globus"}
 	root.AddCommand(&cobra.Command{
 		Use:  "fail ARG",
 		Args: cobra.ExactArgs(1),
 		RunE: func(*cobra.Command, []string) error { return errors.New("not logged in") },
 	})
-	wrapRunE(root)
+	prepare(root)
 	var out bytes.Buffer
 	root.SetOut(&out)
 	root.SetErr(&out)
@@ -49,10 +55,15 @@ func TestRunErrorPrintsOnceWithoutUsage(t *testing.T) {
 	}
 }
 
-func TestUsageErrorStillPrintsUsage(t *testing.T) {
-	got := runTree(t, "fail")
-	if !strings.Contains(got, "Usage:") || !strings.Contains(got, "accepts 1 arg(s)") {
-		t.Errorf("argument error should print usage:\n%s", got)
+// TestUsageErrorPrintsClickUsage checks that an argument error prints
+// click's usage line and error, once, without cobra's usage block (see
+// TestUsageErrors for the CLI's commands).
+func TestUsageErrorPrintsClickUsage(t *testing.T) {
+	if got, want := runTree(t, "fail", "a", "b"), "Usage: globus fail [OPTIONS] ARG\n\nError: Got unexpected extra argument (b)\n"; got != want {
+		t.Errorf("output\n got  %q\n want %q", got, want)
+	}
+	if got := runTree(t, "fail"); !strings.HasPrefix(got, "Missing argument 'ARG'.\n\nUsage:\n  globus fail ARG [flags]\n") {
+		t.Errorf("run with nothing, a missing argument should print the help:\n%s", got)
 	}
 }
 

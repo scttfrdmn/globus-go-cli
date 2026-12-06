@@ -177,6 +177,10 @@ func pyRepr(v interface{}) string {
 	return fmt.Sprint(v)
 }
 
+// PyRepr returns Python's repr() of the string s, as an f-string's {s!r}
+// prints it (see pyStringRepr).
+func PyRepr(s string) string { return pyStringRepr(s) }
+
 // pyStringRepr returns Python's repr() of s: single-quoted, or double-quoted
 // when s contains a single quote and no double quote, with backslashes, the
 // quote, and unprintable characters escaped.

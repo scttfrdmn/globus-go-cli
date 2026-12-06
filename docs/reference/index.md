@@ -41,7 +41,10 @@ Every command takes these flags:
 ## Exit Codes
 
 - `0`: success.
-- `1`: any error, including invalid flags or arguments.
+- `1`: an error running the command.
+- `2`: a usage error (an unknown or invalid option, a missing or extra
+  argument, an unknown command), printed as the Python CLI's click prints
+  it: the command's usage line and the error.
 - `4`: the command needs you to log in, consent, or update your session
   (a ConsentRequired error, an error with authorization_parameters such as a
   high-assurance collection's authentication timeout, or a Flows

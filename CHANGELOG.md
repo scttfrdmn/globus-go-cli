@@ -21,6 +21,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   summary.
 
 ### Changed
+- **Usage errors print and exit as Python's** (#122): an unknown or invalid
+  option, a missing or extra argument, a missing required option, mutually
+  exclusive options, an unknown command, or a group run without one exit
+  with status 2 (was 1) and print click's format on stderr instead of
+  cobra's usage block, e.g. `Usage: globus ls [OPTIONS]
+  ENDPOINT_ID[:PATH]`, a blank line, and `Error: No such option '--foo'.
+  Did you mean '--format'?`. As in Python, a command run with nothing that
+  misses an argument prints what is missing and its help, a group run with
+  nothing prints its help (on stderr), and only `globus api` suggests close
+  command names.
 - **`-F json` output matches Python's** (#98): keys are sorted (struct
   fields too), non-ASCII text is escaped as `\uXXXX`, `&`, `<` and `>` are
   no longer escaped, and floats print as Python prints them (`1.50` is
