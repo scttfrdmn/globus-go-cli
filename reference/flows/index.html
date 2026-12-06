@@ -2166,17 +2166,24 @@
 <h2 id="globus-flows-run-show">globus flows run show<a class="headerlink" href="#globus-flows-run-show" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>Display detailed information about a specific flow run.
 <a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>
-<a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a>This includes the run's status, input, output, timestamps, and metadata.
-<a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a>
-<a id="__codelineno-12-5" name="__codelineno-12-5" href="#__codelineno-12-5"></a>Examples:
-<a id="__codelineno-12-6" name="__codelineno-12-6" href="#__codelineno-12-6"></a>  # Show run details
-<a id="__codelineno-12-7" name="__codelineno-12-7" href="#__codelineno-12-7"></a>  globus flows run show RUN_ID
+<a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a>Text output is a record of the run's ID, label, tags, status, timestamps,
+<a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a>flow and roles, with principals shown as usernames; with
+<a id="__codelineno-12-5" name="__codelineno-12-5" href="#__codelineno-12-5"></a>--include-flow-description it includes the flow's subtitle, description and
+<a id="__codelineno-12-6" name="__codelineno-12-6" href="#__codelineno-12-6"></a>keywords. JSON output is the run document as the service returns it,
+<a id="__codelineno-12-7" name="__codelineno-12-7" href="#__codelineno-12-7"></a>including its details.
 <a id="__codelineno-12-8" name="__codelineno-12-8" href="#__codelineno-12-8"></a>
-<a id="__codelineno-12-9" name="__codelineno-12-9" href="#__codelineno-12-9"></a>  # Show run with JSON output
-<a id="__codelineno-12-10" name="__codelineno-12-10" href="#__codelineno-12-10"></a>  globus flows run show RUN_ID --format json
-<a id="__codelineno-12-11" name="__codelineno-12-11" href="#__codelineno-12-11"></a>
-<a id="__codelineno-12-12" name="__codelineno-12-12" href="#__codelineno-12-12"></a>Usage:
-<a id="__codelineno-12-13" name="__codelineno-12-13" href="#__codelineno-12-13"></a>  globus flows run show RUN_ID [flags]
+<a id="__codelineno-12-9" name="__codelineno-12-9" href="#__codelineno-12-9"></a>Examples:
+<a id="__codelineno-12-10" name="__codelineno-12-10" href="#__codelineno-12-10"></a>  # Show run details
+<a id="__codelineno-12-11" name="__codelineno-12-11" href="#__codelineno-12-11"></a>  globus flows run show RUN_ID
+<a id="__codelineno-12-12" name="__codelineno-12-12" href="#__codelineno-12-12"></a>
+<a id="__codelineno-12-13" name="__codelineno-12-13" href="#__codelineno-12-13"></a>  # Show run with JSON output
+<a id="__codelineno-12-14" name="__codelineno-12-14" href="#__codelineno-12-14"></a>  globus flows run show RUN_ID --format json
+<a id="__codelineno-12-15" name="__codelineno-12-15" href="#__codelineno-12-15"></a>
+<a id="__codelineno-12-16" name="__codelineno-12-16" href="#__codelineno-12-16"></a>Usage:
+<a id="__codelineno-12-17" name="__codelineno-12-17" href="#__codelineno-12-17"></a>  globus flows run show RUN_ID [flags]
+<a id="__codelineno-12-18" name="__codelineno-12-18" href="#__codelineno-12-18"></a>
+<a id="__codelineno-12-19" name="__codelineno-12-19" href="#__codelineno-12-19"></a>Flags:
+<a id="__codelineno-12-20" name="__codelineno-12-20" href="#__codelineno-12-20"></a>      --include-flow-description   Include the flow's subtitle, description and keywords
 </code></pre></div>
 <h2 id="globus-flows-run-show-definition">globus flows run show-definition<a class="headerlink" href="#globus-flows-run-show-definition" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a>Show the flow definition and input schema used to start a given run.
@@ -2247,17 +2254,20 @@
 <h2 id="globus-flows-show">globus flows show<a class="headerlink" href="#globus-flows-show" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a>Display detailed information about a specific flow.
 <a id="__codelineno-16-2" name="__codelineno-16-2" href="#__codelineno-16-2"></a>
-<a id="__codelineno-16-3" name="__codelineno-16-3" href="#__codelineno-16-3"></a>This includes the flow's metadata, definition, input schema, and run statistics.
-<a id="__codelineno-16-4" name="__codelineno-16-4" href="#__codelineno-16-4"></a>
-<a id="__codelineno-16-5" name="__codelineno-16-5" href="#__codelineno-16-5"></a>Examples:
-<a id="__codelineno-16-6" name="__codelineno-16-6" href="#__codelineno-16-6"></a>  # Show flow details
-<a id="__codelineno-16-7" name="__codelineno-16-7" href="#__codelineno-16-7"></a>  globus flows show FLOW_ID
-<a id="__codelineno-16-8" name="__codelineno-16-8" href="#__codelineno-16-8"></a>
-<a id="__codelineno-16-9" name="__codelineno-16-9" href="#__codelineno-16-9"></a>  # Show flow with JSON output
-<a id="__codelineno-16-10" name="__codelineno-16-10" href="#__codelineno-16-10"></a>  globus flows show FLOW_ID --format json
+<a id="__codelineno-16-3" name="__codelineno-16-3" href="#__codelineno-16-3"></a>Text output is a record of the flow's ID, title, subtitle, description,
+<a id="__codelineno-16-4" name="__codelineno-16-4" href="#__codelineno-16-4"></a>keywords, owner, authentication policy, subscription, timestamps and roles,
+<a id="__codelineno-16-5" name="__codelineno-16-5" href="#__codelineno-16-5"></a>with principals shown as usernames. JSON output is the flow document as the
+<a id="__codelineno-16-6" name="__codelineno-16-6" href="#__codelineno-16-6"></a>service returns it, including its definition and input schema.
+<a id="__codelineno-16-7" name="__codelineno-16-7" href="#__codelineno-16-7"></a>
+<a id="__codelineno-16-8" name="__codelineno-16-8" href="#__codelineno-16-8"></a>Examples:
+<a id="__codelineno-16-9" name="__codelineno-16-9" href="#__codelineno-16-9"></a>  # Show flow details
+<a id="__codelineno-16-10" name="__codelineno-16-10" href="#__codelineno-16-10"></a>  globus flows show FLOW_ID
 <a id="__codelineno-16-11" name="__codelineno-16-11" href="#__codelineno-16-11"></a>
-<a id="__codelineno-16-12" name="__codelineno-16-12" href="#__codelineno-16-12"></a>Usage:
-<a id="__codelineno-16-13" name="__codelineno-16-13" href="#__codelineno-16-13"></a>  globus flows show FLOW_ID [flags]
+<a id="__codelineno-16-12" name="__codelineno-16-12" href="#__codelineno-16-12"></a>  # Show the flow document, with its definition and input schema
+<a id="__codelineno-16-13" name="__codelineno-16-13" href="#__codelineno-16-13"></a>  globus flows show FLOW_ID --format json
+<a id="__codelineno-16-14" name="__codelineno-16-14" href="#__codelineno-16-14"></a>
+<a id="__codelineno-16-15" name="__codelineno-16-15" href="#__codelineno-16-15"></a>Usage:
+<a id="__codelineno-16-16" name="__codelineno-16-16" href="#__codelineno-16-16"></a>  globus flows show FLOW_ID [flags]
 </code></pre></div>
 <h2 id="globus-flows-start">globus flows start<a class="headerlink" href="#globus-flows-start" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a>Start a new execution (run) of a flow with the specified input.
@@ -2265,33 +2275,37 @@
 <a id="__codelineno-17-3" name="__codelineno-17-3" href="#__codelineno-17-3"></a>The input must conform to the flow's input schema. You can provide input
 <a id="__codelineno-17-4" name="__codelineno-17-4" href="#__codelineno-17-4"></a>from a JSON file or as a JSON string on the command line.
 <a id="__codelineno-17-5" name="__codelineno-17-5" href="#__codelineno-17-5"></a>
-<a id="__codelineno-17-6" name="__codelineno-17-6" href="#__codelineno-17-6"></a>Examples:
-<a id="__codelineno-17-7" name="__codelineno-17-7" href="#__codelineno-17-7"></a>  # Start a flow from an input file
-<a id="__codelineno-17-8" name="__codelineno-17-8" href="#__codelineno-17-8"></a>  globus flows start FLOW_ID --input-file input.json
+<a id="__codelineno-17-6" name="__codelineno-17-6" href="#__codelineno-17-6"></a>Text output is a record of the new run, with principals shown as usernames;
+<a id="__codelineno-17-7" name="__codelineno-17-7" href="#__codelineno-17-7"></a>JSON output is the run document as the service returns it. With --wait, the
+<a id="__codelineno-17-8" name="__codelineno-17-8" href="#__codelineno-17-8"></a>run is printed once it has ended.
 <a id="__codelineno-17-9" name="__codelineno-17-9" href="#__codelineno-17-9"></a>
-<a id="__codelineno-17-10" name="__codelineno-17-10" href="#__codelineno-17-10"></a>  # Start with inline JSON input
-<a id="__codelineno-17-11" name="__codelineno-17-11" href="#__codelineno-17-11"></a>  globus flows start FLOW_ID --input '{"param1": "value1"}'
-<a id="__codelineno-17-12" name="__codelineno-17-12" href="#__codelineno-17-12"></a>
-<a id="__codelineno-17-13" name="__codelineno-17-13" href="#__codelineno-17-13"></a>  # Start with label and tags
-<a id="__codelineno-17-14" name="__codelineno-17-14" href="#__codelineno-17-14"></a>  globus flows start FLOW_ID --input-file input.json \
-<a id="__codelineno-17-15" name="__codelineno-17-15" href="#__codelineno-17-15"></a>    --label "Production run" \
-<a id="__codelineno-17-16" name="__codelineno-17-16" href="#__codelineno-17-16"></a>    --tags "production,automated"
-<a id="__codelineno-17-17" name="__codelineno-17-17" href="#__codelineno-17-17"></a>
-<a id="__codelineno-17-18" name="__codelineno-17-18" href="#__codelineno-17-18"></a>  # Start and wait for completion
-<a id="__codelineno-17-19" name="__codelineno-17-19" href="#__codelineno-17-19"></a>  globus flows start FLOW_ID --input-file input.json --wait
-<a id="__codelineno-17-20" name="__codelineno-17-20" href="#__codelineno-17-20"></a>
-<a id="__codelineno-17-21" name="__codelineno-17-21" href="#__codelineno-17-21"></a>Usage:
-<a id="__codelineno-17-22" name="__codelineno-17-22" href="#__codelineno-17-22"></a>  globus flows start FLOW_ID [flags]
-<a id="__codelineno-17-23" name="__codelineno-17-23" href="#__codelineno-17-23"></a>
-<a id="__codelineno-17-24" name="__codelineno-17-24" href="#__codelineno-17-24"></a>Flags:
-<a id="__codelineno-17-25" name="__codelineno-17-25" href="#__codelineno-17-25"></a>      --activity-notification-policy strings   Comma-separated run statuses that trigger notifications (INACTIVE, SUCCEEDED, FAILED)
-<a id="__codelineno-17-26" name="__codelineno-17-26" href="#__codelineno-17-26"></a>      --input string                           Input as JSON string
-<a id="__codelineno-17-27" name="__codelineno-17-27" href="#__codelineno-17-27"></a>      --input-file string                      Path to input JSON file
-<a id="__codelineno-17-28" name="__codelineno-17-28" href="#__codelineno-17-28"></a>      --label string                           Label for this run
-<a id="__codelineno-17-29" name="__codelineno-17-29" href="#__codelineno-17-29"></a>      --manager stringArray                    A principal that may manage the execution of the run (repeatable)
-<a id="__codelineno-17-30" name="__codelineno-17-30" href="#__codelineno-17-30"></a>      --monitor stringArray                    A principal that may monitor the execution of the run (repeatable)
-<a id="__codelineno-17-31" name="__codelineno-17-31" href="#__codelineno-17-31"></a>      --tags strings                           Comma-separated tags
-<a id="__codelineno-17-32" name="__codelineno-17-32" href="#__codelineno-17-32"></a>      --wait                                   Wait for flow to complete
+<a id="__codelineno-17-10" name="__codelineno-17-10" href="#__codelineno-17-10"></a>Examples:
+<a id="__codelineno-17-11" name="__codelineno-17-11" href="#__codelineno-17-11"></a>  # Start a flow from an input file
+<a id="__codelineno-17-12" name="__codelineno-17-12" href="#__codelineno-17-12"></a>  globus flows start FLOW_ID --input-file input.json
+<a id="__codelineno-17-13" name="__codelineno-17-13" href="#__codelineno-17-13"></a>
+<a id="__codelineno-17-14" name="__codelineno-17-14" href="#__codelineno-17-14"></a>  # Start with inline JSON input
+<a id="__codelineno-17-15" name="__codelineno-17-15" href="#__codelineno-17-15"></a>  globus flows start FLOW_ID --input '{"param1": "value1"}'
+<a id="__codelineno-17-16" name="__codelineno-17-16" href="#__codelineno-17-16"></a>
+<a id="__codelineno-17-17" name="__codelineno-17-17" href="#__codelineno-17-17"></a>  # Start with label and tags
+<a id="__codelineno-17-18" name="__codelineno-17-18" href="#__codelineno-17-18"></a>  globus flows start FLOW_ID --input-file input.json \
+<a id="__codelineno-17-19" name="__codelineno-17-19" href="#__codelineno-17-19"></a>    --label "Production run" \
+<a id="__codelineno-17-20" name="__codelineno-17-20" href="#__codelineno-17-20"></a>    --tags "production,automated"
+<a id="__codelineno-17-21" name="__codelineno-17-21" href="#__codelineno-17-21"></a>
+<a id="__codelineno-17-22" name="__codelineno-17-22" href="#__codelineno-17-22"></a>  # Start and wait for completion
+<a id="__codelineno-17-23" name="__codelineno-17-23" href="#__codelineno-17-23"></a>  globus flows start FLOW_ID --input-file input.json --wait
+<a id="__codelineno-17-24" name="__codelineno-17-24" href="#__codelineno-17-24"></a>
+<a id="__codelineno-17-25" name="__codelineno-17-25" href="#__codelineno-17-25"></a>Usage:
+<a id="__codelineno-17-26" name="__codelineno-17-26" href="#__codelineno-17-26"></a>  globus flows start FLOW_ID [flags]
+<a id="__codelineno-17-27" name="__codelineno-17-27" href="#__codelineno-17-27"></a>
+<a id="__codelineno-17-28" name="__codelineno-17-28" href="#__codelineno-17-28"></a>Flags:
+<a id="__codelineno-17-29" name="__codelineno-17-29" href="#__codelineno-17-29"></a>      --activity-notification-policy strings   Comma-separated run statuses that trigger notifications (INACTIVE, SUCCEEDED, FAILED)
+<a id="__codelineno-17-30" name="__codelineno-17-30" href="#__codelineno-17-30"></a>      --input string                           Input as JSON string
+<a id="__codelineno-17-31" name="__codelineno-17-31" href="#__codelineno-17-31"></a>      --input-file string                      Path to input JSON file
+<a id="__codelineno-17-32" name="__codelineno-17-32" href="#__codelineno-17-32"></a>      --label string                           Label for this run
+<a id="__codelineno-17-33" name="__codelineno-17-33" href="#__codelineno-17-33"></a>      --manager stringArray                    A principal that may manage the execution of the run (repeatable)
+<a id="__codelineno-17-34" name="__codelineno-17-34" href="#__codelineno-17-34"></a>      --monitor stringArray                    A principal that may monitor the execution of the run (repeatable)
+<a id="__codelineno-17-35" name="__codelineno-17-35" href="#__codelineno-17-35"></a>      --tags strings                           Comma-separated tags
+<a id="__codelineno-17-36" name="__codelineno-17-36" href="#__codelineno-17-36"></a>      --wait                                   Wait for the run to end, then print it
 </code></pre></div>
 <h2 id="globus-flows-update">globus flows update<a class="headerlink" href="#globus-flows-update" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a>Update an existing flow's metadata, definition, or input schema.
@@ -2422,7 +2436,7 @@
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 6, 2026 21:11:46 UTC">December 6, 2026</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 6, 2026 21:33:00 UTC">December 6, 2026</span>
   </span>
 
     
