@@ -61,6 +61,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   prints `{"entries": [...]}`. The JSON blocks of `flows show`, `flows run
   show`, `flows start --wait` and `compute task show` are written as
   Python's JSON printer writes JSON.
+- **`search query` sends and prints what Python does** (#110).
+  `--query-document` is POSTed as given, so fields the SDK doesn't model are
+  no longer dropped, with `--limit`, `--advanced` and the new
+  `--bypass-visible-to` and `--filter-principal-sets` merged over the
+  document's values. `-q` sends Python's query parameters (`limit=10` unless
+  `--limit`, `advanced=True|False`), and `--offset` is sent only when
+  given. `-q` and `--query-document` are mutually exclusive, and
+  `--query-document -` reads stdin (in `delete-by-query` too). `-F json` and `--jmespath` work on the
+  whole response document (facets, totals, paging) instead of the `gmeta`
+  list.
 
 ## [4.10.0-3] - 2026-12-06
 
