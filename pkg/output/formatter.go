@@ -296,11 +296,11 @@ func writeCSVRow(w *csv.Writer, item reflect.Value, headers []string) error {
 	return w.Write(rowValues(item, headers))
 }
 
-// formatText formats the data as a human-readable table. On a narrow
-// interactive terminal (or when GLOBUS_CLI_FOLD_TABLES forces it) a table too
-// wide for the terminal is folded into stacked rows; otherwise it is laid out
-// in aligned columns. A record (a map passed without headers) is printed as
-// aligned "key: value" lines.
+// formatText formats the data as a human-readable table, laid out as Python's
+// table printers do (see PrintTable): cells padded to the column width and
+// joined with " | " under a rule, folded into stacked rows when too wide for
+// an interactive terminal. A record (a map passed without headers) is printed
+// as aligned "key: value" lines.
 func (f *Formatter) formatText(data interface{}, headers []string) error {
 	t, err := resolveTable(data, headers, FormatText)
 	if err == nil && t.record {
@@ -309,37 +309,17 @@ func (f *Formatter) formatText(data interface{}, headers []string) error {
 	if err == nil {
 		headers = t.headers
 	}
-	style := textTableStyle(f.Writer)
-
-	if err == nil && style.fold && len(headers) > 0 {
-		if ft := newFoldTable(headers, t.rows).fitToWidth(style.width); ft.folded {
-			return ft.writeFolded(f.Writer, style.bold)
-		}
-	}
-
-	w := tabwriter.NewWriter(f.Writer, 0, 0, 2, ' ', 0)
-	defer w.Flush()
-
-	// Write headers. The dashed rule below has no tabs, so it ends the
-	// header's tabwriter column block: bold escape codes in the header cells
-	// cannot shift the alignment of the data rows.
-	headerCells := headers
-	if style.bold {
-		headerCells = make([]string, len(headers))
-		for i, h := range headers {
-			headerCells[i] = ansiBold + h + ansiReset
-		}
-	}
-	fmt.Fprintln(w, strings.Join(headerCells, "\t"))
-	fmt.Fprintln(w, strings.Repeat("-", len(headers)*10))
-
-	if err != nil {
+	if len(headers) == 0 {
 		return err
 	}
-	for _, row := range t.rows {
-		fmt.Fprintln(w, strings.Join(row, "\t"))
+	if err != nil {
+		// Data that is not a table still gets its header and rule, as before.
+		if perr := PrintTable(f.Writer, headers, nil); perr != nil {
+			return perr
+		}
+		return err
 	}
-	return nil
+	return PrintTable(f.Writer, headers, t.rows)
 }
 
 // writeRecord prints a record as "key:" and value columns, one key per line.

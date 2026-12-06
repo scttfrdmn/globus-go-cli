@@ -27,12 +27,21 @@ var collectionRows = []collectionRow{
 	{"cccccccc-1111-2222-3333-444444444444", "Guest", "guest", "dddddddd-1111-2222-3333-444444444444", false},
 }
 
-// unfoldedCollection is the formatter's text output for collectionRows from
-// before folded tables existed. Unfolded output must stay byte-identical.
-const unfoldedCollection = "ID  DisplayName  Type  StorageGateway  Public\n" +
-	"--------------------------------------------------\n" +
-	"aaaaaaaa-1111-2222-3333-444444444444  My Collection  mapped  bbbbbbbb-1111-2222-3333-444444444444  true\n" +
-	"cccccccc-1111-2222-3333-444444444444  Guest          guest   dddddddd-1111-2222-3333-444444444444  false\n"
+// unfoldedCollection is the formatter's text output for collectionRows when
+// the table is not folded: Python's FoldedTablePrinter layout, cells padded
+// and joined with " | " under a "-+-" rule.
+const unfoldedCollection = "ID                                   | DisplayName   | Type   | StorageGateway                       | Public\n" +
+	"-------------------------------------+---------------+--------+--------------------------------------+-------\n" +
+	"aaaaaaaa-1111-2222-3333-444444444444 | My Collection | mapped | bbbbbbbb-1111-2222-3333-444444444444 | true  \n" +
+	"cccccccc-1111-2222-3333-444444444444 | Guest         | guest  | dddddddd-1111-2222-3333-444444444444 | false \n"
+
+// plainCollection is the output with folding disabled (GLOBUS_CLI_FOLD_TABLES
+// false): Python's TablePrinter, whose rule is joined with " | ". Generated
+// with Python's ljust/join logic from globus-cli 3.45.0's table printers.
+const plainCollection = "ID                                   | DisplayName   | Type   | StorageGateway                       | Public\n" +
+	"------------------------------------ | ------------- | ------ | ------------------------------------ | ------\n" +
+	"aaaaaaaa-1111-2222-3333-444444444444 | My Collection | mapped | bbbbbbbb-1111-2222-3333-444444444444 | true  \n" +
+	"cccccccc-1111-2222-3333-444444444444 | Guest         | guest  | dddddddd-1111-2222-3333-444444444444 | false \n"
 
 var ansiPattern = regexp.MustCompile("\x1b\\[[0-9;]*m")
 
@@ -113,8 +122,8 @@ func TestFoldTablesForcedOff(t *testing.T) {
 			// A narrow interactive terminal would fold, and bold the header.
 			useTerminal(t, fakeTerminal{stdout: true, columns: 40, stdin: true})
 
-			if got := render(t, "text", collectionRows, collectionHeaders); got != unfoldedCollection {
-				t.Errorf("disabled folding changed the output\ngot:\n%q\nwant:\n%q", got, unfoldedCollection)
+			if got := render(t, "text", collectionRows, collectionHeaders); got != plainCollection {
+				t.Errorf("disabled folding changed the output\ngot:\n%q\nwant:\n%q", got, plainCollection)
 			}
 		})
 	}
@@ -163,10 +172,12 @@ func TestFoldTablesWideTTY(t *testing.T) {
 	useTerminal(t, fakeTerminal{stdout: true, columns: 200, stdin: true})
 
 	// The table fits, so it keeps the usual layout, with a bold header.
-	want := ansiBold + "ID" + ansiReset + "  " +
-		ansiBold + "DisplayName" + ansiReset + "  " +
-		ansiBold + "Type" + ansiReset + "  " +
-		ansiBold + "StorageGateway" + ansiReset + "  " +
+	// As Python's FoldedTablePrinter, each header cell is padded inside the
+	// bold escapes.
+	want := ansiBold + "ID                                  " + ansiReset + " | " +
+		ansiBold + "DisplayName  " + ansiReset + " | " +
+		ansiBold + "Type  " + ansiReset + " | " +
+		ansiBold + "StorageGateway                      " + ansiReset + " | " +
 		ansiBold + "Public" + ansiReset + "\n" +
 		strings.SplitN(unfoldedCollection, "\n", 2)[1]
 
@@ -200,7 +211,9 @@ func TestFoldTablesNonTTYIs80Columns(t *testing.T) {
 
 	// 40 + 3 + 37 = 80 columns: fits.
 	fits := []row{{strings.Repeat("x", 40), strings.Repeat("y", 37)}}
-	want := "A  B\n--------------------\n" + fits[0].A + "  " + fits[0].B + "\n"
+	want := "A" + strings.Repeat(" ", 39) + " | B" + strings.Repeat(" ", 36) + "\n" +
+		strings.Repeat("-", 41) + "+" + strings.Repeat("-", 38) + "\n" +
+		fits[0].A + " | " + fits[0].B + "\n"
 	if got := render(t, "text", fits, headers); got != want {
 		t.Errorf("80-column table was altered\ngot:\n%q\nwant:\n%q", got, want)
 	}
@@ -496,3 +509,28 @@ const (
 └─────────────┴────────────────┘
 `
 )
+
+// TestTextTableUnsupportedData covers data that is not a table: the header
+// and rule are still printed, then the error is returned; with no headers
+// nothing is printed.
+func TestTextTableUnsupportedData(t *testing.T) {
+	clearTableEnv(t)
+	useTerminal(t, fakeTerminal{stdout: false})
+
+	var buf bytes.Buffer
+	err := NewFormatter("text", &buf).FormatOutput(42, []string{"ID", "Name"})
+	if err == nil {
+		t.Fatal("expected an error for unsupported data")
+	}
+	if want := "ID | Name\n---+-----\n"; buf.String() != want {
+		t.Errorf("got %q, want %q", buf.String(), want)
+	}
+
+	buf.Reset()
+	if err := NewFormatter("text", &buf).FormatOutput(42, nil); err == nil {
+		t.Fatal("expected an error for unsupported data without headers")
+	}
+	if buf.Len() != 0 {
+		t.Errorf("expected no output without headers, got %q", buf.String())
+	}
+}
