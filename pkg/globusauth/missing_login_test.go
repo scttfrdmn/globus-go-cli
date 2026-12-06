@@ -104,3 +104,36 @@ func TestNoStoredTokenIsMissingLoginError(t *testing.T) {
 		t.Errorf("ClientConfig(timers): got %#v", err)
 	}
 }
+
+// TestTokenWithoutLoginScopesIsMissingLoginError checks that a client is
+// not built from a stored token that lacks one of the service's login
+// scopes, as Python's requires_login rejects it.
+func TestTokenWithoutLoginScopesIsMissingLoginError(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home) // os.UserHomeDir on Windows
+
+	store, err := Store("p")
+	if err != nil {
+		t.Fatal(err)
+	}
+	// An Auth login from before view_identity_set was a login scope.
+	if err := store.Store(&tokenstorage.TokenData{ResourceServer: "auth.globus.org", AccessToken: "at",
+		Scope: "openid profile email"}); err != nil {
+		t.Fatal(err)
+	}
+	_, err = AuthClientConfig(context.Background(), "p", "", "")
+	var missing *errhooks.MissingLoginError
+	if !errors.As(err, &missing) || missing.Message != missingLoginText("Missing login for Globus Auth.", "globus login") {
+		t.Errorf("AuthClientConfig: got %#v", err)
+	}
+
+	scope, _ := Scope(ServiceAuth)
+	if err := store.Store(&tokenstorage.TokenData{ResourceServer: "auth.globus.org", AccessToken: "at",
+		Scope: scope}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := AuthClientConfig(context.Background(), "p", "", ""); err != nil {
+		t.Errorf("AuthClientConfig with every login scope: %v", err)
+	}
+}

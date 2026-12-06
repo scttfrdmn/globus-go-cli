@@ -13,12 +13,15 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"strings"
+	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/spf13/cobra"
 	"github.com/spf13/viper"
 
 	"github.com/scttfrdmn/globus-go-cli/pkg/output"
+	"github.com/scttfrdmn/globus-go-sdk/v4/pkg/authorizers"
 	"github.com/scttfrdmn/globus-go-sdk/v4/pkg/core"
 )
 
@@ -68,18 +71,31 @@ func sdkError(t *testing.T, host, path string, resp response) error {
 // its error, wrapped as a command wraps it.
 func requestError(t *testing.T, host, path, addr string) error {
 	t.Helper()
+	return configError(t, &core.Config{
+		BaseURL:     "http://" + host,
+		AccessToken: "test-token",
+		Scopes:      []string{"test"},
+		HTTPClient:  dialing(t, addr),
+		RetryConfig: &core.RetryConfig{},
+	}, path)
+}
+
+// dialing returns an HTTP client that connects to addr for every host.
+func dialing(t *testing.T, addr string) *http.Client {
+	t.Helper()
 	transport := &http.Transport{DialContext: func(ctx context.Context, network, _ string) (net.Conn, error) {
 		var d net.Dialer
 		return d.DialContext(ctx, network, addr)
 	}}
 	t.Cleanup(transport.CloseIdleConnections)
-	client, err := core.NewClient(&core.Config{
-		BaseURL:     "http://" + host,
-		AccessToken: "test-token",
-		Scopes:      []string{"test"},
-		HTTPClient:  &http.Client{Transport: transport},
-		RetryConfig: &core.RetryConfig{},
-	})
+	return &http.Client{Transport: transport}
+}
+
+// configError sends GET path with an SDK client for cfg and returns its
+// error, wrapped as a command wraps it.
+func configError(t *testing.T, cfg *core.Config, path string) error {
+	t.Helper()
+	client, err := core.NewClient(cfg)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -331,4 +347,100 @@ func TestMapHTTPStatusReach(t *testing.T) {
 			t.Errorf("%s: API error reachable %v, want %v (%#v)", tc.name, got, tc.reachable, r.err)
 		}
 	}
+}
+
+// refreshError returns the error a command gets for a Transfer request whose
+// access token must be refreshed, when Globus Auth's token endpoint
+// (http://auth.globus.org/v2/oauth2/token, served by an httptest server)
+// answers the refresh with resp. core.Client reports it as a NetworkError
+// (get_auth_header) wrapping the token endpoint's APIError.
+func refreshError(t *testing.T, resp response) error {
+	t.Helper()
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Host != authHost || r.URL.Path != "/v2/oauth2/token" {
+			t.Errorf("unexpected request %s %s%s", r.Method, r.Host, r.URL.Path)
+		}
+		w.Header().Set("Content-Type", resp.contentType)
+		w.WriteHeader(resp.status)
+		_, _ = io.WriteString(w, resp.body)
+	}))
+	t.Cleanup(srv.Close)
+	httpClient := dialing(t, srv.Listener.Addr().String())
+	err := configError(t, &core.Config{
+		BaseURL: "http://" + transferHost,
+		Authorizer: authorizers.NewRefreshTokenAuthorizer("refresh-token", "client-id", "",
+			authorizers.WithAuthBaseURL("http://"+authHost), authorizers.WithHTTPClient(httpClient)),
+		Scopes:      []string{"test"},
+		HTTPClient:  httpClient,
+		RetryConfig: &core.RetryConfig{},
+	}, "/v0.10/task_list")
+	var netErr *core.NetworkError
+	if !errors.As(err, &netErr) || netErr.Operation != "get_auth_header" {
+		t.Fatalf("not an authorizer failure: %#v", err)
+	}
+	return err
+}
+
+// TestFailedRefreshReachesTheAuthHooks checks that a refresh the token
+// endpoint refuses is handled as the AuthAPIError Python's authorizer
+// raises, with the status --map-http-status maps.
+func TestFailedRefreshReachesTheAuthHooks(t *testing.T) {
+	// A message of invalid_grant is invalidrefresh_hook's.
+	invalid := refreshError(t, jsonResponse(http.StatusBadRequest, `{"errors": [{"detail": "invalid_grant"}], "error": "invalid_grant"}`))
+	if got := hookName("text", invalid); got != "invalidrefresh_hook" {
+		t.Errorf("handled by %q", got)
+	}
+	r := run(t, "text", invalid)
+	check(t, r, want{stderr: unauthorizedText, status: 1})
+	var apiErr *core.APIError
+	if !errors.As(r.err, &apiErr) || apiErr.StatusCode != http.StatusBadRequest {
+		t.Errorf("the token endpoint's error is not reachable: %#v", r.err)
+	}
+
+	// globus-sdk-python's invalid_grant fixture, {"error": "invalid_grant"},
+	// has no code or message for Python (core.APIError's Code falls back to
+	// "error", Python's does not), so authapi_hook prints None for both.
+	fixture := refreshError(t, jsonResponse(http.StatusUnauthorized, `{"error": "invalid_grant"}`))
+	check(t, run(t, "text", fixture), want{
+		stderr: "Globus CLI Error: An Auth API Error Occurred.\n" +
+			"HTTP status:      401\n" +
+			"code:             None\n" +
+			"message:          None\n",
+		status: 1,
+	})
+	check(t, run(t, "json", fixture), want{stderr: "{\n  \"error\": \"invalid_grant\"\n}\n", status: 1})
+}
+
+// TestRetriedServerErrorReachesTheHooks checks that a retryable status that
+// lasts through the last attempt is handled as that response's API error.
+func TestRetriedServerErrorReachesTheHooks(t *testing.T) {
+	var attempts atomic.Int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		attempts.Add(1)
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusServiceUnavailable)
+		_, _ = io.WriteString(w, `{"code": "ServiceUnavailable", "message": "Try again later", "request_id": "r503"}`)
+	}))
+	t.Cleanup(srv.Close)
+	err := configError(t, &core.Config{
+		BaseURL:     "http://" + transferHost,
+		AccessToken: "test-token",
+		Scopes:      []string{"test"},
+		HTTPClient:  dialing(t, srv.Listener.Addr().String()),
+		RetryConfig: &core.RetryConfig{
+			MaxRetries: 2, InitialBackoff: time.Millisecond, MaxBackoff: time.Millisecond,
+			BackoffMultiplier: 1, RetryableStatusCodes: []int{http.StatusServiceUnavailable},
+		},
+	}, "/v0.10/task_list")
+	if n := attempts.Load(); n != 3 {
+		t.Errorf("%d attempts, want 3", n)
+	}
+	check(t, run(t, "text", err), want{
+		stderr: "Globus CLI Error: A Transfer API Error Occurred.\n" +
+			"HTTP status:      503\n" +
+			"request_id:       r503\n" +
+			"code:             ServiceUnavailable\n" +
+			"message:          Try again later\n",
+		status: 1,
+	})
 }

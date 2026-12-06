@@ -101,14 +101,23 @@ func silenceUsageForRunErrors(root *cobra.Command) {
 }
 
 // wrapRunE makes every RunE in the tree under c set SilenceUsage before it
-// runs, and pass its error through errhooks.Handle: API errors from every
+// runs, check the logins the command requires first (see requireLogins),
+// and pass its error through errhooks.Handle: API errors from every
 // service, and the CLI's own authentication-requirement errors, print as the
-// Python CLI prints them and exit with its status. Other errors are left for
-// cobra to print.
+// Python CLI prints them and exit with its status.
+//
+// Other errors are left for cobra to print as "Error: MESSAGE", exit status
+// 1. That is what click prints for a ClickException, the error type Python
+// commands raise for their own failures. The Python CLI prints any other
+// exception (a ValueError, say) as "TypeName: MESSAGE", exit status 1,
+// which has no counterpart for a Go error.
 func wrapRunE(c *cobra.Command) {
 	if run := c.RunE; run != nil {
 		c.RunE = func(cmd *cobra.Command, args []string) error {
 			cmd.SilenceUsage = true
+			if err := requireLogins(cmd); err != nil {
+				return errhooks.Handle(cmd, err)
+			}
 			return errhooks.Handle(cmd, run(cmd, args))
 		}
 	}

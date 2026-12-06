@@ -280,18 +280,23 @@ func NewApp(profile, clientID, clientSecret string, services ...Service) (*app.U
 }
 
 // Authorizer returns an authorizer for a service's resource server from the
-// stored tokens of the given profile. If no token is stored, the error is
-// the Python CLI's MissingLoginError (see MissingLogin).
+// stored tokens of the given profile. If no token is stored, or the stored
+// token was not granted every login scope of the service, the error is the
+// Python CLI's MissingLoginError (see MissingLogin), as its requires_login
+// check reports it. The check reads only the token store.
 func Authorizer(ctx context.Context, profile, clientID, clientSecret string, svc Service) (core.Authorizer, error) {
 	userApp, err := NewApp(profile, clientID, clientSecret, svc)
 	if err != nil {
 		return nil, err
 	}
-	// No stored token is Python's MissingLoginError.
-	if _, err := TokenFor(profile, svc); err != nil {
+	td, err := TokenFor(profile, svc)
+	if err != nil {
 		return nil, err
 	}
 	info := registry[svc]
+	if !hasLoginScopes(td, svc) {
+		return nil, MissingLogin(info.resourceServer)
+	}
 	authz, err := userApp.GetAuthorizer(ctx, info.resourceServer)
 	if err != nil {
 		return nil, fmt.Errorf("%w (run 'globus login')", err)
@@ -365,14 +370,20 @@ func TokenFor(profile string, svc Service) (*tokenstorage.TokenData, error) {
 func HasLogin(profile string, services ...Service) bool {
 	for _, svc := range services {
 		td, err := TokenFor(profile, svc)
-		if err != nil {
+		if err != nil || !hasLoginScopes(td, svc) {
 			return false
 		}
-		granted := strings.Fields(td.Scope)
-		for _, scope := range strings.Fields(registry[svc].scope) {
-			if !slices.Contains(granted, scope) {
-				return false
-			}
+	}
+	return true
+}
+
+// hasLoginScopes reports whether td was granted every login scope of svc,
+// as the Python CLI's _tokens_meet_static_requirements checks.
+func hasLoginScopes(td *tokenstorage.TokenData, svc Service) bool {
+	granted := strings.Fields(td.Scope)
+	for _, scope := range strings.Fields(registry[svc].scope) {
+		if !slices.Contains(granted, scope) {
+			return false
 		}
 	}
 	return true

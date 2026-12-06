@@ -4,7 +4,6 @@ package collection
 
 import (
 	"bytes"
-	"encoding/json"
 	"errors"
 	"net/http"
 	"strings"
@@ -111,13 +110,14 @@ func TestSessionRequirementErrorJSONAndConsent(t *testing.T) {
 	// As in Python, -F json prints the error document instead, on stderr.
 	out, errOut, err := runCapture(t, CollectionCmd(), "json", "show", testMappedID)
 	requireStatus(t, err, 1)
-	var doc map[string]interface{}
-	if jerr := json.Unmarshal([]byte(haTimeoutError), &doc); jerr != nil {
+	// The document as the server sent it, keys in its order.
+	want, jerr := output.DumpPython([]byte(haTimeoutError), output.PyDumpOptions{Indent: true})
+	if jerr != nil {
 		t.Fatal(jerr)
 	}
-	// core.APIError keeps only the parsed document when the body has a
-	// "message", so its keys print sorted.
-	want, _ := output.MarshalPython(doc, true)
+	if !strings.HasPrefix(string(want), "{\n  \"DATA_TYPE\": \"result#1.0.0\",\n  \"code\": \"permission_denied\",\n  \"http_response_code\": 403,") {
+		t.Fatalf("not in the server's key order:\n%s", want)
+	}
 	if out != "" || errOut != string(want)+"\n" {
 		t.Errorf("-F json: stdout %q, stderr:\n%s", out, errOut)
 	}

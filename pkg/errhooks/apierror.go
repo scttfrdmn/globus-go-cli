@@ -4,7 +4,6 @@ package errhooks
 
 import (
 	"encoding/json"
-	"reflect"
 	"strconv"
 	"strings"
 
@@ -64,10 +63,8 @@ type apiError struct {
 	// hasJSON is false when Python's raw_json is None: the response is not
 	// JSON (by Content-Type) or does not parse.
 	hasJSON bool
-	// raw is the JSON document: the response body when the SDK kept it
-	// (core.APIError keeps it as the Message when the document has no
-	// "message"), and otherwise the parsed document re-encoded, which loses
-	// its key order.
+	// raw is the JSON document: the response body exactly as the server
+	// sent it, so it keeps the server's key order.
 	raw []byte
 	// doc is raw_json when it is an object, else nil.
 	doc map[string]interface{}
@@ -95,29 +92,26 @@ func newAPIError(e *core.APIError) *apiError {
 	return a
 }
 
-// loadJSON sets raw, doc and hasJSON as GlobusAPIError.raw_json is read:
-// only a response with a JSON Content-Type (application/json or
-// application/*+json) has a document.
+// loadJSON sets raw, doc and hasJSON as GlobusAPIError.raw_json is read
+// from the response body (e.RawBody, Python's text): only a response with a
+// JSON Content-Type (application/json or application/*+json) whose body
+// parses has a document.
 func (a *apiError) loadJSON(e *core.APIError) {
 	if e.HTTPResponse != nil && !jsonMimetype(e.HTTPResponse.Header.Get("Content-Type")) {
 		return
 	}
-	body := []byte(e.Message)
-	if e.Details != nil {
-		a.hasJSON, a.doc = true, e.Details
-		var doc map[string]interface{}
-		if json.Unmarshal(body, &doc) == nil && reflect.DeepEqual(doc, e.Details) {
-			a.raw = body
-		} else {
-			a.raw, _ = json.Marshal(e.Details)
-		}
+	body := e.RawBody
+	if body == nil && e.Details != nil {
+		// Not built from a response: only the parsed document is known, and
+		// re-encoding it loses its key order.
+		body, _ = json.Marshal(e.Details)
+	}
+	var doc interface{}
+	if json.Unmarshal(body, &doc) != nil || doc == nil {
 		return
 	}
-	// A document that is not an object (the SDK parses only objects).
-	var doc interface{}
-	if json.Unmarshal(body, &doc) == nil && doc != nil {
-		a.hasJSON, a.raw = true, body
-	}
+	a.hasJSON, a.raw = true, body
+	a.doc, _ = doc.(map[string]interface{})
 }
 
 // mimetype returns the media type of a Content-Type value.
