@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Changed
+- SDK pinned to **globus-go-sdk v4.10.0-4** (#91), which fixes globus-go-sdk
+  #86–#92. GCS booleans the service leaves out now print `None` (or are
+  hidden, as in Python, on `collection show`) instead of `False`.
+  `group set-policies -F json` prints the policies Groups returns, and
+  `group set-subscription-admin-verified -F json` prints the document Groups
+  echoes back.
 - **The command reference is generated from the CLI** (#89). `make docs`
   (`tools/gendocs`) writes `docs/reference/` from the command tree, and a
   test fails when those pages are stale. The reference gains GCS/GCP, Project

@@ -28,15 +28,15 @@ func collectionRecord(c *gcs.Collection, includePrivate bool) record {
 	r.addIf("Storage Gateway ID", c.StorageGatewayID)
 	r.addIf("Connector", connectorName(c.ConnectorID))
 	if c.CollectionType == "mapped" {
-		r.add("Allow Guest Collections", pyBool(c.AllowGuests))
+		r.addIf("Allow Guest Collections", pyBoolIf(c.AllowGuests))
 	}
-	r.add("High Assurance", pyBool(c.HighAssurance))
+	r.addIf("High Assurance", pyBoolIf(c.HighAssurance))
 	r.addIf("Authentication Timeout (Minutes)", itoaNonZero(c.AuthenticationTimeoutMins))
 	r.addIf("Manager URL", c.ManagerURL)
 	r.addIf("HTTPS URL", c.HTTPSURL)
 	r.addIf("TLSFTP URL", c.TLSFTPURL)
-	r.add("Force Encryption", pyBool(c.ForceEncryption))
-	r.add("Public", pyBool(c.PubliclyVisible))
+	r.addIf("Force Encryption", pyBoolIf(c.ForceEncryption))
+	r.addIf("Public", pyBoolIf(c.PubliclyVisible))
 	r.addIf("Organization", c.Organization)
 	r.addIf("Department", c.Department)
 	if len(c.Keywords) > 0 {

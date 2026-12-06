@@ -260,7 +260,7 @@ use.`,
 
 			// Non-high-assurance mapped collections require a data_access
 			// dependency on the manage_collections consent.
-			if !mapped.HighAssurance {
+			if !boolValue(mapped.HighAssurance) {
 				if client, err = dataAccessManagerFor(ctx, ent, mappedID); err != nil {
 					return err
 				}

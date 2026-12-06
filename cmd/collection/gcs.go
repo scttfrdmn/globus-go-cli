@@ -273,8 +273,8 @@ func showStorageGateway(cmd *cobra.Command, endpointID, storageGatewayID string)
 	fmt.Printf("  ID:              %s\n", gw.ID)
 	fmt.Printf("  Display Name:    %s\n", gw.DisplayName)
 	fmt.Printf("  Connector ID:    %s\n", gw.ConnectorID)
-	fmt.Printf("  High Assurance:  %t\n", gw.HighAssurance)
-	fmt.Printf("  Require MFA:     %t\n", gw.RequireMFA)
+	fmt.Printf("  High Assurance:  %t\n", boolValue(gw.HighAssurance))
+	fmt.Printf("  Require MFA:     %t\n", boolValue(gw.RequireMFA))
 
 	return nil
 }
