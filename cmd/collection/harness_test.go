@@ -42,6 +42,7 @@ type recorded struct {
 	Query        url.Values
 	Auth         string
 	Body         map[string]interface{}
+	RawBody      []byte
 }
 
 // managerCall records one newManagerClient invocation.
@@ -71,6 +72,7 @@ func capture(t *testing.T, r *http.Request) recorded {
 	rec := recorded{Method: r.Method, Path: r.URL.Path, Query: r.URL.Query(), Auth: r.Header.Get("Authorization")}
 	if r.Body != nil {
 		raw, _ := io.ReadAll(r.Body)
+		rec.RawBody = raw
 		if len(raw) > 0 {
 			if err := json.Unmarshal(raw, &rec.Body); err != nil {
 				t.Errorf("request body is not a JSON object: %s", raw)
@@ -258,6 +260,11 @@ func roleDoc(id, role, principal string, collection *string) string {
 	return fmt.Sprintf(`{"DATA_TYPE": "role#1.0.0", "id": %q, "collection": %s, "principal": %q, "role": %q}`, id, c, principal, role)
 }
 
+// deletedRoleResult answers DELETE /roles/{testRoleID}. Upstream has no
+// fixture for it; it has the shape of the delete_user_credential one.
+const deletedRoleResult = `{"DATA_TYPE": "result#1.0.0", "code": "success", "data": [], "detail": "success",
+  "has_next_page": false, "http_response_code": 200, "message": "Deleted role ` + testRoleID + `"}`
+
 // Upstream globus-sdk-python GCS fixtures (testing/data/globus_connect_server).
 const (
 	fixtureUserCredential = `{"DATA_TYPE": "user_credential#1.0.0",
@@ -301,6 +308,18 @@ func gcsEndpointDoc(managerURL string) string {
 	  "display_name": "Happy Fun Endpoint", "gcs_manager_url": %q, "gridftp_control_channel_port": 443,
 	  "id": %q, "network_use": "normal", "organization": "Globus", "public": true, "subscription_id": null}`,
 		managerURL, testEndpointID)
+}
+
+// gcsUpdateEndpointResult is upstream's update_endpoint fixture: its
+// include_endpoint variant when includeEndpoint is set, and otherwise its
+// default (no data, only the message).
+func gcsUpdateEndpointResult(managerURL string, includeEndpoint bool) string {
+	data := ""
+	if includeEndpoint {
+		data = gcsEndpointDoc(managerURL)
+	}
+	return fmt.Sprintf(`{"DATA_TYPE": "result#1.0.0", "code": "success", "data": [%s], "detail": "success",
+	  "has_next_page": false, "http_response_code": 200, "message": "Updated endpoint %s"}`, data, testEndpointID)
 }
 
 // run executes cmd with args in the given output format and returns stdout.

@@ -153,11 +153,7 @@ be used. Otherwise, '--storage-gateway-id' is required.`,
 			if err := setCollectionDatatype(doc); err != nil {
 				return err
 			}
-			col, err := client.CreateCollection(ctx, doc)
-			if err != nil {
-				return fmt.Errorf("failed to create collection: %w", err)
-			}
-			return displayRecord(cmd, col, collectionRecord(col, false))
+			return createAndDisplayCollection(ctx, cmd, client, doc)
 		},
 	}
 
@@ -268,11 +264,7 @@ use.`,
 			if err := setCollectionDatatype(doc); err != nil {
 				return err
 			}
-			col, err := client.CreateCollection(ctx, doc)
-			if err != nil {
-				return fmt.Errorf("failed to create collection: %w", err)
-			}
-			return displayRecord(cmd, col, collectionRecord(col, false))
+			return createAndDisplayCollection(ctx, cmd, client, doc)
 		},
 	}
 	cmd.Flags().StringVar(&userCredentialID, "user-credential-id", "", "ID identifying a registered local user to associate with the new collection")
@@ -282,6 +274,20 @@ use.`,
 	f.registerActivityNotificationsFlag(cmd)
 	f.registerHTTPSFlags(cmd)
 	return cmd
+}
+
+// createAndDisplayCollection creates the collection and shows it as the Python
+// CLI does: the collection record (fields present only), or for -F json the
+// collection document GCS returned.
+func createAndDisplayCollection(ctx context.Context, cmd *cobra.Command, client *gcs.CollectionClient, doc *gcs.CollectionDocument) error {
+	col, resp, err := client.CreateCollectionWithResponse(ctx, doc)
+	if err != nil {
+		return fmt.Errorf("failed to create collection: %w", err)
+	}
+	if col == nil {
+		col = &gcs.Collection{}
+	}
+	return displayRecord(cmd, unpackedDoc(resp, "collection"), collectionRecord(col, false))
 }
 
 // identityOrCurrent returns identityID, or the current user's identity when it

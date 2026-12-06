@@ -801,9 +801,7 @@ Use "globus endpoint user-credential create [command] --help" for more informati
 ```text
 Create a User Credential on an endpoint from a JSON document.
 
-The document may use the fields of a GCS user_credential document that can be
-set on creation: DATA_TYPE, identity_id, connector_id, username, display_name,
-storage_gateway_id and policies.
+The document, which must be a JSON object, is sent to GCS as given.
 
 Usage:
   globus endpoint user-credential create from-json ENDPOINT_ID [JSON_FILE|JSON|file:JSON_FILE] [flags]

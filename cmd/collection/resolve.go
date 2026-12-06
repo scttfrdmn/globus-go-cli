@@ -13,31 +13,53 @@ import (
 )
 
 // entityKind classifies a Transfer endpoint document the way the Python CLI's
-// EntityType does, restricted to the cases the GCS commands care about.
+// EntityType does.
 type entityKind int
 
 const (
 	// kindUnknown is used when the kind was not looked up (legacy
 	// ENDPOINT_ID-first invocations name the endpoint explicitly).
 	kindUnknown entityKind = iota
-	// kindNotGCSv5 is anything without a GCS Manager (GCP, GCSv4, ...).
-	kindNotGCSv5
+	// kindUnrecognized is a document whose entity_type is missing or not
+	// one the CLI knows.
+	kindUnrecognized
+	kindGCPMapped
+	kindGCPGuest
 	kindGCSv5Endpoint
 	kindGCSv5Mapped
 	kindGCSv5Guest
+	kindGCSv4Host
+	kindGCSv4Share
 )
+
+// entityKinds maps Transfer's entity_type values to kinds.
+var entityKinds = map[string]entityKind{
+	"GCP_mapped_collection":   kindGCPMapped,
+	"GCP_guest_collection":    kindGCPGuest,
+	"GCSv5_endpoint":          kindGCSv5Endpoint,
+	"GCSv5_mapped_collection": kindGCSv5Mapped,
+	"GCSv5_guest_collection":  kindGCSv5Guest,
+	"GCSv4_host":              kindGCSv4Host,
+	"GCSv4_share":             kindGCSv4Share,
+}
 
 // niceName matches the Python CLI's EntityType.nice_name strings.
 func (k entityKind) niceName() string {
 	switch k {
+	case kindGCPMapped:
+		return "Globus Connect Personal Mapped Collection"
+	case kindGCPGuest:
+		return "Globus Connect Personal Guest Collection"
 	case kindGCSv5Endpoint:
 		return "Globus Connect Server v5 Endpoint"
 	case kindGCSv5Mapped:
 		return "Globus Connect Server v5 Mapped Collection"
 	case kindGCSv5Guest:
 		return "Globus Connect Server v5 Guest Collection"
-	case kindNotGCSv5:
-		return "non-GCSv5 endpoint or collection (no gcs_manager_url)"
+	case kindGCSv4Host:
+		return "Globus Connect Server v4 Host Endpoint"
+	case kindGCSv4Share:
+		return "Globus Connect Server v4 Shared Endpoint"
 	default:
 		return "UNRECOGNIZED"
 	}
@@ -52,17 +74,23 @@ type gcsEntity struct {
 	ManagerURL string
 }
 
-// classify derives the entity kind from a Transfer document.
+// classify derives the entity kind from a Transfer document's entity_type, as
+// the Python CLI does; an entity_type it does not know is kindUnrecognized.
 //
-// The SDK's transfer.Endpoint does not carry entity_type, so this uses the
-// GCSv5 fields it does carry: only GCSv5 entities have a gcs_manager_url; a
-// GCSv5 collection names its hosting (non-functional) endpoint in
-// non_functional_endpoint_id; and only a guest collection has a
-// mapped_collection_id.
+// A document without entity_type falls back to the GCSv5 fields: only GCSv5
+// entities have a gcs_manager_url; a GCSv5 collection names its hosting
+// (non-functional) endpoint in non_functional_endpoint_id; and only a guest
+// collection has a mapped_collection_id.
 func classify(ep *transfer.Endpoint) entityKind {
+	if ep.EntityType != "" {
+		if k, ok := entityKinds[ep.EntityType]; ok {
+			return k
+		}
+		return kindUnrecognized
+	}
 	switch {
 	case ep.GCSManagerURL == "":
-		return kindNotGCSv5
+		return kindUnrecognized
 	case ep.NonFunctionalEndpointID == "":
 		return kindGCSv5Endpoint
 	case ep.MappedCollectionID != "":
@@ -87,7 +115,12 @@ func lookupEntity(ctx context.Context, id string) (*gcsEntity, error) {
 	case kindGCSv5Endpoint:
 		ent.EndpointID = id
 	case kindGCSv5Mapped, kindGCSv5Guest:
-		ent.EndpointID = ep.NonFunctionalEndpointID
+		// A GCSv5 collection's owner is its endpoint (the Python CLI uses
+		// owner_id); non_functional_endpoint_id names it too.
+		ent.EndpointID = ep.OwnerID
+		if ent.EndpointID == "" {
+			ent.EndpointID = ep.NonFunctionalEndpointID
+		}
 	}
 	return ent, nil
 }
@@ -147,7 +180,6 @@ var uuidPattern = regexp.MustCompile(`^[0-9a-fA-F]{8}-?[0-9a-fA-F]{4}-?[0-9a-fA-
 
 // isUUID reports whether s parses as a UUID.
 func isUUID(s string) bool { return uuidPattern.MatchString(strings.Trim(s, "{}")) }
-
 // requireUUID validates a UUID-typed argument or option, matching click.UUID.
 func requireUUID(name, value string) error {
 	if !isUUID(value) {

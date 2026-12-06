@@ -14,6 +14,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `group set-policies -F json` prints the policies Groups returns, and
   `group set-subscription-admin-verified -F json` prints the document Groups
   echoes back.
+- **GCS records show all of Python's fields** (#91). `gcs endpoint show` and
+  `update` add Allow UDT, Contact Info, Department, Earliest Last Access,
+  GridFTP Control Channel Port, Info Link, and `Preferred: N, Max: M` for a
+  custom network use; Allow UDT and Public print `False` when unset, as in
+  Python. `collection show` and `create` add Disable Anonymous Writes,
+  Multi-factor Authentication, User Message and User Message Link, plus
+  Sharing Allowed/Denied Users with `--include-private-policies`.
+- **GCS deletes, updates and creates print what the service returns** (#91)
+  instead of text the CLI made up: the code for `collection delete`,
+  `collection role delete` and `collection update`, and the message for
+  `gcs endpoint role delete` and `user-credential create`/`delete`. With
+  `-F json`, deletes print the response document, and creates and updates
+  the object GCS returned, as sent.
+- `user-credential create from-json` sends the document as given instead of
+  refusing fields the SDK does not model (#91).
+- GCS commands read the entity type from Transfer's `entity_type`, so a
+  wrong-type error names a GCP or GCSv4 endpoint as Python does, and take
+  connector names from the SDK's connector table (#91).
 - **The command reference is generated from the CLI** (#89). `make docs`
   (`tools/gendocs`) writes `docs/reference/` from the command tree, and a
   test fails when those pages are stale. The reference gains GCS/GCP, Project
@@ -23,6 +41,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - `flows create`, `flows update`, `flows start` and `flows run update` help
   examples showed `\\` instead of `\` at line continuations.
+- `gcs endpoint update --subscription-id null` and
+  `--gridftp-control-channel-port null` clear the setting (sent as JSON null)
+  instead of being refused (#91). `--keywords ""` sends `[]`, and `""` for
+  the text options is sent instead of dropped.
+- `collection update` and `create`: `""` for `--description`, `--info-link`,
+  `--contact-info`, `--contact-email`, `--organization`, `--department`,
+  `--default-directory`, `--user-message` and `--user-message-link` sends
+  null, as in Python, and `--keywords ""`, `--sharing-user-allow ""` and
+  `--sharing-user-deny ""` send `[]` (#91). They were sent as `""` or
+  dropped.
 
 ## [4.10.0-2] - 2026-12-05
 

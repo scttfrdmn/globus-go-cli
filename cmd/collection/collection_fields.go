@@ -13,10 +13,8 @@ import (
 // (filtered to the fields present), plus its PRIVATE_FIELDS when
 // includePrivate is set.
 //
-// Identities are printed as IDs (the Python CLI resolves them to usernames).
-// The SDK's gcs.Collection has no disable_anonymous_writes, require_mfa,
-// user_message, user_message_link, sharing_users_allow or sharing_users_deny
-// fields, so those rows are not shown.
+// Identities are printed as IDs (the Python CLI resolves them to usernames),
+// and lists are comma-joined.
 func collectionRecord(c *gcs.Collection, includePrivate bool) record {
 	var r record
 	r.addIf("Display Name", c.DisplayName)
@@ -27,11 +25,11 @@ func collectionRecord(c *gcs.Collection, includePrivate bool) record {
 	r.addIf("User Credential ID", c.UserCredentialID)
 	r.addIf("Storage Gateway ID", c.StorageGatewayID)
 	r.addIf("Connector", connectorName(c.ConnectorID))
-	if c.CollectionType == "mapped" {
-		r.addIf("Allow Guest Collections", pyBoolIf(c.AllowGuests))
-	}
+	r.addIf("Allow Guest Collections", pyBoolIf(c.AllowGuests))
+	r.addIf("Disable Anonymous Writes", pyBoolIf(c.DisableAnonymousWrites))
 	r.addIf("High Assurance", pyBoolIf(c.HighAssurance))
 	r.addIf("Authentication Timeout (Minutes)", itoaNonZero(c.AuthenticationTimeoutMins))
+	r.addIf("Multi-factor Authentication", pyBoolIf(c.RequireMFA))
 	r.addIf("Manager URL", c.ManagerURL)
 	r.addIf("HTTPS URL", c.HTTPSURL)
 	r.addIf("TLSFTP URL", c.TLSFTPURL)
@@ -39,25 +37,33 @@ func collectionRecord(c *gcs.Collection, includePrivate bool) record {
 	r.addIf("Public", pyBoolIf(c.PubliclyVisible))
 	r.addIf("Organization", c.Organization)
 	r.addIf("Department", c.Department)
-	if len(c.Keywords) > 0 {
+	if c.Keywords != nil {
 		r.add("Keywords", strings.Join(c.Keywords, ","))
 	}
 	r.addIf("Description", c.Description)
 	r.addIf("Contact E-mail", c.ContactEmail)
 	r.addIf("Contact Info", c.ContactInfo)
 	r.addIf("Collection Info Link", c.InfoLink)
+	r.addIf("User Message", c.UserMessage)
+	r.addIf("User Message Link", c.UserMessageLink)
 
 	if includePrivate {
 		r.addIf("Root Path", c.RootPath)
 		r.addIf("Default Directory", c.DefaultDirectory)
-		if len(c.SharingRestrictPaths) > 0 {
+		if jsonPresent(c.SharingRestrictPaths) {
 			r.add("Sharing Path Restrictions", sortedJSON(c.SharingRestrictPaths))
+		}
+		if c.SharingUsersAllow != nil {
+			r.add("Sharing Allowed Users", strings.Join(c.SharingUsersAllow, ","))
+		}
+		if c.SharingUsersDeny != nil {
+			r.add("Sharing Denied Users", strings.Join(c.SharingUsersDeny, ","))
 		}
 		var pol struct {
 			SharingGroupsAllow []string `json:"sharing_groups_allow"`
 			SharingGroupsDeny  []string `json:"sharing_groups_deny"`
 		}
-		if len(c.Policies) > 0 && json.Unmarshal(c.Policies, &pol) == nil {
+		if jsonPresent(c.Policies) && json.Unmarshal(c.Policies, &pol) == nil {
 			if pol.SharingGroupsAllow != nil {
 				r.add("Sharing Allowed POSIX Groups", strings.Join(pol.SharingGroupsAllow, ","))
 			}

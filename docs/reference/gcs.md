@@ -362,6 +362,11 @@ Flags:
 ```text
 Update a Mapped or Guest Collection. Only the options you give are changed.
 
+An empty value ("") clears --description, --info-link, --contact-info,
+--contact-email, --organization, --department, --default-directory,
+--user-message and --user-message-link (sends null), and --keywords,
+--sharing-user-allow and --sharing-user-deny (sends an empty list).
+
 The legacy form "update ENDPOINT_ID COLLECTION_ID" is also accepted (the
 collection type is then not checked against the options given).
 
@@ -391,8 +396,8 @@ Flags:
       --private                          Set the collection to be private
       --public                           Set the collection to be public
       --sharing-restrict-paths string    Path restrictions for sharing data on guest collections based on this collection [JSON_FILE|JSON|file:JSON_FILE]; "null" clears them (mapped collections only)
-      --sharing-user-allow stringArray   Connector-specific username allowed to create guest collections. Give this option multiple times to allow multiple users
-      --sharing-user-deny stringArray    Connector-specific username denied permission to create guest collections. Give this option multiple times to deny multiple users
+      --sharing-user-allow stringArray   Connector-specific username allowed to create guest collections. Give this option multiple times to allow multiple users. Set a value of "" to clear this
+      --sharing-user-deny stringArray    Connector-specific username denied permission to create guest collections. Give this option multiple times to deny multiple users. Set a value of "" to clear this
       --user-message string              A message for clients to display to users when interacting with this collection
       --user-message-link string         Link to additional messaging for clients to display to users when interacting with this collection. Should be an HTTP or HTTPS URL
       --verify string                    Set the policy for this collection for file integrity verification after transfer: force, disable, or default. When set on mapped collections, this policy is inherited by any guest collections
@@ -503,7 +508,7 @@ Flags:
       --department string                     [Searchable] The department within an organization which runs the server(s) represented by this endpoint
       --description string                    A human-readable description of the endpoint (max: 4096 characters)
       --display-name string                   [Searchable] A human-readable, non-unique name for the endpoint
-      --gridftp-control-channel-port string   The TCP port which the Globus control channel should listen on
+      --gridftp-control-channel-port string   [INT|null] The TCP port which the Globus control channel should listen on; "null" restores the default (port 443)
       --info-link string                      An end-user-facing URL for a webpage with more information about the endpoint
       --keywords strings                      [Searchable] A comma-separated list of search keywords
       --max-concurrency network-use           The endpoint network's custom max concurrency. Requires network-use be set to `custom`
@@ -514,7 +519,7 @@ Flags:
       --preferred-parallelism network-use     The endpoint network's custom preferred parallelism. Requires network-use be set to `custom`
       --private                               Make this endpoint visible only to users with a role on it, on one of its collections, or in a domain with access to one of its storage gateways
       --public                                Make this endpoint visible to all other Globus users
-      --subscription-id string                [<uuid>|DEFAULT] '<uuid>' will set an exact subscription. 'DEFAULT' will instruct GCS to infer and set the subscription from your user (requires that you are a subscription manager of exactly one subscription)
+      --subscription-id string                [<uuid>|DEFAULT|null] '<uuid>' will set an exact subscription. 'null' will remove the current subscription. 'DEFAULT' will instruct GCS to infer and set the subscription from your user (requires that you are a subscription manager of exactly one subscription)
 ```
 
 ## globus gcs info
@@ -661,9 +666,7 @@ Use "globus gcs user-credential create [command] --help" for more information ab
 ```text
 Create a User Credential on an endpoint from a JSON document.
 
-The document may use the fields of a GCS user_credential document that can be
-set on creation: DATA_TYPE, identity_id, connector_id, username, display_name,
-storage_gateway_id and policies.
+The document, which must be a JSON object, is sent to GCS as given.
 
 Usage:
   globus gcs user-credential create from-json ENDPOINT_ID [JSON_FILE|JSON|file:JSON_FILE] [flags]
@@ -991,6 +994,11 @@ Flags:
 ```text
 Update a Mapped or Guest Collection. Only the options you give are changed.
 
+An empty value ("") clears --description, --info-link, --contact-info,
+--contact-email, --organization, --department, --default-directory,
+--user-message and --user-message-link (sends null), and --keywords,
+--sharing-user-allow and --sharing-user-deny (sends an empty list).
+
 The legacy form "update ENDPOINT_ID COLLECTION_ID" is also accepted (the
 collection type is then not checked against the options given).
 
@@ -1020,8 +1028,8 @@ Flags:
       --private                          Set the collection to be private
       --public                           Set the collection to be public
       --sharing-restrict-paths string    Path restrictions for sharing data on guest collections based on this collection [JSON_FILE|JSON|file:JSON_FILE]; "null" clears them (mapped collections only)
-      --sharing-user-allow stringArray   Connector-specific username allowed to create guest collections. Give this option multiple times to allow multiple users
-      --sharing-user-deny stringArray    Connector-specific username denied permission to create guest collections. Give this option multiple times to deny multiple users
+      --sharing-user-allow stringArray   Connector-specific username allowed to create guest collections. Give this option multiple times to allow multiple users. Set a value of "" to clear this
+      --sharing-user-deny stringArray    Connector-specific username denied permission to create guest collections. Give this option multiple times to deny multiple users. Set a value of "" to clear this
       --user-message string              A message for clients to display to users when interacting with this collection
       --user-message-link string         Link to additional messaging for clients to display to users when interacting with this collection. Should be an HTTP or HTTPS URL
       --verify string                    Set the policy for this collection for file integrity verification after transfer: force, disable, or default. When set on mapped collections, this policy is inherited by any guest collections

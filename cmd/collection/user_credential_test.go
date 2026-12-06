@@ -74,6 +74,26 @@ func TestUserCredentialDelete(t *testing.T) {
 	if strings.TrimSpace(out) != "Deleted User Credential "+testCredentialID {
 		t.Errorf("output = %q", out)
 	}
+
+	// The message is the service's, not one the CLI makes up.
+	m.gcs = routes(t, map[string]string{
+		"DELETE /api/user_credentials/" + testCredentialID: strings.Replace(fixtureDeletedUserCredential,
+			"Deleted User Credential", "Removed credential", 1),
+	})
+	if out, err = run(t, UserCredentialCmd(), "text", "delete", testEndpointID, testCredentialID); err != nil {
+		t.Fatal(err)
+	}
+	if out != "Removed credential "+testCredentialID+"\n" {
+		t.Errorf("output = %q", out)
+	}
+	out, err = run(t, UserCredentialCmd(), "json", "delete", testEndpointID, testCredentialID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var doc map[string]interface{}
+	if err := json.Unmarshal([]byte(out), &doc); err != nil || doc["code"] != "success" || doc["detail"] != "success" {
+		t.Errorf("-F json should print the response document: %v\n%s", err, out)
+	}
 }
 
 func TestUserCredentialCreatePosix(t *testing.T) {
@@ -164,11 +184,22 @@ func TestUserCredentialCreateFromJSON(t *testing.T) {
 		}
 	}
 
+	// The document is sent as given: fields the SDK does not model, nulls,
+	// and no DATA_TYPE added.
 	m.gcsReqs = nil
-	_, err := run(t, UserCredentialCmd(), "text", "create", "from-json", testEndpointID, `{"username": "x", "mystery": 1}`)
-	if err == nil || !strings.Contains(err.Error(), "mystery") {
-		t.Errorf("unsupported fields must be refused, got %v", err)
+	out, err := run(t, UserCredentialCmd(), "text", "create", "from-json", testEndpointID,
+		`{"username": "x", "mystery": 12345678901234567890, "display_name": null, "nested": {"a": [1, 2]}}`)
+	if err != nil {
+		t.Fatal(err)
 	}
+	if raw := string(only(t, m.gcsReqs).RawBody); raw != `{"display_name":null,"mystery":12345678901234567890,"nested":{"a":[1,2]},"username":"x"}` {
+		t.Errorf("document should be sent as given, got %s", raw)
+	}
+	if out != "Created User Credential "+testCredentialID+"\n" {
+		t.Errorf("text output should be the response message, got %q", out)
+	}
+
+	m.gcsReqs = nil
 	_, err = run(t, UserCredentialCmd(), "text", "create", "from-json", testEndpointID, `[1, 2]`)
 	if err == nil || !strings.Contains(err.Error(), "must be a JSON object") {
 		t.Errorf("non-object JSON must be refused, got %v", err)
