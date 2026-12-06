@@ -509,3 +509,28 @@ const (
 └─────────────┴────────────────┘
 `
 )
+
+// TestTextTableUnsupportedData covers data that is not a table: the header
+// and rule are still printed, then the error is returned; with no headers
+// nothing is printed.
+func TestTextTableUnsupportedData(t *testing.T) {
+	clearTableEnv(t)
+	useTerminal(t, fakeTerminal{stdout: false})
+
+	var buf bytes.Buffer
+	err := NewFormatter("text", &buf).FormatOutput(42, []string{"ID", "Name"})
+	if err == nil {
+		t.Fatal("expected an error for unsupported data")
+	}
+	if want := "ID | Name\n---+-----\n"; buf.String() != want {
+		t.Errorf("got %q, want %q", buf.String(), want)
+	}
+
+	buf.Reset()
+	if err := NewFormatter("text", &buf).FormatOutput(42, nil); err == nil {
+		t.Fatal("expected an error for unsupported data without headers")
+	}
+	if buf.Len() != 0 {
+		t.Errorf("expected no output without headers, got %q", buf.String())
+	}
+}
