@@ -997,6 +997,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#globus-gcs-endpoint-set-subscription-id" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        globus gcs endpoint set-subscription-id
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#globus-gcs-endpoint-show" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2220,6 +2231,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#globus-gcs-endpoint-set-subscription-id" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        globus gcs endpoint set-subscription-id
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#globus-gcs-endpoint-show" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2726,6 +2748,7 @@
 <li><a href="#globus-gcs-endpoint-role-show"><code>globus gcs endpoint role show</code></a>: Describe a particular role on a GCS Endpoint</li>
 </ul>
 </li>
+<li><a href="#globus-gcs-endpoint-set-subscription-id"><code>globus gcs endpoint set-subscription-id</code></a>: Set a GCS Endpoint's subscription</li>
 <li><a href="#globus-gcs-endpoint-show"><code>globus gcs endpoint show</code></a>: Display information about a particular GCS Endpoint</li>
 <li><a href="#globus-gcs-endpoint-update"><code>globus gcs endpoint update</code></a>: Update a GCS Endpoint</li>
 </ul>
@@ -3043,40 +3066,45 @@
 <h2 id="globus-gcs-collection-update">globus gcs collection update<a class="headerlink" href="#globus-gcs-collection-update" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a>Update a Mapped or Guest Collection. Only the options you give are changed.
 <a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a>
-<a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a>The legacy form "update ENDPOINT_ID COLLECTION_ID" is also accepted (the
-<a id="__codelineno-13-4" name="__codelineno-13-4" href="#__codelineno-13-4"></a>collection type is then not checked against the options given).
-<a id="__codelineno-13-5" name="__codelineno-13-5" href="#__codelineno-13-5"></a>
-<a id="__codelineno-13-6" name="__codelineno-13-6" href="#__codelineno-13-6"></a>Usage:
-<a id="__codelineno-13-7" name="__codelineno-13-7" href="#__codelineno-13-7"></a>  globus gcs collection update COLLECTION_ID [flags]
-<a id="__codelineno-13-8" name="__codelineno-13-8" href="#__codelineno-13-8"></a>
-<a id="__codelineno-13-9" name="__codelineno-13-9" href="#__codelineno-13-9"></a>Flags:
-<a id="__codelineno-13-10" name="__codelineno-13-10" href="#__codelineno-13-10"></a>      --activity-notifications string    Comma-separated list of conditions {all,succeeded,failed,source,destination}. Activity-monitoring roles on a guest collection will receive email notifications when a matching transfer task completes. Use "" to remove the activity notification policy
-<a id="__codelineno-13-11" name="__codelineno-13-11" href="#__codelineno-13-11"></a>      --allow-guest-collections          Allow Guest Collections to be created on this Collection (mapped collections only)
-<a id="__codelineno-13-12" name="__codelineno-13-12" href="#__codelineno-13-12"></a>      --contact-email string             Contact email for the collection
-<a id="__codelineno-13-13" name="__codelineno-13-13" href="#__codelineno-13-13"></a>      --contact-info string              Contact info for the collection
-<a id="__codelineno-13-14" name="__codelineno-13-14" href="#__codelineno-13-14"></a>      --default-directory string         Default directory when browsing or executing tasks on the collection
-<a id="__codelineno-13-15" name="__codelineno-13-15" href="#__codelineno-13-15"></a>      --department string                Department which operates the collection
-<a id="__codelineno-13-16" name="__codelineno-13-16" href="#__codelineno-13-16"></a>      --description string               Description for the collection
-<a id="__codelineno-13-17" name="__codelineno-13-17" href="#__codelineno-13-17"></a>      --disable-anonymous-writes         Disallow anonymous write ACLs on Guest Collections attached to this Mapped Collection (requires an endpoint with API v1.8.0)
-<a id="__codelineno-13-18" name="__codelineno-13-18" href="#__codelineno-13-18"></a>      --disable-https                    Explicitly disable HTTPS support (requires a managed endpoint with API v1.1.0)
-<a id="__codelineno-13-19" name="__codelineno-13-19" href="#__codelineno-13-19"></a>      --display-name string              Name for the collection
-<a id="__codelineno-13-20" name="__codelineno-13-20" href="#__codelineno-13-20"></a>      --domain-name string               DNS host name for the collection (mapped collections only); a host name or a subdomain of the endpoint's domain
-<a id="__codelineno-13-21" name="__codelineno-13-21" href="#__codelineno-13-21"></a>      --enable-anonymous-writes          Allow anonymous write ACLs on Guest Collections attached to this Mapped Collection (the default)
-<a id="__codelineno-13-22" name="__codelineno-13-22" href="#__codelineno-13-22"></a>      --enable-https                     Explicitly enable HTTPS support (requires a managed endpoint with API v1.1.0)
-<a id="__codelineno-13-23" name="__codelineno-13-23" href="#__codelineno-13-23"></a>      --force-encryption                 Force the collection to encrypt transfers
-<a id="__codelineno-13-24" name="__codelineno-13-24" href="#__codelineno-13-24"></a>      --info-link string                 Link for info about the collection
-<a id="__codelineno-13-25" name="__codelineno-13-25" href="#__codelineno-13-25"></a>      --keywords strings                 Comma separated list of keywords to help searches for the collection
-<a id="__codelineno-13-26" name="__codelineno-13-26" href="#__codelineno-13-26"></a>      --no-allow-guest-collections       Do not allow Guest Collections to be created on this Collection (mapped collections only)
-<a id="__codelineno-13-27" name="__codelineno-13-27" href="#__codelineno-13-27"></a>      --no-force-encryption              Do not force the collection to encrypt transfers
-<a id="__codelineno-13-28" name="__codelineno-13-28" href="#__codelineno-13-28"></a>      --organization string              Organization for the collection
-<a id="__codelineno-13-29" name="__codelineno-13-29" href="#__codelineno-13-29"></a>      --private                          Set the collection to be private
-<a id="__codelineno-13-30" name="__codelineno-13-30" href="#__codelineno-13-30"></a>      --public                           Set the collection to be public
-<a id="__codelineno-13-31" name="__codelineno-13-31" href="#__codelineno-13-31"></a>      --sharing-restrict-paths string    Path restrictions for sharing data on guest collections based on this collection [JSON_FILE|JSON|file:JSON_FILE]; "null" clears them (mapped collections only)
-<a id="__codelineno-13-32" name="__codelineno-13-32" href="#__codelineno-13-32"></a>      --sharing-user-allow stringArray   Connector-specific username allowed to create guest collections. Give this option multiple times to allow multiple users
-<a id="__codelineno-13-33" name="__codelineno-13-33" href="#__codelineno-13-33"></a>      --sharing-user-deny stringArray    Connector-specific username denied permission to create guest collections. Give this option multiple times to deny multiple users
-<a id="__codelineno-13-34" name="__codelineno-13-34" href="#__codelineno-13-34"></a>      --user-message string              A message for clients to display to users when interacting with this collection
-<a id="__codelineno-13-35" name="__codelineno-13-35" href="#__codelineno-13-35"></a>      --user-message-link string         Link to additional messaging for clients to display to users when interacting with this collection. Should be an HTTP or HTTPS URL
-<a id="__codelineno-13-36" name="__codelineno-13-36" href="#__codelineno-13-36"></a>      --verify string                    Set the policy for this collection for file integrity verification after transfer: force, disable, or default. When set on mapped collections, this policy is inherited by any guest collections
+<a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a>An empty value ("") clears --description, --info-link, --contact-info,
+<a id="__codelineno-13-4" name="__codelineno-13-4" href="#__codelineno-13-4"></a>--contact-email, --organization, --department, --default-directory,
+<a id="__codelineno-13-5" name="__codelineno-13-5" href="#__codelineno-13-5"></a>--user-message and --user-message-link (sends null), and --keywords,
+<a id="__codelineno-13-6" name="__codelineno-13-6" href="#__codelineno-13-6"></a>--sharing-user-allow and --sharing-user-deny (sends an empty list).
+<a id="__codelineno-13-7" name="__codelineno-13-7" href="#__codelineno-13-7"></a>
+<a id="__codelineno-13-8" name="__codelineno-13-8" href="#__codelineno-13-8"></a>The legacy form "update ENDPOINT_ID COLLECTION_ID" is also accepted (the
+<a id="__codelineno-13-9" name="__codelineno-13-9" href="#__codelineno-13-9"></a>collection type is then not checked against the options given).
+<a id="__codelineno-13-10" name="__codelineno-13-10" href="#__codelineno-13-10"></a>
+<a id="__codelineno-13-11" name="__codelineno-13-11" href="#__codelineno-13-11"></a>Usage:
+<a id="__codelineno-13-12" name="__codelineno-13-12" href="#__codelineno-13-12"></a>  globus gcs collection update COLLECTION_ID [flags]
+<a id="__codelineno-13-13" name="__codelineno-13-13" href="#__codelineno-13-13"></a>
+<a id="__codelineno-13-14" name="__codelineno-13-14" href="#__codelineno-13-14"></a>Flags:
+<a id="__codelineno-13-15" name="__codelineno-13-15" href="#__codelineno-13-15"></a>      --activity-notifications string    Comma-separated list of conditions {all,succeeded,failed,source,destination}. Activity-monitoring roles on a guest collection will receive email notifications when a matching transfer task completes. Use "" to remove the activity notification policy
+<a id="__codelineno-13-16" name="__codelineno-13-16" href="#__codelineno-13-16"></a>      --allow-guest-collections          Allow Guest Collections to be created on this Collection (mapped collections only)
+<a id="__codelineno-13-17" name="__codelineno-13-17" href="#__codelineno-13-17"></a>      --contact-email string             Contact email for the collection
+<a id="__codelineno-13-18" name="__codelineno-13-18" href="#__codelineno-13-18"></a>      --contact-info string              Contact info for the collection
+<a id="__codelineno-13-19" name="__codelineno-13-19" href="#__codelineno-13-19"></a>      --default-directory string         Default directory when browsing or executing tasks on the collection
+<a id="__codelineno-13-20" name="__codelineno-13-20" href="#__codelineno-13-20"></a>      --department string                Department which operates the collection
+<a id="__codelineno-13-21" name="__codelineno-13-21" href="#__codelineno-13-21"></a>      --description string               Description for the collection
+<a id="__codelineno-13-22" name="__codelineno-13-22" href="#__codelineno-13-22"></a>      --disable-anonymous-writes         Disallow anonymous write ACLs on Guest Collections attached to this Mapped Collection (requires an endpoint with API v1.8.0)
+<a id="__codelineno-13-23" name="__codelineno-13-23" href="#__codelineno-13-23"></a>      --disable-https                    Explicitly disable HTTPS support (requires a managed endpoint with API v1.1.0)
+<a id="__codelineno-13-24" name="__codelineno-13-24" href="#__codelineno-13-24"></a>      --display-name string              Name for the collection
+<a id="__codelineno-13-25" name="__codelineno-13-25" href="#__codelineno-13-25"></a>      --domain-name string               DNS host name for the collection (mapped collections only); a host name or a subdomain of the endpoint's domain
+<a id="__codelineno-13-26" name="__codelineno-13-26" href="#__codelineno-13-26"></a>      --enable-anonymous-writes          Allow anonymous write ACLs on Guest Collections attached to this Mapped Collection (the default)
+<a id="__codelineno-13-27" name="__codelineno-13-27" href="#__codelineno-13-27"></a>      --enable-https                     Explicitly enable HTTPS support (requires a managed endpoint with API v1.1.0)
+<a id="__codelineno-13-28" name="__codelineno-13-28" href="#__codelineno-13-28"></a>      --force-encryption                 Force the collection to encrypt transfers
+<a id="__codelineno-13-29" name="__codelineno-13-29" href="#__codelineno-13-29"></a>      --info-link string                 Link for info about the collection
+<a id="__codelineno-13-30" name="__codelineno-13-30" href="#__codelineno-13-30"></a>      --keywords strings                 Comma separated list of keywords to help searches for the collection
+<a id="__codelineno-13-31" name="__codelineno-13-31" href="#__codelineno-13-31"></a>      --no-allow-guest-collections       Do not allow Guest Collections to be created on this Collection (mapped collections only)
+<a id="__codelineno-13-32" name="__codelineno-13-32" href="#__codelineno-13-32"></a>      --no-force-encryption              Do not force the collection to encrypt transfers
+<a id="__codelineno-13-33" name="__codelineno-13-33" href="#__codelineno-13-33"></a>      --organization string              Organization for the collection
+<a id="__codelineno-13-34" name="__codelineno-13-34" href="#__codelineno-13-34"></a>      --private                          Set the collection to be private
+<a id="__codelineno-13-35" name="__codelineno-13-35" href="#__codelineno-13-35"></a>      --public                           Set the collection to be public
+<a id="__codelineno-13-36" name="__codelineno-13-36" href="#__codelineno-13-36"></a>      --sharing-restrict-paths string    Path restrictions for sharing data on guest collections based on this collection [JSON_FILE|JSON|file:JSON_FILE]; "null" clears them (mapped collections only)
+<a id="__codelineno-13-37" name="__codelineno-13-37" href="#__codelineno-13-37"></a>      --sharing-user-allow stringArray   Connector-specific username allowed to create guest collections. Give this option multiple times to allow multiple users. Set a value of "" to clear this
+<a id="__codelineno-13-38" name="__codelineno-13-38" href="#__codelineno-13-38"></a>      --sharing-user-deny stringArray    Connector-specific username denied permission to create guest collections. Give this option multiple times to deny multiple users. Set a value of "" to clear this
+<a id="__codelineno-13-39" name="__codelineno-13-39" href="#__codelineno-13-39"></a>      --user-message string              A message for clients to display to users when interacting with this collection
+<a id="__codelineno-13-40" name="__codelineno-13-40" href="#__codelineno-13-40"></a>      --user-message-link string         Link to additional messaging for clients to display to users when interacting with this collection. Should be an HTTP or HTTPS URL
+<a id="__codelineno-13-41" name="__codelineno-13-41" href="#__codelineno-13-41"></a>      --verify string                    Set the policy for this collection for file integrity verification after transfer: force, disable, or default. When set on mapped collections, this policy is inherited by any guest collections
 </code></pre></div>
 <h2 id="globus-gcs-endpoint">globus gcs endpoint<a class="headerlink" href="#globus-gcs-endpoint" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a>Manage Globus Connect Server (GCS) endpoints
@@ -3085,11 +3113,12 @@
 <a id="__codelineno-14-4" name="__codelineno-14-4" href="#__codelineno-14-4"></a>  globus gcs endpoint [command]
 <a id="__codelineno-14-5" name="__codelineno-14-5" href="#__codelineno-14-5"></a>
 <a id="__codelineno-14-6" name="__codelineno-14-6" href="#__codelineno-14-6"></a>Available Commands:
-<a id="__codelineno-14-7" name="__codelineno-14-7" href="#__codelineno-14-7"></a>  role        Manage Globus Connect Server (GCS) roles
-<a id="__codelineno-14-8" name="__codelineno-14-8" href="#__codelineno-14-8"></a>  show        Display information about a particular GCS Endpoint
-<a id="__codelineno-14-9" name="__codelineno-14-9" href="#__codelineno-14-9"></a>  update      Update a GCS Endpoint
-<a id="__codelineno-14-10" name="__codelineno-14-10" href="#__codelineno-14-10"></a>
-<a id="__codelineno-14-11" name="__codelineno-14-11" href="#__codelineno-14-11"></a>Use "globus gcs endpoint [command] --help" for more information about a command.
+<a id="__codelineno-14-7" name="__codelineno-14-7" href="#__codelineno-14-7"></a>  role                Manage Globus Connect Server (GCS) roles
+<a id="__codelineno-14-8" name="__codelineno-14-8" href="#__codelineno-14-8"></a>  set-subscription-id Set a GCS Endpoint's subscription
+<a id="__codelineno-14-9" name="__codelineno-14-9" href="#__codelineno-14-9"></a>  show                Display information about a particular GCS Endpoint
+<a id="__codelineno-14-10" name="__codelineno-14-10" href="#__codelineno-14-10"></a>  update              Update a GCS Endpoint
+<a id="__codelineno-14-11" name="__codelineno-14-11" href="#__codelineno-14-11"></a>
+<a id="__codelineno-14-12" name="__codelineno-14-12" href="#__codelineno-14-12"></a>Use "globus gcs endpoint [command] --help" for more information about a command.
 </code></pre></div>
 <h2 id="globus-gcs-endpoint-role">globus gcs endpoint role<a class="headerlink" href="#globus-gcs-endpoint-role" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a>Manage Globus Connect Server (GCS) roles
@@ -3141,633 +3170,654 @@
 <a id="__codelineno-19-3" name="__codelineno-19-3" href="#__codelineno-19-3"></a>Usage:
 <a id="__codelineno-19-4" name="__codelineno-19-4" href="#__codelineno-19-4"></a>  globus gcs endpoint role show ENDPOINT_ID ROLE_ID [flags]
 </code></pre></div>
-<h2 id="globus-gcs-endpoint-show">globus gcs endpoint show<a class="headerlink" href="#globus-gcs-endpoint-show" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-20-1" name="__codelineno-20-1" href="#__codelineno-20-1"></a>Display information about a particular GCS Endpoint
+<h2 id="globus-gcs-endpoint-set-subscription-id">globus gcs endpoint set-subscription-id<a class="headerlink" href="#globus-gcs-endpoint-set-subscription-id" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-20-1" name="__codelineno-20-1" href="#__codelineno-20-1"></a>Update an endpoint's subscription.
 <a id="__codelineno-20-2" name="__codelineno-20-2" href="#__codelineno-20-2"></a>
-<a id="__codelineno-20-3" name="__codelineno-20-3" href="#__codelineno-20-3"></a>Usage:
-<a id="__codelineno-20-4" name="__codelineno-20-4" href="#__codelineno-20-4"></a>  globus gcs endpoint show ENDPOINT_ID [flags]
+<a id="__codelineno-20-3" name="__codelineno-20-3" href="#__codelineno-20-3"></a>SUBSCRIPTION_ID must be one of: (1) A valid subscription ID (UUID), (2) the
+<a id="__codelineno-20-4" name="__codelineno-20-4" href="#__codelineno-20-4"></a>value "DEFAULT" (requires that you manage exactly one subscription &amp; assigns
+<a id="__codelineno-20-5" name="__codelineno-20-5" href="#__codelineno-20-5"></a>the endpoint to that subscription), or (3) the value "null" (clears the
+<a id="__codelineno-20-6" name="__codelineno-20-6" href="#__codelineno-20-6"></a>endpoint's subscription).
+<a id="__codelineno-20-7" name="__codelineno-20-7" href="#__codelineno-20-7"></a>
+<a id="__codelineno-20-8" name="__codelineno-20-8" href="#__codelineno-20-8"></a>Setting a subscription requires that you are a subscription manager for the
+<a id="__codelineno-20-9" name="__codelineno-20-9" href="#__codelineno-20-9"></a>subscription being assigned.
+<a id="__codelineno-20-10" name="__codelineno-20-10" href="#__codelineno-20-10"></a>
+<a id="__codelineno-20-11" name="__codelineno-20-11" href="#__codelineno-20-11"></a>Removing a subscription requires that you are either (1) a subscription
+<a id="__codelineno-20-12" name="__codelineno-20-12" href="#__codelineno-20-12"></a>manager for the current assigned subscription group or (2) an admin of the
+<a id="__codelineno-20-13" name="__codelineno-20-13" href="#__codelineno-20-13"></a>endpoint.
+<a id="__codelineno-20-14" name="__codelineno-20-14" href="#__codelineno-20-14"></a>
+<a id="__codelineno-20-15" name="__codelineno-20-15" href="#__codelineno-20-15"></a>Usage:
+<a id="__codelineno-20-16" name="__codelineno-20-16" href="#__codelineno-20-16"></a>  globus gcs endpoint set-subscription-id ENDPOINT_ID {SUBSCRIPTION_ID|DEFAULT|null} [flags]
 </code></pre></div>
-<h2 id="globus-gcs-endpoint-update">globus gcs endpoint update<a class="headerlink" href="#globus-gcs-endpoint-update" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-21-1" name="__codelineno-21-1" href="#__codelineno-21-1"></a>Update a GCS Endpoint
+<h2 id="globus-gcs-endpoint-show">globus gcs endpoint show<a class="headerlink" href="#globus-gcs-endpoint-show" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-21-1" name="__codelineno-21-1" href="#__codelineno-21-1"></a>Display information about a particular GCS Endpoint
 <a id="__codelineno-21-2" name="__codelineno-21-2" href="#__codelineno-21-2"></a>
 <a id="__codelineno-21-3" name="__codelineno-21-3" href="#__codelineno-21-3"></a>Usage:
-<a id="__codelineno-21-4" name="__codelineno-21-4" href="#__codelineno-21-4"></a>  globus gcs endpoint update ENDPOINT_ID [flags]
-<a id="__codelineno-21-5" name="__codelineno-21-5" href="#__codelineno-21-5"></a>
-<a id="__codelineno-21-6" name="__codelineno-21-6" href="#__codelineno-21-6"></a>Flags:
-<a id="__codelineno-21-7" name="__codelineno-21-7" href="#__codelineno-21-7"></a>      --allow-udt string                      A flag indicating whether UDT is allowed for this endpoint (true or false)
-<a id="__codelineno-21-8" name="__codelineno-21-8" href="#__codelineno-21-8"></a>      --contact-email string                  Email address of the end-user-facing support contact for this endpoint
-<a id="__codelineno-21-9" name="__codelineno-21-9" href="#__codelineno-21-9"></a>      --contact-info string                   Other end-user-facing non-email contact information for the endpoint, e.g. phone and mailing address
-<a id="__codelineno-21-10" name="__codelineno-21-10" href="#__codelineno-21-10"></a>      --department string                     [Searchable] The department within an organization which runs the server(s) represented by this endpoint
-<a id="__codelineno-21-11" name="__codelineno-21-11" href="#__codelineno-21-11"></a>      --description string                    A human-readable description of the endpoint (max: 4096 characters)
-<a id="__codelineno-21-12" name="__codelineno-21-12" href="#__codelineno-21-12"></a>      --display-name string                   [Searchable] A human-readable, non-unique name for the endpoint
-<a id="__codelineno-21-13" name="__codelineno-21-13" href="#__codelineno-21-13"></a>      --gridftp-control-channel-port string   The TCP port which the Globus control channel should listen on
-<a id="__codelineno-21-14" name="__codelineno-21-14" href="#__codelineno-21-14"></a>      --info-link string                      An end-user-facing URL for a webpage with more information about the endpoint
-<a id="__codelineno-21-15" name="__codelineno-21-15" href="#__codelineno-21-15"></a>      --keywords strings                      [Searchable] A comma-separated list of search keywords
-<a id="__codelineno-21-16" name="__codelineno-21-16" href="#__codelineno-21-16"></a>      --max-concurrency network-use           The endpoint network's custom max concurrency. Requires network-use be set to `custom`
-<a id="__codelineno-21-17" name="__codelineno-21-17" href="#__codelineno-21-17"></a>      --max-parallelism network-use           The endpoint network's custom max parallelism. Requires network-use be set to `custom`
-<a id="__codelineno-21-18" name="__codelineno-21-18" href="#__codelineno-21-18"></a>      --network-use string                    A control valve for how Globus will interact with this endpoint over the network: normal, minimal, aggressive, or custom. If custom, you must also provide max and preferred concurrency as well as max and preferred parallelism
-<a id="__codelineno-21-19" name="__codelineno-21-19" href="#__codelineno-21-19"></a>      --organization string                   The organization which runs the server(s) represented by the endpoint
-<a id="__codelineno-21-20" name="__codelineno-21-20" href="#__codelineno-21-20"></a>      --preferred-concurrency network-use     The endpoint network's custom preferred concurrency. Requires network-use be set to `custom`
-<a id="__codelineno-21-21" name="__codelineno-21-21" href="#__codelineno-21-21"></a>      --preferred-parallelism network-use     The endpoint network's custom preferred parallelism. Requires network-use be set to `custom`
-<a id="__codelineno-21-22" name="__codelineno-21-22" href="#__codelineno-21-22"></a>      --private                               Make this endpoint visible only to users with a role on it, on one of its collections, or in a domain with access to one of its storage gateways
-<a id="__codelineno-21-23" name="__codelineno-21-23" href="#__codelineno-21-23"></a>      --public                                Make this endpoint visible to all other Globus users
-<a id="__codelineno-21-24" name="__codelineno-21-24" href="#__codelineno-21-24"></a>      --subscription-id string                [&lt;uuid&gt;|DEFAULT] '&lt;uuid&gt;' will set an exact subscription. 'DEFAULT' will instruct GCS to infer and set the subscription from your user (requires that you are a subscription manager of exactly one subscription)
+<a id="__codelineno-21-4" name="__codelineno-21-4" href="#__codelineno-21-4"></a>  globus gcs endpoint show ENDPOINT_ID [flags]
 </code></pre></div>
-<h2 id="globus-gcs-info">globus gcs info<a class="headerlink" href="#globus-gcs-info" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-22-1" name="__codelineno-22-1" href="#__codelineno-22-1"></a>Show the GCS Manager info document (client ID and endpoint ID) for the given endpoint.
+<h2 id="globus-gcs-endpoint-update">globus gcs endpoint update<a class="headerlink" href="#globus-gcs-endpoint-update" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-22-1" name="__codelineno-22-1" href="#__codelineno-22-1"></a>Update a GCS Endpoint
 <a id="__codelineno-22-2" name="__codelineno-22-2" href="#__codelineno-22-2"></a>
 <a id="__codelineno-22-3" name="__codelineno-22-3" href="#__codelineno-22-3"></a>Usage:
-<a id="__codelineno-22-4" name="__codelineno-22-4" href="#__codelineno-22-4"></a>  globus gcs info ENDPOINT_ID [flags]
+<a id="__codelineno-22-4" name="__codelineno-22-4" href="#__codelineno-22-4"></a>  globus gcs endpoint update ENDPOINT_ID [flags]
+<a id="__codelineno-22-5" name="__codelineno-22-5" href="#__codelineno-22-5"></a>
+<a id="__codelineno-22-6" name="__codelineno-22-6" href="#__codelineno-22-6"></a>Flags:
+<a id="__codelineno-22-7" name="__codelineno-22-7" href="#__codelineno-22-7"></a>      --allow-udt string                      A flag indicating whether UDT is allowed for this endpoint (true or false)
+<a id="__codelineno-22-8" name="__codelineno-22-8" href="#__codelineno-22-8"></a>      --contact-email string                  Email address of the end-user-facing support contact for this endpoint
+<a id="__codelineno-22-9" name="__codelineno-22-9" href="#__codelineno-22-9"></a>      --contact-info string                   Other end-user-facing non-email contact information for the endpoint, e.g. phone and mailing address
+<a id="__codelineno-22-10" name="__codelineno-22-10" href="#__codelineno-22-10"></a>      --department string                     [Searchable] The department within an organization which runs the server(s) represented by this endpoint
+<a id="__codelineno-22-11" name="__codelineno-22-11" href="#__codelineno-22-11"></a>      --description string                    A human-readable description of the endpoint (max: 4096 characters)
+<a id="__codelineno-22-12" name="__codelineno-22-12" href="#__codelineno-22-12"></a>      --display-name string                   [Searchable] A human-readable, non-unique name for the endpoint
+<a id="__codelineno-22-13" name="__codelineno-22-13" href="#__codelineno-22-13"></a>      --gridftp-control-channel-port string   [INT|null] The TCP port which the Globus control channel should listen on; "null" restores the default (port 443)
+<a id="__codelineno-22-14" name="__codelineno-22-14" href="#__codelineno-22-14"></a>      --info-link string                      An end-user-facing URL for a webpage with more information about the endpoint
+<a id="__codelineno-22-15" name="__codelineno-22-15" href="#__codelineno-22-15"></a>      --keywords strings                      [Searchable] A comma-separated list of search keywords
+<a id="__codelineno-22-16" name="__codelineno-22-16" href="#__codelineno-22-16"></a>      --max-concurrency network-use           The endpoint network's custom max concurrency. Requires network-use be set to `custom`
+<a id="__codelineno-22-17" name="__codelineno-22-17" href="#__codelineno-22-17"></a>      --max-parallelism network-use           The endpoint network's custom max parallelism. Requires network-use be set to `custom`
+<a id="__codelineno-22-18" name="__codelineno-22-18" href="#__codelineno-22-18"></a>      --network-use string                    A control valve for how Globus will interact with this endpoint over the network: normal, minimal, aggressive, or custom. If custom, you must also provide max and preferred concurrency as well as max and preferred parallelism
+<a id="__codelineno-22-19" name="__codelineno-22-19" href="#__codelineno-22-19"></a>      --organization string                   The organization which runs the server(s) represented by the endpoint
+<a id="__codelineno-22-20" name="__codelineno-22-20" href="#__codelineno-22-20"></a>      --preferred-concurrency network-use     The endpoint network's custom preferred concurrency. Requires network-use be set to `custom`
+<a id="__codelineno-22-21" name="__codelineno-22-21" href="#__codelineno-22-21"></a>      --preferred-parallelism network-use     The endpoint network's custom preferred parallelism. Requires network-use be set to `custom`
+<a id="__codelineno-22-22" name="__codelineno-22-22" href="#__codelineno-22-22"></a>      --private                               Make this endpoint visible only to users with a role on it, on one of its collections, or in a domain with access to one of its storage gateways
+<a id="__codelineno-22-23" name="__codelineno-22-23" href="#__codelineno-22-23"></a>      --public                                Make this endpoint visible to all other Globus users
+<a id="__codelineno-22-24" name="__codelineno-22-24" href="#__codelineno-22-24"></a>      --subscription-id string                [&lt;uuid&gt;|DEFAULT|null] '&lt;uuid&gt;' will set an exact subscription. 'null' will remove the current subscription. 'DEFAULT' will instruct GCS to infer and set the subscription from your user (requires that you are a subscription manager of exactly one subscription)
+</code></pre></div>
+<h2 id="globus-gcs-info">globus gcs info<a class="headerlink" href="#globus-gcs-info" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-23-1" name="__codelineno-23-1" href="#__codelineno-23-1"></a>Show the GCS Manager info document (client ID and endpoint ID) for the given endpoint.
+<a id="__codelineno-23-2" name="__codelineno-23-2" href="#__codelineno-23-2"></a>
+<a id="__codelineno-23-3" name="__codelineno-23-3" href="#__codelineno-23-3"></a>Usage:
+<a id="__codelineno-23-4" name="__codelineno-23-4" href="#__codelineno-23-4"></a>  globus gcs info ENDPOINT_ID [flags]
 </code></pre></div>
 <h2 id="globus-gcs-role">globus gcs role<a class="headerlink" href="#globus-gcs-role" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-23-1" name="__codelineno-23-1" href="#__codelineno-23-1"></a>List, show, create, and delete role assignments on the given endpoint's GCS
-<a id="__codelineno-23-2" name="__codelineno-23-2" href="#__codelineno-23-2"></a>Manager, taking the endpoint's ID first and the role and principal as flags.
-<a id="__codelineno-23-3" name="__codelineno-23-3" href="#__codelineno-23-3"></a>
-<a id="__codelineno-23-4" name="__codelineno-23-4" href="#__codelineno-23-4"></a>The Python-compatible commands are "gcs endpoint role ..." for endpoint roles
-<a id="__codelineno-23-5" name="__codelineno-23-5" href="#__codelineno-23-5"></a>and "collection role ..." for collection roles.
-<a id="__codelineno-23-6" name="__codelineno-23-6" href="#__codelineno-23-6"></a>
-<a id="__codelineno-23-7" name="__codelineno-23-7" href="#__codelineno-23-7"></a>Usage:
-<a id="__codelineno-23-8" name="__codelineno-23-8" href="#__codelineno-23-8"></a>  globus gcs role [command]
-<a id="__codelineno-23-9" name="__codelineno-23-9" href="#__codelineno-23-9"></a>
-<a id="__codelineno-23-10" name="__codelineno-23-10" href="#__codelineno-23-10"></a>Available Commands:
-<a id="__codelineno-23-11" name="__codelineno-23-11" href="#__codelineno-23-11"></a>  create      Create a role assignment
-<a id="__codelineno-23-12" name="__codelineno-23-12" href="#__codelineno-23-12"></a>  delete      Delete a role assignment
-<a id="__codelineno-23-13" name="__codelineno-23-13" href="#__codelineno-23-13"></a>  list        List role assignments
-<a id="__codelineno-23-14" name="__codelineno-23-14" href="#__codelineno-23-14"></a>  show        Show role assignment details
-<a id="__codelineno-23-15" name="__codelineno-23-15" href="#__codelineno-23-15"></a>
-<a id="__codelineno-23-16" name="__codelineno-23-16" href="#__codelineno-23-16"></a>Use "globus gcs role [command] --help" for more information about a command.
+<div class="highlight"><pre><span></span><code><a id="__codelineno-24-1" name="__codelineno-24-1" href="#__codelineno-24-1"></a>List, show, create, and delete role assignments on the given endpoint's GCS
+<a id="__codelineno-24-2" name="__codelineno-24-2" href="#__codelineno-24-2"></a>Manager, taking the endpoint's ID first and the role and principal as flags.
+<a id="__codelineno-24-3" name="__codelineno-24-3" href="#__codelineno-24-3"></a>
+<a id="__codelineno-24-4" name="__codelineno-24-4" href="#__codelineno-24-4"></a>The Python-compatible commands are "gcs endpoint role ..." for endpoint roles
+<a id="__codelineno-24-5" name="__codelineno-24-5" href="#__codelineno-24-5"></a>and "collection role ..." for collection roles.
+<a id="__codelineno-24-6" name="__codelineno-24-6" href="#__codelineno-24-6"></a>
+<a id="__codelineno-24-7" name="__codelineno-24-7" href="#__codelineno-24-7"></a>Usage:
+<a id="__codelineno-24-8" name="__codelineno-24-8" href="#__codelineno-24-8"></a>  globus gcs role [command]
+<a id="__codelineno-24-9" name="__codelineno-24-9" href="#__codelineno-24-9"></a>
+<a id="__codelineno-24-10" name="__codelineno-24-10" href="#__codelineno-24-10"></a>Available Commands:
+<a id="__codelineno-24-11" name="__codelineno-24-11" href="#__codelineno-24-11"></a>  create      Create a role assignment
+<a id="__codelineno-24-12" name="__codelineno-24-12" href="#__codelineno-24-12"></a>  delete      Delete a role assignment
+<a id="__codelineno-24-13" name="__codelineno-24-13" href="#__codelineno-24-13"></a>  list        List role assignments
+<a id="__codelineno-24-14" name="__codelineno-24-14" href="#__codelineno-24-14"></a>  show        Show role assignment details
+<a id="__codelineno-24-15" name="__codelineno-24-15" href="#__codelineno-24-15"></a>
+<a id="__codelineno-24-16" name="__codelineno-24-16" href="#__codelineno-24-16"></a>Use "globus gcs role [command] --help" for more information about a command.
 </code></pre></div>
 <h2 id="globus-gcs-role-create">globus gcs role create<a class="headerlink" href="#globus-gcs-role-create" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-24-1" name="__codelineno-24-1" href="#__codelineno-24-1"></a>Create a role assignment on the given endpoint's GCS Manager.
-<a id="__codelineno-24-2" name="__codelineno-24-2" href="#__codelineno-24-2"></a>
-<a id="__codelineno-24-3" name="__codelineno-24-3" href="#__codelineno-24-3"></a>Omit --collection to assign an endpoint-level role.
-<a id="__codelineno-24-4" name="__codelineno-24-4" href="#__codelineno-24-4"></a>
-<a id="__codelineno-24-5" name="__codelineno-24-5" href="#__codelineno-24-5"></a>Usage:
-<a id="__codelineno-24-6" name="__codelineno-24-6" href="#__codelineno-24-6"></a>  globus gcs role create ENDPOINT_ID [flags]
-<a id="__codelineno-24-7" name="__codelineno-24-7" href="#__codelineno-24-7"></a>
-<a id="__codelineno-24-8" name="__codelineno-24-8" href="#__codelineno-24-8"></a>Flags:
-<a id="__codelineno-24-9" name="__codelineno-24-9" href="#__codelineno-24-9"></a>      --collection string   Collection ID for a collection-level role (omit for an endpoint role)
-<a id="__codelineno-24-10" name="__codelineno-24-10" href="#__codelineno-24-10"></a>      --principal string    Principal (identity or group URN) to assign the role to (required)
-<a id="__codelineno-24-11" name="__codelineno-24-11" href="#__codelineno-24-11"></a>      --role string         Role name (owner, administrator, access_manager, activity_manager, activity_monitor) (required)
+<div class="highlight"><pre><span></span><code><a id="__codelineno-25-1" name="__codelineno-25-1" href="#__codelineno-25-1"></a>Create a role assignment on the given endpoint's GCS Manager.
+<a id="__codelineno-25-2" name="__codelineno-25-2" href="#__codelineno-25-2"></a>
+<a id="__codelineno-25-3" name="__codelineno-25-3" href="#__codelineno-25-3"></a>Omit --collection to assign an endpoint-level role.
+<a id="__codelineno-25-4" name="__codelineno-25-4" href="#__codelineno-25-4"></a>
+<a id="__codelineno-25-5" name="__codelineno-25-5" href="#__codelineno-25-5"></a>Usage:
+<a id="__codelineno-25-6" name="__codelineno-25-6" href="#__codelineno-25-6"></a>  globus gcs role create ENDPOINT_ID [flags]
+<a id="__codelineno-25-7" name="__codelineno-25-7" href="#__codelineno-25-7"></a>
+<a id="__codelineno-25-8" name="__codelineno-25-8" href="#__codelineno-25-8"></a>Flags:
+<a id="__codelineno-25-9" name="__codelineno-25-9" href="#__codelineno-25-9"></a>      --collection string   Collection ID for a collection-level role (omit for an endpoint role)
+<a id="__codelineno-25-10" name="__codelineno-25-10" href="#__codelineno-25-10"></a>      --principal string    Principal (identity or group URN) to assign the role to (required)
+<a id="__codelineno-25-11" name="__codelineno-25-11" href="#__codelineno-25-11"></a>      --role string         Role name (owner, administrator, access_manager, activity_manager, activity_monitor) (required)
 </code></pre></div>
 <h2 id="globus-gcs-role-delete">globus gcs role delete<a class="headerlink" href="#globus-gcs-role-delete" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-25-1" name="__codelineno-25-1" href="#__codelineno-25-1"></a>Delete a role assignment from the given endpoint's GCS Manager.
-<a id="__codelineno-25-2" name="__codelineno-25-2" href="#__codelineno-25-2"></a>
-<a id="__codelineno-25-3" name="__codelineno-25-3" href="#__codelineno-25-3"></a>Usage:
-<a id="__codelineno-25-4" name="__codelineno-25-4" href="#__codelineno-25-4"></a>  globus gcs role delete ENDPOINT_ID ROLE_ID [flags]
-</code></pre></div>
-<h2 id="globus-gcs-role-list">globus gcs role list<a class="headerlink" href="#globus-gcs-role-list" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-26-1" name="__codelineno-26-1" href="#__codelineno-26-1"></a>List the role assignments on the given endpoint's GCS Manager.
+<div class="highlight"><pre><span></span><code><a id="__codelineno-26-1" name="__codelineno-26-1" href="#__codelineno-26-1"></a>Delete a role assignment from the given endpoint's GCS Manager.
 <a id="__codelineno-26-2" name="__codelineno-26-2" href="#__codelineno-26-2"></a>
 <a id="__codelineno-26-3" name="__codelineno-26-3" href="#__codelineno-26-3"></a>Usage:
-<a id="__codelineno-26-4" name="__codelineno-26-4" href="#__codelineno-26-4"></a>  globus gcs role list ENDPOINT_ID [flags]
+<a id="__codelineno-26-4" name="__codelineno-26-4" href="#__codelineno-26-4"></a>  globus gcs role delete ENDPOINT_ID ROLE_ID [flags]
 </code></pre></div>
-<h2 id="globus-gcs-role-show">globus gcs role show<a class="headerlink" href="#globus-gcs-role-show" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-27-1" name="__codelineno-27-1" href="#__codelineno-27-1"></a>Show detailed information about a role assignment on the given endpoint's GCS Manager.
+<h2 id="globus-gcs-role-list">globus gcs role list<a class="headerlink" href="#globus-gcs-role-list" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-27-1" name="__codelineno-27-1" href="#__codelineno-27-1"></a>List the role assignments on the given endpoint's GCS Manager.
 <a id="__codelineno-27-2" name="__codelineno-27-2" href="#__codelineno-27-2"></a>
 <a id="__codelineno-27-3" name="__codelineno-27-3" href="#__codelineno-27-3"></a>Usage:
-<a id="__codelineno-27-4" name="__codelineno-27-4" href="#__codelineno-27-4"></a>  globus gcs role show ENDPOINT_ID ROLE_ID [flags]
+<a id="__codelineno-27-4" name="__codelineno-27-4" href="#__codelineno-27-4"></a>  globus gcs role list ENDPOINT_ID [flags]
 </code></pre></div>
-<h2 id="globus-gcs-storage-gateway">globus gcs storage-gateway<a class="headerlink" href="#globus-gcs-storage-gateway" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-28-1" name="__codelineno-28-1" href="#__codelineno-28-1"></a>Manage Storage Gateways on a GCS Endpoint
+<h2 id="globus-gcs-role-show">globus gcs role show<a class="headerlink" href="#globus-gcs-role-show" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-28-1" name="__codelineno-28-1" href="#__codelineno-28-1"></a>Show detailed information about a role assignment on the given endpoint's GCS Manager.
 <a id="__codelineno-28-2" name="__codelineno-28-2" href="#__codelineno-28-2"></a>
 <a id="__codelineno-28-3" name="__codelineno-28-3" href="#__codelineno-28-3"></a>Usage:
-<a id="__codelineno-28-4" name="__codelineno-28-4" href="#__codelineno-28-4"></a>  globus gcs storage-gateway [command]
-<a id="__codelineno-28-5" name="__codelineno-28-5" href="#__codelineno-28-5"></a>
-<a id="__codelineno-28-6" name="__codelineno-28-6" href="#__codelineno-28-6"></a>Available Commands:
-<a id="__codelineno-28-7" name="__codelineno-28-7" href="#__codelineno-28-7"></a>  list        List the Storage Gateways on an Endpoint
-<a id="__codelineno-28-8" name="__codelineno-28-8" href="#__codelineno-28-8"></a>  show        Show storage gateway details
-<a id="__codelineno-28-9" name="__codelineno-28-9" href="#__codelineno-28-9"></a>
-<a id="__codelineno-28-10" name="__codelineno-28-10" href="#__codelineno-28-10"></a>Use "globus gcs storage-gateway [command] --help" for more information about a command.
+<a id="__codelineno-28-4" name="__codelineno-28-4" href="#__codelineno-28-4"></a>  globus gcs role show ENDPOINT_ID ROLE_ID [flags]
 </code></pre></div>
-<h2 id="globus-gcs-storage-gateway-list">globus gcs storage-gateway list<a class="headerlink" href="#globus-gcs-storage-gateway-list" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-29-1" name="__codelineno-29-1" href="#__codelineno-29-1"></a>List the Storage Gateways on a given Globus Connect Server v5 Endpoint.
+<h2 id="globus-gcs-storage-gateway">globus gcs storage-gateway<a class="headerlink" href="#globus-gcs-storage-gateway" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-29-1" name="__codelineno-29-1" href="#__codelineno-29-1"></a>Manage Storage Gateways on a GCS Endpoint
 <a id="__codelineno-29-2" name="__codelineno-29-2" href="#__codelineno-29-2"></a>
 <a id="__codelineno-29-3" name="__codelineno-29-3" href="#__codelineno-29-3"></a>Usage:
-<a id="__codelineno-29-4" name="__codelineno-29-4" href="#__codelineno-29-4"></a>  globus gcs storage-gateway list ENDPOINT_ID [flags]
+<a id="__codelineno-29-4" name="__codelineno-29-4" href="#__codelineno-29-4"></a>  globus gcs storage-gateway [command]
+<a id="__codelineno-29-5" name="__codelineno-29-5" href="#__codelineno-29-5"></a>
+<a id="__codelineno-29-6" name="__codelineno-29-6" href="#__codelineno-29-6"></a>Available Commands:
+<a id="__codelineno-29-7" name="__codelineno-29-7" href="#__codelineno-29-7"></a>  list        List the Storage Gateways on an Endpoint
+<a id="__codelineno-29-8" name="__codelineno-29-8" href="#__codelineno-29-8"></a>  show        Show storage gateway details
+<a id="__codelineno-29-9" name="__codelineno-29-9" href="#__codelineno-29-9"></a>
+<a id="__codelineno-29-10" name="__codelineno-29-10" href="#__codelineno-29-10"></a>Use "globus gcs storage-gateway [command] --help" for more information about a command.
 </code></pre></div>
-<h2 id="globus-gcs-storage-gateway-show">globus gcs storage-gateway show<a class="headerlink" href="#globus-gcs-storage-gateway-show" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-30-1" name="__codelineno-30-1" href="#__codelineno-30-1"></a>Show detailed information about a storage gateway on the given endpoint's GCS Manager.
+<h2 id="globus-gcs-storage-gateway-list">globus gcs storage-gateway list<a class="headerlink" href="#globus-gcs-storage-gateway-list" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-30-1" name="__codelineno-30-1" href="#__codelineno-30-1"></a>List the Storage Gateways on a given Globus Connect Server v5 Endpoint.
 <a id="__codelineno-30-2" name="__codelineno-30-2" href="#__codelineno-30-2"></a>
 <a id="__codelineno-30-3" name="__codelineno-30-3" href="#__codelineno-30-3"></a>Usage:
-<a id="__codelineno-30-4" name="__codelineno-30-4" href="#__codelineno-30-4"></a>  globus gcs storage-gateway show ENDPOINT_ID STORAGE_GATEWAY_ID [flags]
+<a id="__codelineno-30-4" name="__codelineno-30-4" href="#__codelineno-30-4"></a>  globus gcs storage-gateway list ENDPOINT_ID [flags]
 </code></pre></div>
-<h2 id="globus-gcs-user-credential">globus gcs user-credential<a class="headerlink" href="#globus-gcs-user-credential" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-31-1" name="__codelineno-31-1" href="#__codelineno-31-1"></a>Manage User Credentials on a GCS Endpoint
+<h2 id="globus-gcs-storage-gateway-show">globus gcs storage-gateway show<a class="headerlink" href="#globus-gcs-storage-gateway-show" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-31-1" name="__codelineno-31-1" href="#__codelineno-31-1"></a>Show detailed information about a storage gateway on the given endpoint's GCS Manager.
 <a id="__codelineno-31-2" name="__codelineno-31-2" href="#__codelineno-31-2"></a>
 <a id="__codelineno-31-3" name="__codelineno-31-3" href="#__codelineno-31-3"></a>Usage:
-<a id="__codelineno-31-4" name="__codelineno-31-4" href="#__codelineno-31-4"></a>  globus gcs user-credential [command]
-<a id="__codelineno-31-5" name="__codelineno-31-5" href="#__codelineno-31-5"></a>
-<a id="__codelineno-31-6" name="__codelineno-31-6" href="#__codelineno-31-6"></a>Available Commands:
-<a id="__codelineno-31-7" name="__codelineno-31-7" href="#__codelineno-31-7"></a>  create      Create a User Credential on an Endpoint
-<a id="__codelineno-31-8" name="__codelineno-31-8" href="#__codelineno-31-8"></a>  delete      Delete a specific User Credential on an Endpoint
-<a id="__codelineno-31-9" name="__codelineno-31-9" href="#__codelineno-31-9"></a>  list        List all User Credentials on an Endpoint
-<a id="__codelineno-31-10" name="__codelineno-31-10" href="#__codelineno-31-10"></a>  show        Show a specific User Credential on an Endpoint
-<a id="__codelineno-31-11" name="__codelineno-31-11" href="#__codelineno-31-11"></a>
-<a id="__codelineno-31-12" name="__codelineno-31-12" href="#__codelineno-31-12"></a>Use "globus gcs user-credential [command] --help" for more information about a command.
+<a id="__codelineno-31-4" name="__codelineno-31-4" href="#__codelineno-31-4"></a>  globus gcs storage-gateway show ENDPOINT_ID STORAGE_GATEWAY_ID [flags]
 </code></pre></div>
-<h2 id="globus-gcs-user-credential-create">globus gcs user-credential create<a class="headerlink" href="#globus-gcs-user-credential-create" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-32-1" name="__codelineno-32-1" href="#__codelineno-32-1"></a>Create a User Credential on an Endpoint
+<h2 id="globus-gcs-user-credential">globus gcs user-credential<a class="headerlink" href="#globus-gcs-user-credential" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-32-1" name="__codelineno-32-1" href="#__codelineno-32-1"></a>Manage User Credentials on a GCS Endpoint
 <a id="__codelineno-32-2" name="__codelineno-32-2" href="#__codelineno-32-2"></a>
 <a id="__codelineno-32-3" name="__codelineno-32-3" href="#__codelineno-32-3"></a>Usage:
-<a id="__codelineno-32-4" name="__codelineno-32-4" href="#__codelineno-32-4"></a>  globus gcs user-credential create [command]
+<a id="__codelineno-32-4" name="__codelineno-32-4" href="#__codelineno-32-4"></a>  globus gcs user-credential [command]
 <a id="__codelineno-32-5" name="__codelineno-32-5" href="#__codelineno-32-5"></a>
 <a id="__codelineno-32-6" name="__codelineno-32-6" href="#__codelineno-32-6"></a>Available Commands:
-<a id="__codelineno-32-7" name="__codelineno-32-7" href="#__codelineno-32-7"></a>  from-json   Create a User Credential from a JSON document
-<a id="__codelineno-32-8" name="__codelineno-32-8" href="#__codelineno-32-8"></a>  posix       Create a User Credential for a POSIX storage gateway
-<a id="__codelineno-32-9" name="__codelineno-32-9" href="#__codelineno-32-9"></a>  s3          Create a User Credential for an S3 Storage Gateway
-<a id="__codelineno-32-10" name="__codelineno-32-10" href="#__codelineno-32-10"></a>
-<a id="__codelineno-32-11" name="__codelineno-32-11" href="#__codelineno-32-11"></a>Use "globus gcs user-credential create [command] --help" for more information about a command.
+<a id="__codelineno-32-7" name="__codelineno-32-7" href="#__codelineno-32-7"></a>  create      Create a User Credential on an Endpoint
+<a id="__codelineno-32-8" name="__codelineno-32-8" href="#__codelineno-32-8"></a>  delete      Delete a specific User Credential on an Endpoint
+<a id="__codelineno-32-9" name="__codelineno-32-9" href="#__codelineno-32-9"></a>  list        List all User Credentials on an Endpoint
+<a id="__codelineno-32-10" name="__codelineno-32-10" href="#__codelineno-32-10"></a>  show        Show a specific User Credential on an Endpoint
+<a id="__codelineno-32-11" name="__codelineno-32-11" href="#__codelineno-32-11"></a>
+<a id="__codelineno-32-12" name="__codelineno-32-12" href="#__codelineno-32-12"></a>Use "globus gcs user-credential [command] --help" for more information about a command.
+</code></pre></div>
+<h2 id="globus-gcs-user-credential-create">globus gcs user-credential create<a class="headerlink" href="#globus-gcs-user-credential-create" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-33-1" name="__codelineno-33-1" href="#__codelineno-33-1"></a>Create a User Credential on an Endpoint
+<a id="__codelineno-33-2" name="__codelineno-33-2" href="#__codelineno-33-2"></a>
+<a id="__codelineno-33-3" name="__codelineno-33-3" href="#__codelineno-33-3"></a>Usage:
+<a id="__codelineno-33-4" name="__codelineno-33-4" href="#__codelineno-33-4"></a>  globus gcs user-credential create [command]
+<a id="__codelineno-33-5" name="__codelineno-33-5" href="#__codelineno-33-5"></a>
+<a id="__codelineno-33-6" name="__codelineno-33-6" href="#__codelineno-33-6"></a>Available Commands:
+<a id="__codelineno-33-7" name="__codelineno-33-7" href="#__codelineno-33-7"></a>  from-json   Create a User Credential from a JSON document
+<a id="__codelineno-33-8" name="__codelineno-33-8" href="#__codelineno-33-8"></a>  posix       Create a User Credential for a POSIX storage gateway
+<a id="__codelineno-33-9" name="__codelineno-33-9" href="#__codelineno-33-9"></a>  s3          Create a User Credential for an S3 Storage Gateway
+<a id="__codelineno-33-10" name="__codelineno-33-10" href="#__codelineno-33-10"></a>
+<a id="__codelineno-33-11" name="__codelineno-33-11" href="#__codelineno-33-11"></a>Use "globus gcs user-credential create [command] --help" for more information about a command.
 </code></pre></div>
 <h2 id="globus-gcs-user-credential-create-from-json">globus gcs user-credential create from-json<a class="headerlink" href="#globus-gcs-user-credential-create-from-json" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-33-1" name="__codelineno-33-1" href="#__codelineno-33-1"></a>Create a User Credential on an endpoint from a JSON document.
-<a id="__codelineno-33-2" name="__codelineno-33-2" href="#__codelineno-33-2"></a>
-<a id="__codelineno-33-3" name="__codelineno-33-3" href="#__codelineno-33-3"></a>The document may use the fields of a GCS user_credential document that can be
-<a id="__codelineno-33-4" name="__codelineno-33-4" href="#__codelineno-33-4"></a>set on creation: DATA_TYPE, identity_id, connector_id, username, display_name,
-<a id="__codelineno-33-5" name="__codelineno-33-5" href="#__codelineno-33-5"></a>storage_gateway_id and policies.
-<a id="__codelineno-33-6" name="__codelineno-33-6" href="#__codelineno-33-6"></a>
-<a id="__codelineno-33-7" name="__codelineno-33-7" href="#__codelineno-33-7"></a>Usage:
-<a id="__codelineno-33-8" name="__codelineno-33-8" href="#__codelineno-33-8"></a>  globus gcs user-credential create from-json ENDPOINT_ID [JSON_FILE|JSON|file:JSON_FILE] [flags]
+<div class="highlight"><pre><span></span><code><a id="__codelineno-34-1" name="__codelineno-34-1" href="#__codelineno-34-1"></a>Create a User Credential on an endpoint from a JSON document.
+<a id="__codelineno-34-2" name="__codelineno-34-2" href="#__codelineno-34-2"></a>
+<a id="__codelineno-34-3" name="__codelineno-34-3" href="#__codelineno-34-3"></a>The document, which must be a JSON object, is sent to GCS as given.
+<a id="__codelineno-34-4" name="__codelineno-34-4" href="#__codelineno-34-4"></a>
+<a id="__codelineno-34-5" name="__codelineno-34-5" href="#__codelineno-34-5"></a>Usage:
+<a id="__codelineno-34-6" name="__codelineno-34-6" href="#__codelineno-34-6"></a>  globus gcs user-credential create from-json ENDPOINT_ID [JSON_FILE|JSON|file:JSON_FILE] [flags]
 </code></pre></div>
 <h2 id="globus-gcs-user-credential-create-posix">globus gcs user-credential create posix<a class="headerlink" href="#globus-gcs-user-credential-create-posix" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-34-1" name="__codelineno-34-1" href="#__codelineno-34-1"></a>Create a User Credential for a POSIX storage gateway
-<a id="__codelineno-34-2" name="__codelineno-34-2" href="#__codelineno-34-2"></a>
-<a id="__codelineno-34-3" name="__codelineno-34-3" href="#__codelineno-34-3"></a>Usage:
-<a id="__codelineno-34-4" name="__codelineno-34-4" href="#__codelineno-34-4"></a>  globus gcs user-credential create posix ENDPOINT_ID STORAGE_GATEWAY GLOBUS_IDENTITY LOCAL_USERNAME [flags]
-<a id="__codelineno-34-5" name="__codelineno-34-5" href="#__codelineno-34-5"></a>
-<a id="__codelineno-34-6" name="__codelineno-34-6" href="#__codelineno-34-6"></a>Flags:
-<a id="__codelineno-34-7" name="__codelineno-34-7" href="#__codelineno-34-7"></a>      --display-name string   Display name for the credential
-</code></pre></div>
-<h2 id="globus-gcs-user-credential-create-s3">globus gcs user-credential create s3<a class="headerlink" href="#globus-gcs-user-credential-create-s3" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-35-1" name="__codelineno-35-1" href="#__codelineno-35-1"></a>Create a User Credential for an S3 Storage Gateway
+<div class="highlight"><pre><span></span><code><a id="__codelineno-35-1" name="__codelineno-35-1" href="#__codelineno-35-1"></a>Create a User Credential for a POSIX storage gateway
 <a id="__codelineno-35-2" name="__codelineno-35-2" href="#__codelineno-35-2"></a>
 <a id="__codelineno-35-3" name="__codelineno-35-3" href="#__codelineno-35-3"></a>Usage:
-<a id="__codelineno-35-4" name="__codelineno-35-4" href="#__codelineno-35-4"></a>  globus gcs user-credential create s3 ENDPOINT_ID STORAGE_GATEWAY GLOBUS_IDENTITY LOCAL_USERNAME S3_KEY_ID S3_SECRET_KEY [flags]
+<a id="__codelineno-35-4" name="__codelineno-35-4" href="#__codelineno-35-4"></a>  globus gcs user-credential create posix ENDPOINT_ID STORAGE_GATEWAY GLOBUS_IDENTITY LOCAL_USERNAME [flags]
 <a id="__codelineno-35-5" name="__codelineno-35-5" href="#__codelineno-35-5"></a>
 <a id="__codelineno-35-6" name="__codelineno-35-6" href="#__codelineno-35-6"></a>Flags:
 <a id="__codelineno-35-7" name="__codelineno-35-7" href="#__codelineno-35-7"></a>      --display-name string   Display name for the credential
 </code></pre></div>
-<h2 id="globus-gcs-user-credential-delete">globus gcs user-credential delete<a class="headerlink" href="#globus-gcs-user-credential-delete" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-36-1" name="__codelineno-36-1" href="#__codelineno-36-1"></a>Delete a specific User Credential on a given Globus Connect Server v5 Endpoint.
+<h2 id="globus-gcs-user-credential-create-s3">globus gcs user-credential create s3<a class="headerlink" href="#globus-gcs-user-credential-create-s3" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-36-1" name="__codelineno-36-1" href="#__codelineno-36-1"></a>Create a User Credential for an S3 Storage Gateway
 <a id="__codelineno-36-2" name="__codelineno-36-2" href="#__codelineno-36-2"></a>
 <a id="__codelineno-36-3" name="__codelineno-36-3" href="#__codelineno-36-3"></a>Usage:
-<a id="__codelineno-36-4" name="__codelineno-36-4" href="#__codelineno-36-4"></a>  globus gcs user-credential delete ENDPOINT_ID USER_CREDENTIAL_ID [flags]
+<a id="__codelineno-36-4" name="__codelineno-36-4" href="#__codelineno-36-4"></a>  globus gcs user-credential create s3 ENDPOINT_ID STORAGE_GATEWAY GLOBUS_IDENTITY LOCAL_USERNAME S3_KEY_ID S3_SECRET_KEY [flags]
+<a id="__codelineno-36-5" name="__codelineno-36-5" href="#__codelineno-36-5"></a>
+<a id="__codelineno-36-6" name="__codelineno-36-6" href="#__codelineno-36-6"></a>Flags:
+<a id="__codelineno-36-7" name="__codelineno-36-7" href="#__codelineno-36-7"></a>      --display-name string   Display name for the credential
 </code></pre></div>
-<h2 id="globus-gcs-user-credential-list">globus gcs user-credential list<a class="headerlink" href="#globus-gcs-user-credential-list" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-37-1" name="__codelineno-37-1" href="#__codelineno-37-1"></a>List all of your User Credentials on a Globus Connect Server v5 Endpoint.
+<h2 id="globus-gcs-user-credential-delete">globus gcs user-credential delete<a class="headerlink" href="#globus-gcs-user-credential-delete" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-37-1" name="__codelineno-37-1" href="#__codelineno-37-1"></a>Delete a specific User Credential on a given Globus Connect Server v5 Endpoint.
 <a id="__codelineno-37-2" name="__codelineno-37-2" href="#__codelineno-37-2"></a>
 <a id="__codelineno-37-3" name="__codelineno-37-3" href="#__codelineno-37-3"></a>Usage:
-<a id="__codelineno-37-4" name="__codelineno-37-4" href="#__codelineno-37-4"></a>  globus gcs user-credential list ENDPOINT_ID [flags]
-<a id="__codelineno-37-5" name="__codelineno-37-5" href="#__codelineno-37-5"></a>
-<a id="__codelineno-37-6" name="__codelineno-37-6" href="#__codelineno-37-6"></a>Flags:
-<a id="__codelineno-37-7" name="__codelineno-37-7" href="#__codelineno-37-7"></a>      --storage-gateway string   Filter results to User Credentials on a Storage Gateway specified by this UUID
+<a id="__codelineno-37-4" name="__codelineno-37-4" href="#__codelineno-37-4"></a>  globus gcs user-credential delete ENDPOINT_ID USER_CREDENTIAL_ID [flags]
 </code></pre></div>
-<h2 id="globus-gcs-user-credential-show">globus gcs user-credential show<a class="headerlink" href="#globus-gcs-user-credential-show" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-38-1" name="__codelineno-38-1" href="#__codelineno-38-1"></a>Show a specific User Credential on a given Globus Connect Server v5 Endpoint.
+<h2 id="globus-gcs-user-credential-list">globus gcs user-credential list<a class="headerlink" href="#globus-gcs-user-credential-list" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-38-1" name="__codelineno-38-1" href="#__codelineno-38-1"></a>List all of your User Credentials on a Globus Connect Server v5 Endpoint.
 <a id="__codelineno-38-2" name="__codelineno-38-2" href="#__codelineno-38-2"></a>
 <a id="__codelineno-38-3" name="__codelineno-38-3" href="#__codelineno-38-3"></a>Usage:
-<a id="__codelineno-38-4" name="__codelineno-38-4" href="#__codelineno-38-4"></a>  globus gcs user-credential show ENDPOINT_ID USER_CREDENTIAL_ID [flags]
+<a id="__codelineno-38-4" name="__codelineno-38-4" href="#__codelineno-38-4"></a>  globus gcs user-credential list ENDPOINT_ID [flags]
+<a id="__codelineno-38-5" name="__codelineno-38-5" href="#__codelineno-38-5"></a>
+<a id="__codelineno-38-6" name="__codelineno-38-6" href="#__codelineno-38-6"></a>Flags:
+<a id="__codelineno-38-7" name="__codelineno-38-7" href="#__codelineno-38-7"></a>      --storage-gateway string   Filter results to User Credentials on a Storage Gateway specified by this UUID
+</code></pre></div>
+<h2 id="globus-gcs-user-credential-show">globus gcs user-credential show<a class="headerlink" href="#globus-gcs-user-credential-show" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-39-1" name="__codelineno-39-1" href="#__codelineno-39-1"></a>Show a specific User Credential on a given Globus Connect Server v5 Endpoint.
+<a id="__codelineno-39-2" name="__codelineno-39-2" href="#__codelineno-39-2"></a>
+<a id="__codelineno-39-3" name="__codelineno-39-3" href="#__codelineno-39-3"></a>Usage:
+<a id="__codelineno-39-4" name="__codelineno-39-4" href="#__codelineno-39-4"></a>  globus gcs user-credential show ENDPOINT_ID USER_CREDENTIAL_ID [flags]
 </code></pre></div>
 <h2 id="globus-collection">globus collection<a class="headerlink" href="#globus-collection" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-39-1" name="__codelineno-39-1" href="#__codelineno-39-1"></a>Manage Globus Connect Server v5 mapped and guest collections through the
-<a id="__codelineno-39-2" name="__codelineno-39-2" href="#__codelineno-39-2"></a>owning endpoint's GCS Manager.
-<a id="__codelineno-39-3" name="__codelineno-39-3" href="#__codelineno-39-3"></a>
-<a id="__codelineno-39-4" name="__codelineno-39-4" href="#__codelineno-39-4"></a>Commands that act on an existing collection take its COLLECTION_ID; the CLI
-<a id="__codelineno-39-5" name="__codelineno-39-5" href="#__codelineno-39-5"></a>looks up the collection's endpoint and GCS Manager URL from it. The endpoint's
-<a id="__codelineno-39-6" name="__codelineno-39-6" href="#__codelineno-39-6"></a>manage_collections consent is requested on first use (a paste-code login).
-<a id="__codelineno-39-7" name="__codelineno-39-7" href="#__codelineno-39-7"></a>
-<a id="__codelineno-39-8" name="__codelineno-39-8" href="#__codelineno-39-8"></a>For compatibility with earlier releases of this CLI, show, update, delete and
-<a id="__codelineno-39-9" name="__codelineno-39-9" href="#__codelineno-39-9"></a>cat also accept the owning ENDPOINT_ID before the COLLECTION_ID, and
-<a id="__codelineno-39-10" name="__codelineno-39-10" href="#__codelineno-39-10"></a>"create ENDPOINT_ID --type mapped|guest ..." still works.
-<a id="__codelineno-39-11" name="__codelineno-39-11" href="#__codelineno-39-11"></a>
-<a id="__codelineno-39-12" name="__codelineno-39-12" href="#__codelineno-39-12"></a>Usage:
-<a id="__codelineno-39-13" name="__codelineno-39-13" href="#__codelineno-39-13"></a>  globus collection [command]
-<a id="__codelineno-39-14" name="__codelineno-39-14" href="#__codelineno-39-14"></a>
-<a id="__codelineno-39-15" name="__codelineno-39-15" href="#__codelineno-39-15"></a>Available Commands:
-<a id="__codelineno-39-16" name="__codelineno-39-16" href="#__codelineno-39-16"></a>  cat         Print a file's contents from an HTTPS-enabled collection
-<a id="__codelineno-39-17" name="__codelineno-39-17" href="#__codelineno-39-17"></a>  create      Create a new Collection
-<a id="__codelineno-39-18" name="__codelineno-39-18" href="#__codelineno-39-18"></a>  delete      Delete an existing Collection
-<a id="__codelineno-39-19" name="__codelineno-39-19" href="#__codelineno-39-19"></a>  list        List all Collections on an Endpoint
-<a id="__codelineno-39-20" name="__codelineno-39-20" href="#__codelineno-39-20"></a>  role        Manage Roles on Collections
-<a id="__codelineno-39-21" name="__codelineno-39-21" href="#__codelineno-39-21"></a>  show        Show a Collection definition
-<a id="__codelineno-39-22" name="__codelineno-39-22" href="#__codelineno-39-22"></a>  update      Update a Collection definition
-<a id="__codelineno-39-23" name="__codelineno-39-23" href="#__codelineno-39-23"></a>
-<a id="__codelineno-39-24" name="__codelineno-39-24" href="#__codelineno-39-24"></a>Use "globus collection [command] --help" for more information about a command.
+<div class="highlight"><pre><span></span><code><a id="__codelineno-40-1" name="__codelineno-40-1" href="#__codelineno-40-1"></a>Manage Globus Connect Server v5 mapped and guest collections through the
+<a id="__codelineno-40-2" name="__codelineno-40-2" href="#__codelineno-40-2"></a>owning endpoint's GCS Manager.
+<a id="__codelineno-40-3" name="__codelineno-40-3" href="#__codelineno-40-3"></a>
+<a id="__codelineno-40-4" name="__codelineno-40-4" href="#__codelineno-40-4"></a>Commands that act on an existing collection take its COLLECTION_ID; the CLI
+<a id="__codelineno-40-5" name="__codelineno-40-5" href="#__codelineno-40-5"></a>looks up the collection's endpoint and GCS Manager URL from it. The endpoint's
+<a id="__codelineno-40-6" name="__codelineno-40-6" href="#__codelineno-40-6"></a>manage_collections consent is requested on first use (a paste-code login).
+<a id="__codelineno-40-7" name="__codelineno-40-7" href="#__codelineno-40-7"></a>
+<a id="__codelineno-40-8" name="__codelineno-40-8" href="#__codelineno-40-8"></a>For compatibility with earlier releases of this CLI, show, update, delete and
+<a id="__codelineno-40-9" name="__codelineno-40-9" href="#__codelineno-40-9"></a>cat also accept the owning ENDPOINT_ID before the COLLECTION_ID, and
+<a id="__codelineno-40-10" name="__codelineno-40-10" href="#__codelineno-40-10"></a>"create ENDPOINT_ID --type mapped|guest ..." still works.
+<a id="__codelineno-40-11" name="__codelineno-40-11" href="#__codelineno-40-11"></a>
+<a id="__codelineno-40-12" name="__codelineno-40-12" href="#__codelineno-40-12"></a>Usage:
+<a id="__codelineno-40-13" name="__codelineno-40-13" href="#__codelineno-40-13"></a>  globus collection [command]
+<a id="__codelineno-40-14" name="__codelineno-40-14" href="#__codelineno-40-14"></a>
+<a id="__codelineno-40-15" name="__codelineno-40-15" href="#__codelineno-40-15"></a>Available Commands:
+<a id="__codelineno-40-16" name="__codelineno-40-16" href="#__codelineno-40-16"></a>  cat         Print a file's contents from an HTTPS-enabled collection
+<a id="__codelineno-40-17" name="__codelineno-40-17" href="#__codelineno-40-17"></a>  create      Create a new Collection
+<a id="__codelineno-40-18" name="__codelineno-40-18" href="#__codelineno-40-18"></a>  delete      Delete an existing Collection
+<a id="__codelineno-40-19" name="__codelineno-40-19" href="#__codelineno-40-19"></a>  list        List all Collections on an Endpoint
+<a id="__codelineno-40-20" name="__codelineno-40-20" href="#__codelineno-40-20"></a>  role        Manage Roles on Collections
+<a id="__codelineno-40-21" name="__codelineno-40-21" href="#__codelineno-40-21"></a>  show        Show a Collection definition
+<a id="__codelineno-40-22" name="__codelineno-40-22" href="#__codelineno-40-22"></a>  update      Update a Collection definition
+<a id="__codelineno-40-23" name="__codelineno-40-23" href="#__codelineno-40-23"></a>
+<a id="__codelineno-40-24" name="__codelineno-40-24" href="#__codelineno-40-24"></a>Use "globus collection [command] --help" for more information about a command.
 </code></pre></div>
 <h2 id="globus-collection-cat">globus collection cat<a class="headerlink" href="#globus-collection-cat" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-40-1" name="__codelineno-40-1" href="#__codelineno-40-1"></a>Read and print a file from a Globus Connect Server v5 collection over its
-<a id="__codelineno-40-2" name="__codelineno-40-2" href="#__codelineno-40-2"></a>HTTPS data-plane interface.
-<a id="__codelineno-40-3" name="__codelineno-40-3" href="#__codelineno-40-3"></a>
-<a id="__codelineno-40-4" name="__codelineno-40-4" href="#__codelineno-40-4"></a>The collection must have HTTPS enabled (an https_url). This is a data-plane
-<a id="__codelineno-40-5" name="__codelineno-40-5" href="#__codelineno-40-5"></a>operation: it requires the collection's data-access consent, which the CLI
-<a id="__codelineno-40-6" name="__codelineno-40-6" href="#__codelineno-40-6"></a>escalates on first use (separately from the endpoint's manage_collections
-<a id="__codelineno-40-7" name="__codelineno-40-7" href="#__codelineno-40-7"></a>consent used by the other collection commands).
-<a id="__codelineno-40-8" name="__codelineno-40-8" href="#__codelineno-40-8"></a>
-<a id="__codelineno-40-9" name="__codelineno-40-9" href="#__codelineno-40-9"></a>The legacy form "cat ENDPOINT_ID COLLECTION_ID PATH" is also accepted.
-<a id="__codelineno-40-10" name="__codelineno-40-10" href="#__codelineno-40-10"></a>
-<a id="__codelineno-40-11" name="__codelineno-40-11" href="#__codelineno-40-11"></a>Examples:
-<a id="__codelineno-40-12" name="__codelineno-40-12" href="#__codelineno-40-12"></a>  globus collection cat COLLECTION_ID /path/to/file.txt
-<a id="__codelineno-40-13" name="__codelineno-40-13" href="#__codelineno-40-13"></a>
-<a id="__codelineno-40-14" name="__codelineno-40-14" href="#__codelineno-40-14"></a>Usage:
-<a id="__codelineno-40-15" name="__codelineno-40-15" href="#__codelineno-40-15"></a>  globus collection cat COLLECTION_ID PATH [flags]
+<div class="highlight"><pre><span></span><code><a id="__codelineno-41-1" name="__codelineno-41-1" href="#__codelineno-41-1"></a>Read and print a file from a Globus Connect Server v5 collection over its
+<a id="__codelineno-41-2" name="__codelineno-41-2" href="#__codelineno-41-2"></a>HTTPS data-plane interface.
+<a id="__codelineno-41-3" name="__codelineno-41-3" href="#__codelineno-41-3"></a>
+<a id="__codelineno-41-4" name="__codelineno-41-4" href="#__codelineno-41-4"></a>The collection must have HTTPS enabled (an https_url). This is a data-plane
+<a id="__codelineno-41-5" name="__codelineno-41-5" href="#__codelineno-41-5"></a>operation: it requires the collection's data-access consent, which the CLI
+<a id="__codelineno-41-6" name="__codelineno-41-6" href="#__codelineno-41-6"></a>escalates on first use (separately from the endpoint's manage_collections
+<a id="__codelineno-41-7" name="__codelineno-41-7" href="#__codelineno-41-7"></a>consent used by the other collection commands).
+<a id="__codelineno-41-8" name="__codelineno-41-8" href="#__codelineno-41-8"></a>
+<a id="__codelineno-41-9" name="__codelineno-41-9" href="#__codelineno-41-9"></a>The legacy form "cat ENDPOINT_ID COLLECTION_ID PATH" is also accepted.
+<a id="__codelineno-41-10" name="__codelineno-41-10" href="#__codelineno-41-10"></a>
+<a id="__codelineno-41-11" name="__codelineno-41-11" href="#__codelineno-41-11"></a>Examples:
+<a id="__codelineno-41-12" name="__codelineno-41-12" href="#__codelineno-41-12"></a>  globus collection cat COLLECTION_ID /path/to/file.txt
+<a id="__codelineno-41-13" name="__codelineno-41-13" href="#__codelineno-41-13"></a>
+<a id="__codelineno-41-14" name="__codelineno-41-14" href="#__codelineno-41-14"></a>Usage:
+<a id="__codelineno-41-15" name="__codelineno-41-15" href="#__codelineno-41-15"></a>  globus collection cat COLLECTION_ID PATH [flags]
 </code></pre></div>
 <h2 id="globus-collection-create">globus collection create<a class="headerlink" href="#globus-collection-create" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-41-1" name="__codelineno-41-1" href="#__codelineno-41-1"></a>Create a new Collection:
-<a id="__codelineno-41-2" name="__codelineno-41-2" href="#__codelineno-41-2"></a>
-<a id="__codelineno-41-3" name="__codelineno-41-3" href="#__codelineno-41-3"></a>  globus collection create mapped ENDPOINT_ID DISPLAY_NAME [options]
-<a id="__codelineno-41-4" name="__codelineno-41-4" href="#__codelineno-41-4"></a>  globus collection create guest MAPPED_COLLECTION_ID COLLECTION_BASE_PATH DISPLAY_NAME [options]
-<a id="__codelineno-41-5" name="__codelineno-41-5" href="#__codelineno-41-5"></a>
-<a id="__codelineno-41-6" name="__codelineno-41-6" href="#__codelineno-41-6"></a>The earlier form of this CLI,
-<a id="__codelineno-41-7" name="__codelineno-41-7" href="#__codelineno-41-7"></a>"create ENDPOINT_ID --type mapped|guest --display-name NAME [options]", is
-<a id="__codelineno-41-8" name="__codelineno-41-8" href="#__codelineno-41-8"></a>still accepted for compatibility.
-<a id="__codelineno-41-9" name="__codelineno-41-9" href="#__codelineno-41-9"></a>
-<a id="__codelineno-41-10" name="__codelineno-41-10" href="#__codelineno-41-10"></a>Usage:
-<a id="__codelineno-41-11" name="__codelineno-41-11" href="#__codelineno-41-11"></a>  globus collection create [flags]
-<a id="__codelineno-41-12" name="__codelineno-41-12" href="#__codelineno-41-12"></a>  globus collection create [command]
-<a id="__codelineno-41-13" name="__codelineno-41-13" href="#__codelineno-41-13"></a>
-<a id="__codelineno-41-14" name="__codelineno-41-14" href="#__codelineno-41-14"></a>Available Commands:
-<a id="__codelineno-41-15" name="__codelineno-41-15" href="#__codelineno-41-15"></a>  guest       Create a GCSv5 Guest Collection
-<a id="__codelineno-41-16" name="__codelineno-41-16" href="#__codelineno-41-16"></a>  mapped      Create a new Mapped Collection
-<a id="__codelineno-41-17" name="__codelineno-41-17" href="#__codelineno-41-17"></a>
-<a id="__codelineno-41-18" name="__codelineno-41-18" href="#__codelineno-41-18"></a>Use "globus collection create [command] --help" for more information about a command.
+<div class="highlight"><pre><span></span><code><a id="__codelineno-42-1" name="__codelineno-42-1" href="#__codelineno-42-1"></a>Create a new Collection:
+<a id="__codelineno-42-2" name="__codelineno-42-2" href="#__codelineno-42-2"></a>
+<a id="__codelineno-42-3" name="__codelineno-42-3" href="#__codelineno-42-3"></a>  globus collection create mapped ENDPOINT_ID DISPLAY_NAME [options]
+<a id="__codelineno-42-4" name="__codelineno-42-4" href="#__codelineno-42-4"></a>  globus collection create guest MAPPED_COLLECTION_ID COLLECTION_BASE_PATH DISPLAY_NAME [options]
+<a id="__codelineno-42-5" name="__codelineno-42-5" href="#__codelineno-42-5"></a>
+<a id="__codelineno-42-6" name="__codelineno-42-6" href="#__codelineno-42-6"></a>The earlier form of this CLI,
+<a id="__codelineno-42-7" name="__codelineno-42-7" href="#__codelineno-42-7"></a>"create ENDPOINT_ID --type mapped|guest --display-name NAME [options]", is
+<a id="__codelineno-42-8" name="__codelineno-42-8" href="#__codelineno-42-8"></a>still accepted for compatibility.
+<a id="__codelineno-42-9" name="__codelineno-42-9" href="#__codelineno-42-9"></a>
+<a id="__codelineno-42-10" name="__codelineno-42-10" href="#__codelineno-42-10"></a>Usage:
+<a id="__codelineno-42-11" name="__codelineno-42-11" href="#__codelineno-42-11"></a>  globus collection create [flags]
+<a id="__codelineno-42-12" name="__codelineno-42-12" href="#__codelineno-42-12"></a>  globus collection create [command]
+<a id="__codelineno-42-13" name="__codelineno-42-13" href="#__codelineno-42-13"></a>
+<a id="__codelineno-42-14" name="__codelineno-42-14" href="#__codelineno-42-14"></a>Available Commands:
+<a id="__codelineno-42-15" name="__codelineno-42-15" href="#__codelineno-42-15"></a>  guest       Create a GCSv5 Guest Collection
+<a id="__codelineno-42-16" name="__codelineno-42-16" href="#__codelineno-42-16"></a>  mapped      Create a new Mapped Collection
+<a id="__codelineno-42-17" name="__codelineno-42-17" href="#__codelineno-42-17"></a>
+<a id="__codelineno-42-18" name="__codelineno-42-18" href="#__codelineno-42-18"></a>Use "globus collection create [command] --help" for more information about a command.
 </code></pre></div>
 <h2 id="globus-collection-create-guest">globus collection create guest<a class="headerlink" href="#globus-collection-create-guest" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-42-1" name="__codelineno-42-1" href="#__codelineno-42-1"></a>Create a GCSv5 Guest Collection.
-<a id="__codelineno-42-2" name="__codelineno-42-2" href="#__codelineno-42-2"></a>
-<a id="__codelineno-42-3" name="__codelineno-42-3" href="#__codelineno-42-3"></a>Create a new guest collection, named DISPLAY_NAME, as a child of
-<a id="__codelineno-42-4" name="__codelineno-42-4" href="#__codelineno-42-4"></a>MAPPED_COLLECTION_ID. This new guest collection's file system will be rooted at
-<a id="__codelineno-42-5" name="__codelineno-42-5" href="#__codelineno-42-5"></a>COLLECTION_BASE_PATH, a file path on the mapped collection.
-<a id="__codelineno-42-6" name="__codelineno-42-6" href="#__codelineno-42-6"></a>
-<a id="__codelineno-42-7" name="__codelineno-42-7" href="#__codelineno-42-7"></a>Without --user-credential-id, the CLI selects your single User Credential on
-<a id="__codelineno-42-8" name="__codelineno-42-8" href="#__codelineno-42-8"></a>the mapped collection's storage gateway (narrowed by --local-username). For a
-<a id="__codelineno-42-9" name="__codelineno-42-9" href="#__codelineno-42-9"></a>non-high-assurance mapped collection, the endpoint's manage_collections consent
-<a id="__codelineno-42-10" name="__codelineno-42-10" href="#__codelineno-42-10"></a>must include data_access on the mapped collection; the CLI requests it on first
-<a id="__codelineno-42-11" name="__codelineno-42-11" href="#__codelineno-42-11"></a>use.
-<a id="__codelineno-42-12" name="__codelineno-42-12" href="#__codelineno-42-12"></a>
-<a id="__codelineno-42-13" name="__codelineno-42-13" href="#__codelineno-42-13"></a>Usage:
-<a id="__codelineno-42-14" name="__codelineno-42-14" href="#__codelineno-42-14"></a>  globus collection create guest MAPPED_COLLECTION_ID COLLECTION_BASE_PATH DISPLAY_NAME [flags]
-<a id="__codelineno-42-15" name="__codelineno-42-15" href="#__codelineno-42-15"></a>
-<a id="__codelineno-42-16" name="__codelineno-42-16" href="#__codelineno-42-16"></a>Flags:
-<a id="__codelineno-42-17" name="__codelineno-42-17" href="#__codelineno-42-17"></a>      --activity-notifications string   Comma-separated list of conditions {all,succeeded,failed,source,destination}. Activity-monitoring roles on a guest collection will receive email notifications when a matching transfer task completes. Use "" to remove the activity notification policy
-<a id="__codelineno-42-18" name="__codelineno-42-18" href="#__codelineno-42-18"></a>      --contact-email string            Contact email for the collection
-<a id="__codelineno-42-19" name="__codelineno-42-19" href="#__codelineno-42-19"></a>      --contact-info string             Contact info for the collection
-<a id="__codelineno-42-20" name="__codelineno-42-20" href="#__codelineno-42-20"></a>      --default-directory string        Default directory when browsing or executing tasks on the collection
-<a id="__codelineno-42-21" name="__codelineno-42-21" href="#__codelineno-42-21"></a>      --department string               Department which operates the collection
-<a id="__codelineno-42-22" name="__codelineno-42-22" href="#__codelineno-42-22"></a>      --description string              Description for the collection
-<a id="__codelineno-42-23" name="__codelineno-42-23" href="#__codelineno-42-23"></a>      --disable-https                   Explicitly disable HTTPS support (requires a managed endpoint with API v1.1.0)
-<a id="__codelineno-42-24" name="__codelineno-42-24" href="#__codelineno-42-24"></a>      --enable-https                    Explicitly enable HTTPS support (requires a managed endpoint with API v1.1.0)
-<a id="__codelineno-42-25" name="__codelineno-42-25" href="#__codelineno-42-25"></a>      --force-encryption                Force the collection to encrypt transfers
-<a id="__codelineno-42-26" name="__codelineno-42-26" href="#__codelineno-42-26"></a>      --identity-id string              User who should own the collection (defaults to the current user)
-<a id="__codelineno-42-27" name="__codelineno-42-27" href="#__codelineno-42-27"></a>      --info-link string                Link for info about the collection
-<a id="__codelineno-42-28" name="__codelineno-42-28" href="#__codelineno-42-28"></a>      --keywords strings                Comma separated list of keywords to help searches for the collection
-<a id="__codelineno-42-29" name="__codelineno-42-29" href="#__codelineno-42-29"></a>      --local-username string           [Alternative to --user-credential-id] Local username to associate with the new collection (must match exactly one pre-registered User Credential ID)
-<a id="__codelineno-42-30" name="__codelineno-42-30" href="#__codelineno-42-30"></a>      --no-force-encryption             Do not force the collection to encrypt transfers
-<a id="__codelineno-42-31" name="__codelineno-42-31" href="#__codelineno-42-31"></a>      --organization string             Organization for the collection
-<a id="__codelineno-42-32" name="__codelineno-42-32" href="#__codelineno-42-32"></a>      --private                         Set the collection to be private
-<a id="__codelineno-42-33" name="__codelineno-42-33" href="#__codelineno-42-33"></a>      --public                          Set the collection to be public
-<a id="__codelineno-42-34" name="__codelineno-42-34" href="#__codelineno-42-34"></a>      --user-credential-id string       ID identifying a registered local user to associate with the new collection
-<a id="__codelineno-42-35" name="__codelineno-42-35" href="#__codelineno-42-35"></a>      --user-message string             A message for clients to display to users when interacting with this collection
-<a id="__codelineno-42-36" name="__codelineno-42-36" href="#__codelineno-42-36"></a>      --user-message-link string        Link to additional messaging for clients to display to users when interacting with this collection. Should be an HTTP or HTTPS URL
-<a id="__codelineno-42-37" name="__codelineno-42-37" href="#__codelineno-42-37"></a>      --verify string                   Set the policy for this collection for file integrity verification after transfer: force, disable, or default. When set on mapped collections, this policy is inherited by any guest collections
+<div class="highlight"><pre><span></span><code><a id="__codelineno-43-1" name="__codelineno-43-1" href="#__codelineno-43-1"></a>Create a GCSv5 Guest Collection.
+<a id="__codelineno-43-2" name="__codelineno-43-2" href="#__codelineno-43-2"></a>
+<a id="__codelineno-43-3" name="__codelineno-43-3" href="#__codelineno-43-3"></a>Create a new guest collection, named DISPLAY_NAME, as a child of
+<a id="__codelineno-43-4" name="__codelineno-43-4" href="#__codelineno-43-4"></a>MAPPED_COLLECTION_ID. This new guest collection's file system will be rooted at
+<a id="__codelineno-43-5" name="__codelineno-43-5" href="#__codelineno-43-5"></a>COLLECTION_BASE_PATH, a file path on the mapped collection.
+<a id="__codelineno-43-6" name="__codelineno-43-6" href="#__codelineno-43-6"></a>
+<a id="__codelineno-43-7" name="__codelineno-43-7" href="#__codelineno-43-7"></a>Without --user-credential-id, the CLI selects your single User Credential on
+<a id="__codelineno-43-8" name="__codelineno-43-8" href="#__codelineno-43-8"></a>the mapped collection's storage gateway (narrowed by --local-username). For a
+<a id="__codelineno-43-9" name="__codelineno-43-9" href="#__codelineno-43-9"></a>non-high-assurance mapped collection, the endpoint's manage_collections consent
+<a id="__codelineno-43-10" name="__codelineno-43-10" href="#__codelineno-43-10"></a>must include data_access on the mapped collection; the CLI requests it on first
+<a id="__codelineno-43-11" name="__codelineno-43-11" href="#__codelineno-43-11"></a>use.
+<a id="__codelineno-43-12" name="__codelineno-43-12" href="#__codelineno-43-12"></a>
+<a id="__codelineno-43-13" name="__codelineno-43-13" href="#__codelineno-43-13"></a>Usage:
+<a id="__codelineno-43-14" name="__codelineno-43-14" href="#__codelineno-43-14"></a>  globus collection create guest MAPPED_COLLECTION_ID COLLECTION_BASE_PATH DISPLAY_NAME [flags]
+<a id="__codelineno-43-15" name="__codelineno-43-15" href="#__codelineno-43-15"></a>
+<a id="__codelineno-43-16" name="__codelineno-43-16" href="#__codelineno-43-16"></a>Flags:
+<a id="__codelineno-43-17" name="__codelineno-43-17" href="#__codelineno-43-17"></a>      --activity-notifications string   Comma-separated list of conditions {all,succeeded,failed,source,destination}. Activity-monitoring roles on a guest collection will receive email notifications when a matching transfer task completes. Use "" to remove the activity notification policy
+<a id="__codelineno-43-18" name="__codelineno-43-18" href="#__codelineno-43-18"></a>      --contact-email string            Contact email for the collection
+<a id="__codelineno-43-19" name="__codelineno-43-19" href="#__codelineno-43-19"></a>      --contact-info string             Contact info for the collection
+<a id="__codelineno-43-20" name="__codelineno-43-20" href="#__codelineno-43-20"></a>      --default-directory string        Default directory when browsing or executing tasks on the collection
+<a id="__codelineno-43-21" name="__codelineno-43-21" href="#__codelineno-43-21"></a>      --department string               Department which operates the collection
+<a id="__codelineno-43-22" name="__codelineno-43-22" href="#__codelineno-43-22"></a>      --description string              Description for the collection
+<a id="__codelineno-43-23" name="__codelineno-43-23" href="#__codelineno-43-23"></a>      --disable-https                   Explicitly disable HTTPS support (requires a managed endpoint with API v1.1.0)
+<a id="__codelineno-43-24" name="__codelineno-43-24" href="#__codelineno-43-24"></a>      --enable-https                    Explicitly enable HTTPS support (requires a managed endpoint with API v1.1.0)
+<a id="__codelineno-43-25" name="__codelineno-43-25" href="#__codelineno-43-25"></a>      --force-encryption                Force the collection to encrypt transfers
+<a id="__codelineno-43-26" name="__codelineno-43-26" href="#__codelineno-43-26"></a>      --identity-id string              User who should own the collection (defaults to the current user)
+<a id="__codelineno-43-27" name="__codelineno-43-27" href="#__codelineno-43-27"></a>      --info-link string                Link for info about the collection
+<a id="__codelineno-43-28" name="__codelineno-43-28" href="#__codelineno-43-28"></a>      --keywords strings                Comma separated list of keywords to help searches for the collection
+<a id="__codelineno-43-29" name="__codelineno-43-29" href="#__codelineno-43-29"></a>      --local-username string           [Alternative to --user-credential-id] Local username to associate with the new collection (must match exactly one pre-registered User Credential ID)
+<a id="__codelineno-43-30" name="__codelineno-43-30" href="#__codelineno-43-30"></a>      --no-force-encryption             Do not force the collection to encrypt transfers
+<a id="__codelineno-43-31" name="__codelineno-43-31" href="#__codelineno-43-31"></a>      --organization string             Organization for the collection
+<a id="__codelineno-43-32" name="__codelineno-43-32" href="#__codelineno-43-32"></a>      --private                         Set the collection to be private
+<a id="__codelineno-43-33" name="__codelineno-43-33" href="#__codelineno-43-33"></a>      --public                          Set the collection to be public
+<a id="__codelineno-43-34" name="__codelineno-43-34" href="#__codelineno-43-34"></a>      --user-credential-id string       ID identifying a registered local user to associate with the new collection
+<a id="__codelineno-43-35" name="__codelineno-43-35" href="#__codelineno-43-35"></a>      --user-message string             A message for clients to display to users when interacting with this collection
+<a id="__codelineno-43-36" name="__codelineno-43-36" href="#__codelineno-43-36"></a>      --user-message-link string        Link to additional messaging for clients to display to users when interacting with this collection. Should be an HTTP or HTTPS URL
+<a id="__codelineno-43-37" name="__codelineno-43-37" href="#__codelineno-43-37"></a>      --verify string                   Set the policy for this collection for file integrity verification after transfer: force, disable, or default. When set on mapped collections, this policy is inherited by any guest collections
 </code></pre></div>
 <h2 id="globus-collection-create-mapped">globus collection create mapped<a class="headerlink" href="#globus-collection-create-mapped" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-43-1" name="__codelineno-43-1" href="#__codelineno-43-1"></a>Create a new Mapped Collection, rooted on some given path within an
-<a id="__codelineno-43-2" name="__codelineno-43-2" href="#__codelineno-43-2"></a>existing Storage Gateway.
-<a id="__codelineno-43-3" name="__codelineno-43-3" href="#__codelineno-43-3"></a>
-<a id="__codelineno-43-4" name="__codelineno-43-4" href="#__codelineno-43-4"></a>If the '--storage-gateway-id' option is not used to specify a storage gateway
-<a id="__codelineno-43-5" name="__codelineno-43-5" href="#__codelineno-43-5"></a>to use and there is only one storage gateway on the endpoint, that gateway will
-<a id="__codelineno-43-6" name="__codelineno-43-6" href="#__codelineno-43-6"></a>be used. Otherwise, '--storage-gateway-id' is required.
-<a id="__codelineno-43-7" name="__codelineno-43-7" href="#__codelineno-43-7"></a>
-<a id="__codelineno-43-8" name="__codelineno-43-8" href="#__codelineno-43-8"></a>Usage:
-<a id="__codelineno-43-9" name="__codelineno-43-9" href="#__codelineno-43-9"></a>  globus collection create mapped ENDPOINT_ID DISPLAY_NAME [flags]
-<a id="__codelineno-43-10" name="__codelineno-43-10" href="#__codelineno-43-10"></a>
-<a id="__codelineno-43-11" name="__codelineno-43-11" href="#__codelineno-43-11"></a>Flags:
-<a id="__codelineno-43-12" name="__codelineno-43-12" href="#__codelineno-43-12"></a>      --allow-guest-collections                         Allow Guest Collections to be created on this Collection (mapped collections only)
-<a id="__codelineno-43-13" name="__codelineno-43-13" href="#__codelineno-43-13"></a>      --base-path string                                The location within the storage gateway where the collection is rooted (default "/")
-<a id="__codelineno-43-14" name="__codelineno-43-14" href="#__codelineno-43-14"></a>      --contact-email string                            Contact email for the collection
-<a id="__codelineno-43-15" name="__codelineno-43-15" href="#__codelineno-43-15"></a>      --contact-info string                             Contact info for the collection
-<a id="__codelineno-43-16" name="__codelineno-43-16" href="#__codelineno-43-16"></a>      --default-directory string                        Default directory when browsing or executing tasks on the collection
-<a id="__codelineno-43-17" name="__codelineno-43-17" href="#__codelineno-43-17"></a>      --department string                               Department which operates the collection
-<a id="__codelineno-43-18" name="__codelineno-43-18" href="#__codelineno-43-18"></a>      --description string                              Description for the collection
-<a id="__codelineno-43-19" name="__codelineno-43-19" href="#__codelineno-43-19"></a>      --disable-anonymous-writes                        Disallow anonymous write ACLs on Guest Collections attached to this Mapped Collection (requires an endpoint with API v1.8.0)
-<a id="__codelineno-43-20" name="__codelineno-43-20" href="#__codelineno-43-20"></a>      --disable-https                                   Explicitly disable HTTPS support (requires a managed endpoint with API v1.1.0)
-<a id="__codelineno-43-21" name="__codelineno-43-21" href="#__codelineno-43-21"></a>      --domain-name string                              DNS host name for the collection (mapped collections only); a host name or a subdomain of the endpoint's domain
-<a id="__codelineno-43-22" name="__codelineno-43-22" href="#__codelineno-43-22"></a>      --enable-anonymous-writes                         Allow anonymous write ACLs on Guest Collections attached to this Mapped Collection (the default)
-<a id="__codelineno-43-23" name="__codelineno-43-23" href="#__codelineno-43-23"></a>      --enable-https                                    Explicitly enable HTTPS support (requires a managed endpoint with API v1.1.0)
-<a id="__codelineno-43-24" name="__codelineno-43-24" href="#__codelineno-43-24"></a>      --force-encryption                                Force the collection to encrypt transfers
-<a id="__codelineno-43-25" name="__codelineno-43-25" href="#__codelineno-43-25"></a>      --google-project-id string                        The Google Cloud Platform project ID which is used by this Collection (Google Cloud Storage backed Collections only)
-<a id="__codelineno-43-26" name="__codelineno-43-26" href="#__codelineno-43-26"></a>      --identity-id string                              User who should own the collection (defaults to the current user)
-<a id="__codelineno-43-27" name="__codelineno-43-27" href="#__codelineno-43-27"></a>      --info-link string                                Link for info about the collection
-<a id="__codelineno-43-28" name="__codelineno-43-28" href="#__codelineno-43-28"></a>      --keywords strings                                Comma separated list of keywords to help searches for the collection
-<a id="__codelineno-43-29" name="__codelineno-43-29" href="#__codelineno-43-29"></a>      --no-allow-guest-collections                      Do not allow Guest Collections to be created on this Collection (mapped collections only)
-<a id="__codelineno-43-30" name="__codelineno-43-30" href="#__codelineno-43-30"></a>      --no-force-encryption                             Do not force the collection to encrypt transfers
-<a id="__codelineno-43-31" name="__codelineno-43-31" href="#__codelineno-43-31"></a>      --organization string                             Organization for the collection
-<a id="__codelineno-43-32" name="__codelineno-43-32" href="#__codelineno-43-32"></a>      --posix-sharing-group-allow stringArray           POSIX group allowed access to create guest collections (POSIX Connector only). Give this option multiple times to allow multiple groups
-<a id="__codelineno-43-33" name="__codelineno-43-33" href="#__codelineno-43-33"></a>      --posix-sharing-group-deny stringArray            POSIX group denied permission to create guest collections (POSIX Connector only). Give this option multiple times to deny multiple groups
-<a id="__codelineno-43-34" name="__codelineno-43-34" href="#__codelineno-43-34"></a>      --posix-staging-sharing-group-allow stringArray   POSIX group allowed access to create guest collections (POSIX Staging Connector Only). Give this option multiple times to allow multiple groups
-<a id="__codelineno-43-35" name="__codelineno-43-35" href="#__codelineno-43-35"></a>      --posix-staging-sharing-group-deny stringArray    POSIX group denied permission to create guest collections (POSIX Staging Connector Only). Give this option multiple times to deny multiple groups
-<a id="__codelineno-43-36" name="__codelineno-43-36" href="#__codelineno-43-36"></a>      --private                                         Set the collection to be private
-<a id="__codelineno-43-37" name="__codelineno-43-37" href="#__codelineno-43-37"></a>      --public                                          Set the collection to be public
-<a id="__codelineno-43-38" name="__codelineno-43-38" href="#__codelineno-43-38"></a>      --sharing-restrict-paths string                   Path restrictions for sharing data on guest collections based on this collection [JSON_FILE|JSON|file:JSON_FILE]; "null" clears them (mapped collections only)
-<a id="__codelineno-43-39" name="__codelineno-43-39" href="#__codelineno-43-39"></a>      --sharing-user-allow stringArray                  Connector-specific username allowed to create guest collections. Give this option multiple times to allow multiple users
-<a id="__codelineno-43-40" name="__codelineno-43-40" href="#__codelineno-43-40"></a>      --sharing-user-deny stringArray                   Connector-specific username denied permission to create guest collections. Give this option multiple times to deny multiple users
-<a id="__codelineno-43-41" name="__codelineno-43-41" href="#__codelineno-43-41"></a>      --storage-gateway-id string                       The storage gateway ID to host this collection. If no value is provided but the endpoint has exactly one gateway, that gateway will be used by default
-<a id="__codelineno-43-42" name="__codelineno-43-42" href="#__codelineno-43-42"></a>      --user-message string                             A message for clients to display to users when interacting with this collection
-<a id="__codelineno-43-43" name="__codelineno-43-43" href="#__codelineno-43-43"></a>      --user-message-link string                        Link to additional messaging for clients to display to users when interacting with this collection. Should be an HTTP or HTTPS URL
-<a id="__codelineno-43-44" name="__codelineno-43-44" href="#__codelineno-43-44"></a>      --verify string                                   Set the policy for this collection for file integrity verification after transfer: force, disable, or default. When set on mapped collections, this policy is inherited by any guest collections
+<div class="highlight"><pre><span></span><code><a id="__codelineno-44-1" name="__codelineno-44-1" href="#__codelineno-44-1"></a>Create a new Mapped Collection, rooted on some given path within an
+<a id="__codelineno-44-2" name="__codelineno-44-2" href="#__codelineno-44-2"></a>existing Storage Gateway.
+<a id="__codelineno-44-3" name="__codelineno-44-3" href="#__codelineno-44-3"></a>
+<a id="__codelineno-44-4" name="__codelineno-44-4" href="#__codelineno-44-4"></a>If the '--storage-gateway-id' option is not used to specify a storage gateway
+<a id="__codelineno-44-5" name="__codelineno-44-5" href="#__codelineno-44-5"></a>to use and there is only one storage gateway on the endpoint, that gateway will
+<a id="__codelineno-44-6" name="__codelineno-44-6" href="#__codelineno-44-6"></a>be used. Otherwise, '--storage-gateway-id' is required.
+<a id="__codelineno-44-7" name="__codelineno-44-7" href="#__codelineno-44-7"></a>
+<a id="__codelineno-44-8" name="__codelineno-44-8" href="#__codelineno-44-8"></a>Usage:
+<a id="__codelineno-44-9" name="__codelineno-44-9" href="#__codelineno-44-9"></a>  globus collection create mapped ENDPOINT_ID DISPLAY_NAME [flags]
+<a id="__codelineno-44-10" name="__codelineno-44-10" href="#__codelineno-44-10"></a>
+<a id="__codelineno-44-11" name="__codelineno-44-11" href="#__codelineno-44-11"></a>Flags:
+<a id="__codelineno-44-12" name="__codelineno-44-12" href="#__codelineno-44-12"></a>      --allow-guest-collections                         Allow Guest Collections to be created on this Collection (mapped collections only)
+<a id="__codelineno-44-13" name="__codelineno-44-13" href="#__codelineno-44-13"></a>      --base-path string                                The location within the storage gateway where the collection is rooted (default "/")
+<a id="__codelineno-44-14" name="__codelineno-44-14" href="#__codelineno-44-14"></a>      --contact-email string                            Contact email for the collection
+<a id="__codelineno-44-15" name="__codelineno-44-15" href="#__codelineno-44-15"></a>      --contact-info string                             Contact info for the collection
+<a id="__codelineno-44-16" name="__codelineno-44-16" href="#__codelineno-44-16"></a>      --default-directory string                        Default directory when browsing or executing tasks on the collection
+<a id="__codelineno-44-17" name="__codelineno-44-17" href="#__codelineno-44-17"></a>      --department string                               Department which operates the collection
+<a id="__codelineno-44-18" name="__codelineno-44-18" href="#__codelineno-44-18"></a>      --description string                              Description for the collection
+<a id="__codelineno-44-19" name="__codelineno-44-19" href="#__codelineno-44-19"></a>      --disable-anonymous-writes                        Disallow anonymous write ACLs on Guest Collections attached to this Mapped Collection (requires an endpoint with API v1.8.0)
+<a id="__codelineno-44-20" name="__codelineno-44-20" href="#__codelineno-44-20"></a>      --disable-https                                   Explicitly disable HTTPS support (requires a managed endpoint with API v1.1.0)
+<a id="__codelineno-44-21" name="__codelineno-44-21" href="#__codelineno-44-21"></a>      --domain-name string                              DNS host name for the collection (mapped collections only); a host name or a subdomain of the endpoint's domain
+<a id="__codelineno-44-22" name="__codelineno-44-22" href="#__codelineno-44-22"></a>      --enable-anonymous-writes                         Allow anonymous write ACLs on Guest Collections attached to this Mapped Collection (the default)
+<a id="__codelineno-44-23" name="__codelineno-44-23" href="#__codelineno-44-23"></a>      --enable-https                                    Explicitly enable HTTPS support (requires a managed endpoint with API v1.1.0)
+<a id="__codelineno-44-24" name="__codelineno-44-24" href="#__codelineno-44-24"></a>      --force-encryption                                Force the collection to encrypt transfers
+<a id="__codelineno-44-25" name="__codelineno-44-25" href="#__codelineno-44-25"></a>      --google-project-id string                        The Google Cloud Platform project ID which is used by this Collection (Google Cloud Storage backed Collections only)
+<a id="__codelineno-44-26" name="__codelineno-44-26" href="#__codelineno-44-26"></a>      --identity-id string                              User who should own the collection (defaults to the current user)
+<a id="__codelineno-44-27" name="__codelineno-44-27" href="#__codelineno-44-27"></a>      --info-link string                                Link for info about the collection
+<a id="__codelineno-44-28" name="__codelineno-44-28" href="#__codelineno-44-28"></a>      --keywords strings                                Comma separated list of keywords to help searches for the collection
+<a id="__codelineno-44-29" name="__codelineno-44-29" href="#__codelineno-44-29"></a>      --no-allow-guest-collections                      Do not allow Guest Collections to be created on this Collection (mapped collections only)
+<a id="__codelineno-44-30" name="__codelineno-44-30" href="#__codelineno-44-30"></a>      --no-force-encryption                             Do not force the collection to encrypt transfers
+<a id="__codelineno-44-31" name="__codelineno-44-31" href="#__codelineno-44-31"></a>      --organization string                             Organization for the collection
+<a id="__codelineno-44-32" name="__codelineno-44-32" href="#__codelineno-44-32"></a>      --posix-sharing-group-allow stringArray           POSIX group allowed access to create guest collections (POSIX Connector only). Give this option multiple times to allow multiple groups
+<a id="__codelineno-44-33" name="__codelineno-44-33" href="#__codelineno-44-33"></a>      --posix-sharing-group-deny stringArray            POSIX group denied permission to create guest collections (POSIX Connector only). Give this option multiple times to deny multiple groups
+<a id="__codelineno-44-34" name="__codelineno-44-34" href="#__codelineno-44-34"></a>      --posix-staging-sharing-group-allow stringArray   POSIX group allowed access to create guest collections (POSIX Staging Connector Only). Give this option multiple times to allow multiple groups
+<a id="__codelineno-44-35" name="__codelineno-44-35" href="#__codelineno-44-35"></a>      --posix-staging-sharing-group-deny stringArray    POSIX group denied permission to create guest collections (POSIX Staging Connector Only). Give this option multiple times to deny multiple groups
+<a id="__codelineno-44-36" name="__codelineno-44-36" href="#__codelineno-44-36"></a>      --private                                         Set the collection to be private
+<a id="__codelineno-44-37" name="__codelineno-44-37" href="#__codelineno-44-37"></a>      --public                                          Set the collection to be public
+<a id="__codelineno-44-38" name="__codelineno-44-38" href="#__codelineno-44-38"></a>      --sharing-restrict-paths string                   Path restrictions for sharing data on guest collections based on this collection [JSON_FILE|JSON|file:JSON_FILE]; "null" clears them (mapped collections only)
+<a id="__codelineno-44-39" name="__codelineno-44-39" href="#__codelineno-44-39"></a>      --sharing-user-allow stringArray                  Connector-specific username allowed to create guest collections. Give this option multiple times to allow multiple users
+<a id="__codelineno-44-40" name="__codelineno-44-40" href="#__codelineno-44-40"></a>      --sharing-user-deny stringArray                   Connector-specific username denied permission to create guest collections. Give this option multiple times to deny multiple users
+<a id="__codelineno-44-41" name="__codelineno-44-41" href="#__codelineno-44-41"></a>      --storage-gateway-id string                       The storage gateway ID to host this collection. If no value is provided but the endpoint has exactly one gateway, that gateway will be used by default
+<a id="__codelineno-44-42" name="__codelineno-44-42" href="#__codelineno-44-42"></a>      --user-message string                             A message for clients to display to users when interacting with this collection
+<a id="__codelineno-44-43" name="__codelineno-44-43" href="#__codelineno-44-43"></a>      --user-message-link string                        Link to additional messaging for clients to display to users when interacting with this collection. Should be an HTTP or HTTPS URL
+<a id="__codelineno-44-44" name="__codelineno-44-44" href="#__codelineno-44-44"></a>      --verify string                                   Set the policy for this collection for file integrity verification after transfer: force, disable, or default. When set on mapped collections, this policy is inherited by any guest collections
 </code></pre></div>
 <h2 id="globus-collection-delete">globus collection delete<a class="headerlink" href="#globus-collection-delete" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-44-1" name="__codelineno-44-1" href="#__codelineno-44-1"></a>Delete an existing Collection.
-<a id="__codelineno-44-2" name="__codelineno-44-2" href="#__codelineno-44-2"></a>
-<a id="__codelineno-44-3" name="__codelineno-44-3" href="#__codelineno-44-3"></a>This requires that you are an owner or administrator on the Collection.
-<a id="__codelineno-44-4" name="__codelineno-44-4" href="#__codelineno-44-4"></a>
-<a id="__codelineno-44-5" name="__codelineno-44-5" href="#__codelineno-44-5"></a>Endpoint owners and administrators may delete Collections on the Endpoint.
-<a id="__codelineno-44-6" name="__codelineno-44-6" href="#__codelineno-44-6"></a>For Guest Collections, administrators of the Mapped Collection may also delete.
-<a id="__codelineno-44-7" name="__codelineno-44-7" href="#__codelineno-44-7"></a>
-<a id="__codelineno-44-8" name="__codelineno-44-8" href="#__codelineno-44-8"></a>If the collection has the 'delete_protection' property set to true, the
-<a id="__codelineno-44-9" name="__codelineno-44-9" href="#__codelineno-44-9"></a>Collection can not be deleted.
-<a id="__codelineno-44-10" name="__codelineno-44-10" href="#__codelineno-44-10"></a>
-<a id="__codelineno-44-11" name="__codelineno-44-11" href="#__codelineno-44-11"></a>All Collection-specific roles and 'sharing_policies' are also deleted.
-<a id="__codelineno-44-12" name="__codelineno-44-12" href="#__codelineno-44-12"></a>
-<a id="__codelineno-44-13" name="__codelineno-44-13" href="#__codelineno-44-13"></a>If a Mapped Collection is deleted, then all Guest Collections and roles
-<a id="__codelineno-44-14" name="__codelineno-44-14" href="#__codelineno-44-14"></a>associated with it are also deleted.
-<a id="__codelineno-44-15" name="__codelineno-44-15" href="#__codelineno-44-15"></a>
-<a id="__codelineno-44-16" name="__codelineno-44-16" href="#__codelineno-44-16"></a>The legacy form "delete ENDPOINT_ID COLLECTION_ID" is also accepted.
-<a id="__codelineno-44-17" name="__codelineno-44-17" href="#__codelineno-44-17"></a>
-<a id="__codelineno-44-18" name="__codelineno-44-18" href="#__codelineno-44-18"></a>Usage:
-<a id="__codelineno-44-19" name="__codelineno-44-19" href="#__codelineno-44-19"></a>  globus collection delete COLLECTION_ID [flags]
+<div class="highlight"><pre><span></span><code><a id="__codelineno-45-1" name="__codelineno-45-1" href="#__codelineno-45-1"></a>Delete an existing Collection.
+<a id="__codelineno-45-2" name="__codelineno-45-2" href="#__codelineno-45-2"></a>
+<a id="__codelineno-45-3" name="__codelineno-45-3" href="#__codelineno-45-3"></a>This requires that you are an owner or administrator on the Collection.
+<a id="__codelineno-45-4" name="__codelineno-45-4" href="#__codelineno-45-4"></a>
+<a id="__codelineno-45-5" name="__codelineno-45-5" href="#__codelineno-45-5"></a>Endpoint owners and administrators may delete Collections on the Endpoint.
+<a id="__codelineno-45-6" name="__codelineno-45-6" href="#__codelineno-45-6"></a>For Guest Collections, administrators of the Mapped Collection may also delete.
+<a id="__codelineno-45-7" name="__codelineno-45-7" href="#__codelineno-45-7"></a>
+<a id="__codelineno-45-8" name="__codelineno-45-8" href="#__codelineno-45-8"></a>If the collection has the 'delete_protection' property set to true, the
+<a id="__codelineno-45-9" name="__codelineno-45-9" href="#__codelineno-45-9"></a>Collection can not be deleted.
+<a id="__codelineno-45-10" name="__codelineno-45-10" href="#__codelineno-45-10"></a>
+<a id="__codelineno-45-11" name="__codelineno-45-11" href="#__codelineno-45-11"></a>All Collection-specific roles and 'sharing_policies' are also deleted.
+<a id="__codelineno-45-12" name="__codelineno-45-12" href="#__codelineno-45-12"></a>
+<a id="__codelineno-45-13" name="__codelineno-45-13" href="#__codelineno-45-13"></a>If a Mapped Collection is deleted, then all Guest Collections and roles
+<a id="__codelineno-45-14" name="__codelineno-45-14" href="#__codelineno-45-14"></a>associated with it are also deleted.
+<a id="__codelineno-45-15" name="__codelineno-45-15" href="#__codelineno-45-15"></a>
+<a id="__codelineno-45-16" name="__codelineno-45-16" href="#__codelineno-45-16"></a>The legacy form "delete ENDPOINT_ID COLLECTION_ID" is also accepted.
+<a id="__codelineno-45-17" name="__codelineno-45-17" href="#__codelineno-45-17"></a>
+<a id="__codelineno-45-18" name="__codelineno-45-18" href="#__codelineno-45-18"></a>Usage:
+<a id="__codelineno-45-19" name="__codelineno-45-19" href="#__codelineno-45-19"></a>  globus collection delete COLLECTION_ID [flags]
 </code></pre></div>
 <h2 id="globus-collection-list">globus collection list<a class="headerlink" href="#globus-collection-list" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-45-1" name="__codelineno-45-1" href="#__codelineno-45-1"></a>List the Collections on a given Globus Connect Server v5 Endpoint.
-<a id="__codelineno-45-2" name="__codelineno-45-2" href="#__codelineno-45-2"></a>
-<a id="__codelineno-45-3" name="__codelineno-45-3" href="#__codelineno-45-3"></a>Usage:
-<a id="__codelineno-45-4" name="__codelineno-45-4" href="#__codelineno-45-4"></a>  globus collection list ENDPOINT_ID [flags]
-<a id="__codelineno-45-5" name="__codelineno-45-5" href="#__codelineno-45-5"></a>
-<a id="__codelineno-45-6" name="__codelineno-45-6" href="#__codelineno-45-6"></a>Flags:
-<a id="__codelineno-45-7" name="__codelineno-45-7" href="#__codelineno-45-7"></a>      --filter strings                Filter results to one of the specified categories of collections (mapped-collections, guest-collections, managed-by-me, created-by-me). Can be applied multiple times
-<a id="__codelineno-45-8" name="__codelineno-45-8" href="#__codelineno-45-8"></a>      --include-private-policies      Include private policies. Requires administrator role on the endpoint. Some policy data may only be visible in --format JSON output
-<a id="__codelineno-45-9" name="__codelineno-45-9" href="#__codelineno-45-9"></a>      --limit int                     The maximum number of results to return (default 25)
-<a id="__codelineno-45-10" name="__codelineno-45-10" href="#__codelineno-45-10"></a>      --mapped-collection-id string   Filter results to Guest Collections on a specific Mapped Collection. This is the ID of the Mapped Collection
-<a id="__codelineno-45-11" name="__codelineno-45-11" href="#__codelineno-45-11"></a>      --page-size int                 GCS Manager page size (default: the service's)
-</code></pre></div>
-<h2 id="globus-collection-role">globus collection role<a class="headerlink" href="#globus-collection-role" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-46-1" name="__codelineno-46-1" href="#__codelineno-46-1"></a>Manage Roles on Collections
+<div class="highlight"><pre><span></span><code><a id="__codelineno-46-1" name="__codelineno-46-1" href="#__codelineno-46-1"></a>List the Collections on a given Globus Connect Server v5 Endpoint.
 <a id="__codelineno-46-2" name="__codelineno-46-2" href="#__codelineno-46-2"></a>
 <a id="__codelineno-46-3" name="__codelineno-46-3" href="#__codelineno-46-3"></a>Usage:
-<a id="__codelineno-46-4" name="__codelineno-46-4" href="#__codelineno-46-4"></a>  globus collection role [command]
+<a id="__codelineno-46-4" name="__codelineno-46-4" href="#__codelineno-46-4"></a>  globus collection list ENDPOINT_ID [flags]
 <a id="__codelineno-46-5" name="__codelineno-46-5" href="#__codelineno-46-5"></a>
-<a id="__codelineno-46-6" name="__codelineno-46-6" href="#__codelineno-46-6"></a>Available Commands:
-<a id="__codelineno-46-7" name="__codelineno-46-7" href="#__codelineno-46-7"></a>  delete      Delete a particular role on a Collection
-<a id="__codelineno-46-8" name="__codelineno-46-8" href="#__codelineno-46-8"></a>  list        List roles on a particular Collection
-<a id="__codelineno-46-9" name="__codelineno-46-9" href="#__codelineno-46-9"></a>  show        Describe a particular role on a Collection
-<a id="__codelineno-46-10" name="__codelineno-46-10" href="#__codelineno-46-10"></a>
-<a id="__codelineno-46-11" name="__codelineno-46-11" href="#__codelineno-46-11"></a>Use "globus collection role [command] --help" for more information about a command.
+<a id="__codelineno-46-6" name="__codelineno-46-6" href="#__codelineno-46-6"></a>Flags:
+<a id="__codelineno-46-7" name="__codelineno-46-7" href="#__codelineno-46-7"></a>      --filter strings                Filter results to one of the specified categories of collections (mapped-collections, guest-collections, managed-by-me, created-by-me). Can be applied multiple times
+<a id="__codelineno-46-8" name="__codelineno-46-8" href="#__codelineno-46-8"></a>      --include-private-policies      Include private policies. Requires administrator role on the endpoint. Some policy data may only be visible in --format JSON output
+<a id="__codelineno-46-9" name="__codelineno-46-9" href="#__codelineno-46-9"></a>      --limit int                     The maximum number of results to return (default 25)
+<a id="__codelineno-46-10" name="__codelineno-46-10" href="#__codelineno-46-10"></a>      --mapped-collection-id string   Filter results to Guest Collections on a specific Mapped Collection. This is the ID of the Mapped Collection
+<a id="__codelineno-46-11" name="__codelineno-46-11" href="#__codelineno-46-11"></a>      --page-size int                 GCS Manager page size (default: the service's)
 </code></pre></div>
-<h2 id="globus-collection-role-delete">globus collection role delete<a class="headerlink" href="#globus-collection-role-delete" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-47-1" name="__codelineno-47-1" href="#__codelineno-47-1"></a>Delete a particular role on a Collection
+<h2 id="globus-collection-role">globus collection role<a class="headerlink" href="#globus-collection-role" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-47-1" name="__codelineno-47-1" href="#__codelineno-47-1"></a>Manage Roles on Collections
 <a id="__codelineno-47-2" name="__codelineno-47-2" href="#__codelineno-47-2"></a>
 <a id="__codelineno-47-3" name="__codelineno-47-3" href="#__codelineno-47-3"></a>Usage:
-<a id="__codelineno-47-4" name="__codelineno-47-4" href="#__codelineno-47-4"></a>  globus collection role delete COLLECTION_ID ROLE_ID [flags]
+<a id="__codelineno-47-4" name="__codelineno-47-4" href="#__codelineno-47-4"></a>  globus collection role [command]
+<a id="__codelineno-47-5" name="__codelineno-47-5" href="#__codelineno-47-5"></a>
+<a id="__codelineno-47-6" name="__codelineno-47-6" href="#__codelineno-47-6"></a>Available Commands:
+<a id="__codelineno-47-7" name="__codelineno-47-7" href="#__codelineno-47-7"></a>  delete      Delete a particular role on a Collection
+<a id="__codelineno-47-8" name="__codelineno-47-8" href="#__codelineno-47-8"></a>  list        List roles on a particular Collection
+<a id="__codelineno-47-9" name="__codelineno-47-9" href="#__codelineno-47-9"></a>  show        Describe a particular role on a Collection
+<a id="__codelineno-47-10" name="__codelineno-47-10" href="#__codelineno-47-10"></a>
+<a id="__codelineno-47-11" name="__codelineno-47-11" href="#__codelineno-47-11"></a>Use "globus collection role [command] --help" for more information about a command.
 </code></pre></div>
-<h2 id="globus-collection-role-list">globus collection role list<a class="headerlink" href="#globus-collection-role-list" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-48-1" name="__codelineno-48-1" href="#__codelineno-48-1"></a>List roles on a particular Collection
+<h2 id="globus-collection-role-delete">globus collection role delete<a class="headerlink" href="#globus-collection-role-delete" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-48-1" name="__codelineno-48-1" href="#__codelineno-48-1"></a>Delete a particular role on a Collection
 <a id="__codelineno-48-2" name="__codelineno-48-2" href="#__codelineno-48-2"></a>
 <a id="__codelineno-48-3" name="__codelineno-48-3" href="#__codelineno-48-3"></a>Usage:
-<a id="__codelineno-48-4" name="__codelineno-48-4" href="#__codelineno-48-4"></a>  globus collection role list COLLECTION_ID [flags]
-<a id="__codelineno-48-5" name="__codelineno-48-5" href="#__codelineno-48-5"></a>
-<a id="__codelineno-48-6" name="__codelineno-48-6" href="#__codelineno-48-6"></a>Flags:
-<a id="__codelineno-48-7" name="__codelineno-48-7" href="#__codelineno-48-7"></a>      --all-roles   Include all collection roles
+<a id="__codelineno-48-4" name="__codelineno-48-4" href="#__codelineno-48-4"></a>  globus collection role delete COLLECTION_ID ROLE_ID [flags]
 </code></pre></div>
-<h2 id="globus-collection-role-show">globus collection role show<a class="headerlink" href="#globus-collection-role-show" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-49-1" name="__codelineno-49-1" href="#__codelineno-49-1"></a>Describe a particular role on a Collection
+<h2 id="globus-collection-role-list">globus collection role list<a class="headerlink" href="#globus-collection-role-list" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-49-1" name="__codelineno-49-1" href="#__codelineno-49-1"></a>List roles on a particular Collection
 <a id="__codelineno-49-2" name="__codelineno-49-2" href="#__codelineno-49-2"></a>
 <a id="__codelineno-49-3" name="__codelineno-49-3" href="#__codelineno-49-3"></a>Usage:
-<a id="__codelineno-49-4" name="__codelineno-49-4" href="#__codelineno-49-4"></a>  globus collection role show COLLECTION_ID ROLE_ID [flags]
+<a id="__codelineno-49-4" name="__codelineno-49-4" href="#__codelineno-49-4"></a>  globus collection role list COLLECTION_ID [flags]
+<a id="__codelineno-49-5" name="__codelineno-49-5" href="#__codelineno-49-5"></a>
+<a id="__codelineno-49-6" name="__codelineno-49-6" href="#__codelineno-49-6"></a>Flags:
+<a id="__codelineno-49-7" name="__codelineno-49-7" href="#__codelineno-49-7"></a>      --all-roles   Include all collection roles
+</code></pre></div>
+<h2 id="globus-collection-role-show">globus collection role show<a class="headerlink" href="#globus-collection-role-show" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-50-1" name="__codelineno-50-1" href="#__codelineno-50-1"></a>Describe a particular role on a Collection
+<a id="__codelineno-50-2" name="__codelineno-50-2" href="#__codelineno-50-2"></a>
+<a id="__codelineno-50-3" name="__codelineno-50-3" href="#__codelineno-50-3"></a>Usage:
+<a id="__codelineno-50-4" name="__codelineno-50-4" href="#__codelineno-50-4"></a>  globus collection role show COLLECTION_ID ROLE_ID [flags]
 </code></pre></div>
 <h2 id="globus-collection-show">globus collection show<a class="headerlink" href="#globus-collection-show" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-50-1" name="__codelineno-50-1" href="#__codelineno-50-1"></a>Display a Mapped or Guest Collection.
-<a id="__codelineno-50-2" name="__codelineno-50-2" href="#__codelineno-50-2"></a>
-<a id="__codelineno-50-3" name="__codelineno-50-3" href="#__codelineno-50-3"></a>The legacy form "show ENDPOINT_ID COLLECTION_ID" is also accepted.
-<a id="__codelineno-50-4" name="__codelineno-50-4" href="#__codelineno-50-4"></a>
-<a id="__codelineno-50-5" name="__codelineno-50-5" href="#__codelineno-50-5"></a>Usage:
-<a id="__codelineno-50-6" name="__codelineno-50-6" href="#__codelineno-50-6"></a>  globus collection show COLLECTION_ID [flags]
-<a id="__codelineno-50-7" name="__codelineno-50-7" href="#__codelineno-50-7"></a>
-<a id="__codelineno-50-8" name="__codelineno-50-8" href="#__codelineno-50-8"></a>Flags:
-<a id="__codelineno-50-9" name="__codelineno-50-9" href="#__codelineno-50-9"></a>      --include-private-policies   Include private policies. Requires administrator role on the endpoint. Some policy data may only be visible in --format JSON output
+<div class="highlight"><pre><span></span><code><a id="__codelineno-51-1" name="__codelineno-51-1" href="#__codelineno-51-1"></a>Display a Mapped or Guest Collection.
+<a id="__codelineno-51-2" name="__codelineno-51-2" href="#__codelineno-51-2"></a>
+<a id="__codelineno-51-3" name="__codelineno-51-3" href="#__codelineno-51-3"></a>The legacy form "show ENDPOINT_ID COLLECTION_ID" is also accepted.
+<a id="__codelineno-51-4" name="__codelineno-51-4" href="#__codelineno-51-4"></a>
+<a id="__codelineno-51-5" name="__codelineno-51-5" href="#__codelineno-51-5"></a>Usage:
+<a id="__codelineno-51-6" name="__codelineno-51-6" href="#__codelineno-51-6"></a>  globus collection show COLLECTION_ID [flags]
+<a id="__codelineno-51-7" name="__codelineno-51-7" href="#__codelineno-51-7"></a>
+<a id="__codelineno-51-8" name="__codelineno-51-8" href="#__codelineno-51-8"></a>Flags:
+<a id="__codelineno-51-9" name="__codelineno-51-9" href="#__codelineno-51-9"></a>      --include-private-policies   Include private policies. Requires administrator role on the endpoint. Some policy data may only be visible in --format JSON output
 </code></pre></div>
 <h2 id="globus-collection-update">globus collection update<a class="headerlink" href="#globus-collection-update" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-51-1" name="__codelineno-51-1" href="#__codelineno-51-1"></a>Update a Mapped or Guest Collection. Only the options you give are changed.
-<a id="__codelineno-51-2" name="__codelineno-51-2" href="#__codelineno-51-2"></a>
-<a id="__codelineno-51-3" name="__codelineno-51-3" href="#__codelineno-51-3"></a>The legacy form "update ENDPOINT_ID COLLECTION_ID" is also accepted (the
-<a id="__codelineno-51-4" name="__codelineno-51-4" href="#__codelineno-51-4"></a>collection type is then not checked against the options given).
-<a id="__codelineno-51-5" name="__codelineno-51-5" href="#__codelineno-51-5"></a>
-<a id="__codelineno-51-6" name="__codelineno-51-6" href="#__codelineno-51-6"></a>Usage:
-<a id="__codelineno-51-7" name="__codelineno-51-7" href="#__codelineno-51-7"></a>  globus collection update COLLECTION_ID [flags]
-<a id="__codelineno-51-8" name="__codelineno-51-8" href="#__codelineno-51-8"></a>
-<a id="__codelineno-51-9" name="__codelineno-51-9" href="#__codelineno-51-9"></a>Flags:
-<a id="__codelineno-51-10" name="__codelineno-51-10" href="#__codelineno-51-10"></a>      --activity-notifications string    Comma-separated list of conditions {all,succeeded,failed,source,destination}. Activity-monitoring roles on a guest collection will receive email notifications when a matching transfer task completes. Use "" to remove the activity notification policy
-<a id="__codelineno-51-11" name="__codelineno-51-11" href="#__codelineno-51-11"></a>      --allow-guest-collections          Allow Guest Collections to be created on this Collection (mapped collections only)
-<a id="__codelineno-51-12" name="__codelineno-51-12" href="#__codelineno-51-12"></a>      --contact-email string             Contact email for the collection
-<a id="__codelineno-51-13" name="__codelineno-51-13" href="#__codelineno-51-13"></a>      --contact-info string              Contact info for the collection
-<a id="__codelineno-51-14" name="__codelineno-51-14" href="#__codelineno-51-14"></a>      --default-directory string         Default directory when browsing or executing tasks on the collection
-<a id="__codelineno-51-15" name="__codelineno-51-15" href="#__codelineno-51-15"></a>      --department string                Department which operates the collection
-<a id="__codelineno-51-16" name="__codelineno-51-16" href="#__codelineno-51-16"></a>      --description string               Description for the collection
-<a id="__codelineno-51-17" name="__codelineno-51-17" href="#__codelineno-51-17"></a>      --disable-anonymous-writes         Disallow anonymous write ACLs on Guest Collections attached to this Mapped Collection (requires an endpoint with API v1.8.0)
-<a id="__codelineno-51-18" name="__codelineno-51-18" href="#__codelineno-51-18"></a>      --disable-https                    Explicitly disable HTTPS support (requires a managed endpoint with API v1.1.0)
-<a id="__codelineno-51-19" name="__codelineno-51-19" href="#__codelineno-51-19"></a>      --display-name string              Name for the collection
-<a id="__codelineno-51-20" name="__codelineno-51-20" href="#__codelineno-51-20"></a>      --domain-name string               DNS host name for the collection (mapped collections only); a host name or a subdomain of the endpoint's domain
-<a id="__codelineno-51-21" name="__codelineno-51-21" href="#__codelineno-51-21"></a>      --enable-anonymous-writes          Allow anonymous write ACLs on Guest Collections attached to this Mapped Collection (the default)
-<a id="__codelineno-51-22" name="__codelineno-51-22" href="#__codelineno-51-22"></a>      --enable-https                     Explicitly enable HTTPS support (requires a managed endpoint with API v1.1.0)
-<a id="__codelineno-51-23" name="__codelineno-51-23" href="#__codelineno-51-23"></a>      --force-encryption                 Force the collection to encrypt transfers
-<a id="__codelineno-51-24" name="__codelineno-51-24" href="#__codelineno-51-24"></a>      --info-link string                 Link for info about the collection
-<a id="__codelineno-51-25" name="__codelineno-51-25" href="#__codelineno-51-25"></a>      --keywords strings                 Comma separated list of keywords to help searches for the collection
-<a id="__codelineno-51-26" name="__codelineno-51-26" href="#__codelineno-51-26"></a>      --no-allow-guest-collections       Do not allow Guest Collections to be created on this Collection (mapped collections only)
-<a id="__codelineno-51-27" name="__codelineno-51-27" href="#__codelineno-51-27"></a>      --no-force-encryption              Do not force the collection to encrypt transfers
-<a id="__codelineno-51-28" name="__codelineno-51-28" href="#__codelineno-51-28"></a>      --organization string              Organization for the collection
-<a id="__codelineno-51-29" name="__codelineno-51-29" href="#__codelineno-51-29"></a>      --private                          Set the collection to be private
-<a id="__codelineno-51-30" name="__codelineno-51-30" href="#__codelineno-51-30"></a>      --public                           Set the collection to be public
-<a id="__codelineno-51-31" name="__codelineno-51-31" href="#__codelineno-51-31"></a>      --sharing-restrict-paths string    Path restrictions for sharing data on guest collections based on this collection [JSON_FILE|JSON|file:JSON_FILE]; "null" clears them (mapped collections only)
-<a id="__codelineno-51-32" name="__codelineno-51-32" href="#__codelineno-51-32"></a>      --sharing-user-allow stringArray   Connector-specific username allowed to create guest collections. Give this option multiple times to allow multiple users
-<a id="__codelineno-51-33" name="__codelineno-51-33" href="#__codelineno-51-33"></a>      --sharing-user-deny stringArray    Connector-specific username denied permission to create guest collections. Give this option multiple times to deny multiple users
-<a id="__codelineno-51-34" name="__codelineno-51-34" href="#__codelineno-51-34"></a>      --user-message string              A message for clients to display to users when interacting with this collection
-<a id="__codelineno-51-35" name="__codelineno-51-35" href="#__codelineno-51-35"></a>      --user-message-link string         Link to additional messaging for clients to display to users when interacting with this collection. Should be an HTTP or HTTPS URL
-<a id="__codelineno-51-36" name="__codelineno-51-36" href="#__codelineno-51-36"></a>      --verify string                    Set the policy for this collection for file integrity verification after transfer: force, disable, or default. When set on mapped collections, this policy is inherited by any guest collections
+<div class="highlight"><pre><span></span><code><a id="__codelineno-52-1" name="__codelineno-52-1" href="#__codelineno-52-1"></a>Update a Mapped or Guest Collection. Only the options you give are changed.
+<a id="__codelineno-52-2" name="__codelineno-52-2" href="#__codelineno-52-2"></a>
+<a id="__codelineno-52-3" name="__codelineno-52-3" href="#__codelineno-52-3"></a>An empty value ("") clears --description, --info-link, --contact-info,
+<a id="__codelineno-52-4" name="__codelineno-52-4" href="#__codelineno-52-4"></a>--contact-email, --organization, --department, --default-directory,
+<a id="__codelineno-52-5" name="__codelineno-52-5" href="#__codelineno-52-5"></a>--user-message and --user-message-link (sends null), and --keywords,
+<a id="__codelineno-52-6" name="__codelineno-52-6" href="#__codelineno-52-6"></a>--sharing-user-allow and --sharing-user-deny (sends an empty list).
+<a id="__codelineno-52-7" name="__codelineno-52-7" href="#__codelineno-52-7"></a>
+<a id="__codelineno-52-8" name="__codelineno-52-8" href="#__codelineno-52-8"></a>The legacy form "update ENDPOINT_ID COLLECTION_ID" is also accepted (the
+<a id="__codelineno-52-9" name="__codelineno-52-9" href="#__codelineno-52-9"></a>collection type is then not checked against the options given).
+<a id="__codelineno-52-10" name="__codelineno-52-10" href="#__codelineno-52-10"></a>
+<a id="__codelineno-52-11" name="__codelineno-52-11" href="#__codelineno-52-11"></a>Usage:
+<a id="__codelineno-52-12" name="__codelineno-52-12" href="#__codelineno-52-12"></a>  globus collection update COLLECTION_ID [flags]
+<a id="__codelineno-52-13" name="__codelineno-52-13" href="#__codelineno-52-13"></a>
+<a id="__codelineno-52-14" name="__codelineno-52-14" href="#__codelineno-52-14"></a>Flags:
+<a id="__codelineno-52-15" name="__codelineno-52-15" href="#__codelineno-52-15"></a>      --activity-notifications string    Comma-separated list of conditions {all,succeeded,failed,source,destination}. Activity-monitoring roles on a guest collection will receive email notifications when a matching transfer task completes. Use "" to remove the activity notification policy
+<a id="__codelineno-52-16" name="__codelineno-52-16" href="#__codelineno-52-16"></a>      --allow-guest-collections          Allow Guest Collections to be created on this Collection (mapped collections only)
+<a id="__codelineno-52-17" name="__codelineno-52-17" href="#__codelineno-52-17"></a>      --contact-email string             Contact email for the collection
+<a id="__codelineno-52-18" name="__codelineno-52-18" href="#__codelineno-52-18"></a>      --contact-info string              Contact info for the collection
+<a id="__codelineno-52-19" name="__codelineno-52-19" href="#__codelineno-52-19"></a>      --default-directory string         Default directory when browsing or executing tasks on the collection
+<a id="__codelineno-52-20" name="__codelineno-52-20" href="#__codelineno-52-20"></a>      --department string                Department which operates the collection
+<a id="__codelineno-52-21" name="__codelineno-52-21" href="#__codelineno-52-21"></a>      --description string               Description for the collection
+<a id="__codelineno-52-22" name="__codelineno-52-22" href="#__codelineno-52-22"></a>      --disable-anonymous-writes         Disallow anonymous write ACLs on Guest Collections attached to this Mapped Collection (requires an endpoint with API v1.8.0)
+<a id="__codelineno-52-23" name="__codelineno-52-23" href="#__codelineno-52-23"></a>      --disable-https                    Explicitly disable HTTPS support (requires a managed endpoint with API v1.1.0)
+<a id="__codelineno-52-24" name="__codelineno-52-24" href="#__codelineno-52-24"></a>      --display-name string              Name for the collection
+<a id="__codelineno-52-25" name="__codelineno-52-25" href="#__codelineno-52-25"></a>      --domain-name string               DNS host name for the collection (mapped collections only); a host name or a subdomain of the endpoint's domain
+<a id="__codelineno-52-26" name="__codelineno-52-26" href="#__codelineno-52-26"></a>      --enable-anonymous-writes          Allow anonymous write ACLs on Guest Collections attached to this Mapped Collection (the default)
+<a id="__codelineno-52-27" name="__codelineno-52-27" href="#__codelineno-52-27"></a>      --enable-https                     Explicitly enable HTTPS support (requires a managed endpoint with API v1.1.0)
+<a id="__codelineno-52-28" name="__codelineno-52-28" href="#__codelineno-52-28"></a>      --force-encryption                 Force the collection to encrypt transfers
+<a id="__codelineno-52-29" name="__codelineno-52-29" href="#__codelineno-52-29"></a>      --info-link string                 Link for info about the collection
+<a id="__codelineno-52-30" name="__codelineno-52-30" href="#__codelineno-52-30"></a>      --keywords strings                 Comma separated list of keywords to help searches for the collection
+<a id="__codelineno-52-31" name="__codelineno-52-31" href="#__codelineno-52-31"></a>      --no-allow-guest-collections       Do not allow Guest Collections to be created on this Collection (mapped collections only)
+<a id="__codelineno-52-32" name="__codelineno-52-32" href="#__codelineno-52-32"></a>      --no-force-encryption              Do not force the collection to encrypt transfers
+<a id="__codelineno-52-33" name="__codelineno-52-33" href="#__codelineno-52-33"></a>      --organization string              Organization for the collection
+<a id="__codelineno-52-34" name="__codelineno-52-34" href="#__codelineno-52-34"></a>      --private                          Set the collection to be private
+<a id="__codelineno-52-35" name="__codelineno-52-35" href="#__codelineno-52-35"></a>      --public                           Set the collection to be public
+<a id="__codelineno-52-36" name="__codelineno-52-36" href="#__codelineno-52-36"></a>      --sharing-restrict-paths string    Path restrictions for sharing data on guest collections based on this collection [JSON_FILE|JSON|file:JSON_FILE]; "null" clears them (mapped collections only)
+<a id="__codelineno-52-37" name="__codelineno-52-37" href="#__codelineno-52-37"></a>      --sharing-user-allow stringArray   Connector-specific username allowed to create guest collections. Give this option multiple times to allow multiple users. Set a value of "" to clear this
+<a id="__codelineno-52-38" name="__codelineno-52-38" href="#__codelineno-52-38"></a>      --sharing-user-deny stringArray    Connector-specific username denied permission to create guest collections. Give this option multiple times to deny multiple users. Set a value of "" to clear this
+<a id="__codelineno-52-39" name="__codelineno-52-39" href="#__codelineno-52-39"></a>      --user-message string              A message for clients to display to users when interacting with this collection
+<a id="__codelineno-52-40" name="__codelineno-52-40" href="#__codelineno-52-40"></a>      --user-message-link string         Link to additional messaging for clients to display to users when interacting with this collection. Should be an HTTP or HTTPS URL
+<a id="__codelineno-52-41" name="__codelineno-52-41" href="#__codelineno-52-41"></a>      --verify string                    Set the policy for this collection for file integrity verification after transfer: force, disable, or default. When set on mapped collections, this policy is inherited by any guest collections
 </code></pre></div>
 <h2 id="globus-gcp">globus gcp<a class="headerlink" href="#globus-gcp" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-52-1" name="__codelineno-52-1" href="#__codelineno-52-1"></a>Manage Globus Connect Personal (GCP) endpoints and collections.
-<a id="__codelineno-52-2" name="__codelineno-52-2" href="#__codelineno-52-2"></a>
-<a id="__codelineno-52-3" name="__codelineno-52-3" href="#__codelineno-52-3"></a>These commands operate on the Globus service (registering and updating GCP
-<a id="__codelineno-52-4" name="__codelineno-52-4" href="#__codelineno-52-4"></a>endpoints and their collections); they do NOT install, start, or stop a local
-<a id="__codelineno-52-5" name="__codelineno-52-5" href="#__codelineno-52-5"></a>Globus Connect Personal agent. 'gcp create mapped' registers an endpoint with
-<a id="__codelineno-52-6" name="__codelineno-52-6" href="#__codelineno-52-6"></a>Globus and prints a setup key you use to configure an installed GCP agent.
-<a id="__codelineno-52-7" name="__codelineno-52-7" href="#__codelineno-52-7"></a>
-<a id="__codelineno-52-8" name="__codelineno-52-8" href="#__codelineno-52-8"></a>Usage:
-<a id="__codelineno-52-9" name="__codelineno-52-9" href="#__codelineno-52-9"></a>  globus gcp [command]
-<a id="__codelineno-52-10" name="__codelineno-52-10" href="#__codelineno-52-10"></a>
-<a id="__codelineno-52-11" name="__codelineno-52-11" href="#__codelineno-52-11"></a>Available Commands:
-<a id="__codelineno-52-12" name="__codelineno-52-12" href="#__codelineno-52-12"></a>  create                          Create a Globus Connect Personal collection
-<a id="__codelineno-52-13" name="__codelineno-52-13" href="#__codelineno-52-13"></a>  set-subscription-admin-verified Update a GCP collection's subscription verification status
-<a id="__codelineno-52-14" name="__codelineno-52-14" href="#__codelineno-52-14"></a>  set-subscription-id             Set the subscription for a Globus Connect Personal endpoint
-<a id="__codelineno-52-15" name="__codelineno-52-15" href="#__codelineno-52-15"></a>  update                          Update Globus Connect Personal collections
-<a id="__codelineno-52-16" name="__codelineno-52-16" href="#__codelineno-52-16"></a>
-<a id="__codelineno-52-17" name="__codelineno-52-17" href="#__codelineno-52-17"></a>Use "globus gcp [command] --help" for more information about a command.
+<div class="highlight"><pre><span></span><code><a id="__codelineno-53-1" name="__codelineno-53-1" href="#__codelineno-53-1"></a>Manage Globus Connect Personal (GCP) endpoints and collections.
+<a id="__codelineno-53-2" name="__codelineno-53-2" href="#__codelineno-53-2"></a>
+<a id="__codelineno-53-3" name="__codelineno-53-3" href="#__codelineno-53-3"></a>These commands operate on the Globus service (registering and updating GCP
+<a id="__codelineno-53-4" name="__codelineno-53-4" href="#__codelineno-53-4"></a>endpoints and their collections); they do NOT install, start, or stop a local
+<a id="__codelineno-53-5" name="__codelineno-53-5" href="#__codelineno-53-5"></a>Globus Connect Personal agent. 'gcp create mapped' registers an endpoint with
+<a id="__codelineno-53-6" name="__codelineno-53-6" href="#__codelineno-53-6"></a>Globus and prints a setup key you use to configure an installed GCP agent.
+<a id="__codelineno-53-7" name="__codelineno-53-7" href="#__codelineno-53-7"></a>
+<a id="__codelineno-53-8" name="__codelineno-53-8" href="#__codelineno-53-8"></a>Usage:
+<a id="__codelineno-53-9" name="__codelineno-53-9" href="#__codelineno-53-9"></a>  globus gcp [command]
+<a id="__codelineno-53-10" name="__codelineno-53-10" href="#__codelineno-53-10"></a>
+<a id="__codelineno-53-11" name="__codelineno-53-11" href="#__codelineno-53-11"></a>Available Commands:
+<a id="__codelineno-53-12" name="__codelineno-53-12" href="#__codelineno-53-12"></a>  create                          Create a Globus Connect Personal collection
+<a id="__codelineno-53-13" name="__codelineno-53-13" href="#__codelineno-53-13"></a>  set-subscription-admin-verified Update a GCP collection's subscription verification status
+<a id="__codelineno-53-14" name="__codelineno-53-14" href="#__codelineno-53-14"></a>  set-subscription-id             Set the subscription for a Globus Connect Personal endpoint
+<a id="__codelineno-53-15" name="__codelineno-53-15" href="#__codelineno-53-15"></a>  update                          Update Globus Connect Personal collections
+<a id="__codelineno-53-16" name="__codelineno-53-16" href="#__codelineno-53-16"></a>
+<a id="__codelineno-53-17" name="__codelineno-53-17" href="#__codelineno-53-17"></a>Use "globus gcp [command] --help" for more information about a command.
 </code></pre></div>
 <h2 id="globus-gcp-create">globus gcp create<a class="headerlink" href="#globus-gcp-create" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-53-1" name="__codelineno-53-1" href="#__codelineno-53-1"></a>Create a Globus Connect Personal collection
-<a id="__codelineno-53-2" name="__codelineno-53-2" href="#__codelineno-53-2"></a>
-<a id="__codelineno-53-3" name="__codelineno-53-3" href="#__codelineno-53-3"></a>Usage:
-<a id="__codelineno-53-4" name="__codelineno-53-4" href="#__codelineno-53-4"></a>  globus gcp create [command]
-<a id="__codelineno-53-5" name="__codelineno-53-5" href="#__codelineno-53-5"></a>
-<a id="__codelineno-53-6" name="__codelineno-53-6" href="#__codelineno-53-6"></a>Available Commands:
-<a id="__codelineno-53-7" name="__codelineno-53-7" href="#__codelineno-53-7"></a>  guest       Create a guest collection on a Globus Connect Personal endpoint
-<a id="__codelineno-53-8" name="__codelineno-53-8" href="#__codelineno-53-8"></a>  mapped      Register a new Globus Connect Personal mapped collection (endpoint)
-<a id="__codelineno-53-9" name="__codelineno-53-9" href="#__codelineno-53-9"></a>
-<a id="__codelineno-53-10" name="__codelineno-53-10" href="#__codelineno-53-10"></a>Use "globus gcp create [command] --help" for more information about a command.
+<div class="highlight"><pre><span></span><code><a id="__codelineno-54-1" name="__codelineno-54-1" href="#__codelineno-54-1"></a>Create a Globus Connect Personal collection
+<a id="__codelineno-54-2" name="__codelineno-54-2" href="#__codelineno-54-2"></a>
+<a id="__codelineno-54-3" name="__codelineno-54-3" href="#__codelineno-54-3"></a>Usage:
+<a id="__codelineno-54-4" name="__codelineno-54-4" href="#__codelineno-54-4"></a>  globus gcp create [command]
+<a id="__codelineno-54-5" name="__codelineno-54-5" href="#__codelineno-54-5"></a>
+<a id="__codelineno-54-6" name="__codelineno-54-6" href="#__codelineno-54-6"></a>Available Commands:
+<a id="__codelineno-54-7" name="__codelineno-54-7" href="#__codelineno-54-7"></a>  guest       Create a guest collection on a Globus Connect Personal endpoint
+<a id="__codelineno-54-8" name="__codelineno-54-8" href="#__codelineno-54-8"></a>  mapped      Register a new Globus Connect Personal mapped collection (endpoint)
+<a id="__codelineno-54-9" name="__codelineno-54-9" href="#__codelineno-54-9"></a>
+<a id="__codelineno-54-10" name="__codelineno-54-10" href="#__codelineno-54-10"></a>Use "globus gcp create [command] --help" for more information about a command.
 </code></pre></div>
 <h2 id="globus-gcp-create-guest">globus gcp create guest<a class="headerlink" href="#globus-gcp-create-guest" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-54-1" name="__codelineno-54-1" href="#__codelineno-54-1"></a>Create a guest collection rooted at a path on a Globus Connect Personal
-<a id="__codelineno-54-2" name="__codelineno-54-2" href="#__codelineno-54-2"></a>host endpoint.
-<a id="__codelineno-54-3" name="__codelineno-54-3" href="#__codelineno-54-3"></a>
-<a id="__codelineno-54-4" name="__codelineno-54-4" href="#__codelineno-54-4"></a>Usage:
-<a id="__codelineno-54-5" name="__codelineno-54-5" href="#__codelineno-54-5"></a>  globus gcp create guest DISPLAY_NAME HOST_ENDPOINT_ID:PATH [flags]
-<a id="__codelineno-54-6" name="__codelineno-54-6" href="#__codelineno-54-6"></a>
-<a id="__codelineno-54-7" name="__codelineno-54-7" href="#__codelineno-54-7"></a>Flags:
-<a id="__codelineno-54-8" name="__codelineno-54-8" href="#__codelineno-54-8"></a>      --contact-email string       Contact email for the collection
-<a id="__codelineno-54-9" name="__codelineno-54-9" href="#__codelineno-54-9"></a>      --contact-info string        Contact info for the collection
-<a id="__codelineno-54-10" name="__codelineno-54-10" href="#__codelineno-54-10"></a>      --default-directory string   Default directory when browsing the collection
-<a id="__codelineno-54-11" name="__codelineno-54-11" href="#__codelineno-54-11"></a>      --department string          Department which operates the collection
-<a id="__codelineno-54-12" name="__codelineno-54-12" href="#__codelineno-54-12"></a>      --description string         Description for the collection
-<a id="__codelineno-54-13" name="__codelineno-54-13" href="#__codelineno-54-13"></a>      --force-encryption           Require encryption for all transfers on the collection
-<a id="__codelineno-54-14" name="__codelineno-54-14" href="#__codelineno-54-14"></a>      --info-link string           Link for info about the collection
-<a id="__codelineno-54-15" name="__codelineno-54-15" href="#__codelineno-54-15"></a>      --keywords strings           Comma-separated keywords to help searches find the collection
-<a id="__codelineno-54-16" name="__codelineno-54-16" href="#__codelineno-54-16"></a>      --no-force-encryption        Do not require encryption for transfers
-<a id="__codelineno-54-17" name="__codelineno-54-17" href="#__codelineno-54-17"></a>      --organization string        Organization for the collection
-<a id="__codelineno-54-18" name="__codelineno-54-18" href="#__codelineno-54-18"></a>      --user-message string        A message for clients to display to users
-<a id="__codelineno-54-19" name="__codelineno-54-19" href="#__codelineno-54-19"></a>      --user-message-link string   Link to additional messaging for clients to display to users
-<a id="__codelineno-54-20" name="__codelineno-54-20" href="#__codelineno-54-20"></a>      --verify string              Set checksum verification: force, disable, or default
+<div class="highlight"><pre><span></span><code><a id="__codelineno-55-1" name="__codelineno-55-1" href="#__codelineno-55-1"></a>Create a guest collection rooted at a path on a Globus Connect Personal
+<a id="__codelineno-55-2" name="__codelineno-55-2" href="#__codelineno-55-2"></a>host endpoint.
+<a id="__codelineno-55-3" name="__codelineno-55-3" href="#__codelineno-55-3"></a>
+<a id="__codelineno-55-4" name="__codelineno-55-4" href="#__codelineno-55-4"></a>Usage:
+<a id="__codelineno-55-5" name="__codelineno-55-5" href="#__codelineno-55-5"></a>  globus gcp create guest DISPLAY_NAME HOST_ENDPOINT_ID:PATH [flags]
+<a id="__codelineno-55-6" name="__codelineno-55-6" href="#__codelineno-55-6"></a>
+<a id="__codelineno-55-7" name="__codelineno-55-7" href="#__codelineno-55-7"></a>Flags:
+<a id="__codelineno-55-8" name="__codelineno-55-8" href="#__codelineno-55-8"></a>      --contact-email string       Contact email for the collection
+<a id="__codelineno-55-9" name="__codelineno-55-9" href="#__codelineno-55-9"></a>      --contact-info string        Contact info for the collection
+<a id="__codelineno-55-10" name="__codelineno-55-10" href="#__codelineno-55-10"></a>      --default-directory string   Default directory when browsing the collection
+<a id="__codelineno-55-11" name="__codelineno-55-11" href="#__codelineno-55-11"></a>      --department string          Department which operates the collection
+<a id="__codelineno-55-12" name="__codelineno-55-12" href="#__codelineno-55-12"></a>      --description string         Description for the collection
+<a id="__codelineno-55-13" name="__codelineno-55-13" href="#__codelineno-55-13"></a>      --force-encryption           Require encryption for all transfers on the collection
+<a id="__codelineno-55-14" name="__codelineno-55-14" href="#__codelineno-55-14"></a>      --info-link string           Link for info about the collection
+<a id="__codelineno-55-15" name="__codelineno-55-15" href="#__codelineno-55-15"></a>      --keywords strings           Comma-separated keywords to help searches find the collection
+<a id="__codelineno-55-16" name="__codelineno-55-16" href="#__codelineno-55-16"></a>      --no-force-encryption        Do not require encryption for transfers
+<a id="__codelineno-55-17" name="__codelineno-55-17" href="#__codelineno-55-17"></a>      --organization string        Organization for the collection
+<a id="__codelineno-55-18" name="__codelineno-55-18" href="#__codelineno-55-18"></a>      --user-message string        A message for clients to display to users
+<a id="__codelineno-55-19" name="__codelineno-55-19" href="#__codelineno-55-19"></a>      --user-message-link string   Link to additional messaging for clients to display to users
+<a id="__codelineno-55-20" name="__codelineno-55-20" href="#__codelineno-55-20"></a>      --verify string              Set checksum verification: force, disable, or default
 </code></pre></div>
 <h2 id="globus-gcp-create-mapped">globus gcp create mapped<a class="headerlink" href="#globus-gcp-create-mapped" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-55-1" name="__codelineno-55-1" href="#__codelineno-55-1"></a>Register a new Globus Connect Personal mapped collection with Globus.
-<a id="__codelineno-55-2" name="__codelineno-55-2" href="#__codelineno-55-2"></a>
-<a id="__codelineno-55-3" name="__codelineno-55-3" href="#__codelineno-55-3"></a>In GCP, the mapped collection and the endpoint are the same object. This does
-<a id="__codelineno-55-4" name="__codelineno-55-4" href="#__codelineno-55-4"></a>not install or start a local GCP agent — it performs the registration and
-<a id="__codelineno-55-5" name="__codelineno-55-5" href="#__codelineno-55-5"></a>prints a setup key you use to configure an installed agent.
-<a id="__codelineno-55-6" name="__codelineno-55-6" href="#__codelineno-55-6"></a>
-<a id="__codelineno-55-7" name="__codelineno-55-7" href="#__codelineno-55-7"></a>Usage:
-<a id="__codelineno-55-8" name="__codelineno-55-8" href="#__codelineno-55-8"></a>  globus gcp create mapped DISPLAY_NAME [flags]
-<a id="__codelineno-55-9" name="__codelineno-55-9" href="#__codelineno-55-9"></a>
-<a id="__codelineno-55-10" name="__codelineno-55-10" href="#__codelineno-55-10"></a>Flags:
-<a id="__codelineno-55-11" name="__codelineno-55-11" href="#__codelineno-55-11"></a>      --contact-email string       Contact email for the collection
-<a id="__codelineno-55-12" name="__codelineno-55-12" href="#__codelineno-55-12"></a>      --contact-info string        Contact info for the collection
-<a id="__codelineno-55-13" name="__codelineno-55-13" href="#__codelineno-55-13"></a>      --default-directory string   Default directory when browsing the collection
-<a id="__codelineno-55-14" name="__codelineno-55-14" href="#__codelineno-55-14"></a>      --department string          Department which operates the collection
-<a id="__codelineno-55-15" name="__codelineno-55-15" href="#__codelineno-55-15"></a>      --description string         Description for the collection
-<a id="__codelineno-55-16" name="__codelineno-55-16" href="#__codelineno-55-16"></a>      --force-encryption           Require encryption for all transfers on the collection
-<a id="__codelineno-55-17" name="__codelineno-55-17" href="#__codelineno-55-17"></a>      --info-link string           Link for info about the collection
-<a id="__codelineno-55-18" name="__codelineno-55-18" href="#__codelineno-55-18"></a>      --keywords strings           Comma-separated keywords to help searches find the collection
-<a id="__codelineno-55-19" name="__codelineno-55-19" href="#__codelineno-55-19"></a>      --no-force-encryption        Do not require encryption for transfers
-<a id="__codelineno-55-20" name="__codelineno-55-20" href="#__codelineno-55-20"></a>      --organization string        Organization for the collection
-<a id="__codelineno-55-21" name="__codelineno-55-21" href="#__codelineno-55-21"></a>      --private                    Set the collection to be private
-<a id="__codelineno-55-22" name="__codelineno-55-22" href="#__codelineno-55-22"></a>      --public                     Set the collection to be public
-<a id="__codelineno-55-23" name="__codelineno-55-23" href="#__codelineno-55-23"></a>      --subscription-id string     Set the collection as managed with the given subscription ID
-<a id="__codelineno-55-24" name="__codelineno-55-24" href="#__codelineno-55-24"></a>      --user-message string        A message for clients to display to users
-<a id="__codelineno-55-25" name="__codelineno-55-25" href="#__codelineno-55-25"></a>      --user-message-link string   Link to additional messaging for clients to display to users
-<a id="__codelineno-55-26" name="__codelineno-55-26" href="#__codelineno-55-26"></a>      --verify string              Set checksum verification: force, disable, or default
+<div class="highlight"><pre><span></span><code><a id="__codelineno-56-1" name="__codelineno-56-1" href="#__codelineno-56-1"></a>Register a new Globus Connect Personal mapped collection with Globus.
+<a id="__codelineno-56-2" name="__codelineno-56-2" href="#__codelineno-56-2"></a>
+<a id="__codelineno-56-3" name="__codelineno-56-3" href="#__codelineno-56-3"></a>In GCP, the mapped collection and the endpoint are the same object. This does
+<a id="__codelineno-56-4" name="__codelineno-56-4" href="#__codelineno-56-4"></a>not install or start a local GCP agent — it performs the registration and
+<a id="__codelineno-56-5" name="__codelineno-56-5" href="#__codelineno-56-5"></a>prints a setup key you use to configure an installed agent.
+<a id="__codelineno-56-6" name="__codelineno-56-6" href="#__codelineno-56-6"></a>
+<a id="__codelineno-56-7" name="__codelineno-56-7" href="#__codelineno-56-7"></a>Usage:
+<a id="__codelineno-56-8" name="__codelineno-56-8" href="#__codelineno-56-8"></a>  globus gcp create mapped DISPLAY_NAME [flags]
+<a id="__codelineno-56-9" name="__codelineno-56-9" href="#__codelineno-56-9"></a>
+<a id="__codelineno-56-10" name="__codelineno-56-10" href="#__codelineno-56-10"></a>Flags:
+<a id="__codelineno-56-11" name="__codelineno-56-11" href="#__codelineno-56-11"></a>      --contact-email string       Contact email for the collection
+<a id="__codelineno-56-12" name="__codelineno-56-12" href="#__codelineno-56-12"></a>      --contact-info string        Contact info for the collection
+<a id="__codelineno-56-13" name="__codelineno-56-13" href="#__codelineno-56-13"></a>      --default-directory string   Default directory when browsing the collection
+<a id="__codelineno-56-14" name="__codelineno-56-14" href="#__codelineno-56-14"></a>      --department string          Department which operates the collection
+<a id="__codelineno-56-15" name="__codelineno-56-15" href="#__codelineno-56-15"></a>      --description string         Description for the collection
+<a id="__codelineno-56-16" name="__codelineno-56-16" href="#__codelineno-56-16"></a>      --force-encryption           Require encryption for all transfers on the collection
+<a id="__codelineno-56-17" name="__codelineno-56-17" href="#__codelineno-56-17"></a>      --info-link string           Link for info about the collection
+<a id="__codelineno-56-18" name="__codelineno-56-18" href="#__codelineno-56-18"></a>      --keywords strings           Comma-separated keywords to help searches find the collection
+<a id="__codelineno-56-19" name="__codelineno-56-19" href="#__codelineno-56-19"></a>      --no-force-encryption        Do not require encryption for transfers
+<a id="__codelineno-56-20" name="__codelineno-56-20" href="#__codelineno-56-20"></a>      --organization string        Organization for the collection
+<a id="__codelineno-56-21" name="__codelineno-56-21" href="#__codelineno-56-21"></a>      --private                    Set the collection to be private
+<a id="__codelineno-56-22" name="__codelineno-56-22" href="#__codelineno-56-22"></a>      --public                     Set the collection to be public
+<a id="__codelineno-56-23" name="__codelineno-56-23" href="#__codelineno-56-23"></a>      --subscription-id string     Set the collection as managed with the given subscription ID
+<a id="__codelineno-56-24" name="__codelineno-56-24" href="#__codelineno-56-24"></a>      --user-message string        A message for clients to display to users
+<a id="__codelineno-56-25" name="__codelineno-56-25" href="#__codelineno-56-25"></a>      --user-message-link string   Link to additional messaging for clients to display to users
+<a id="__codelineno-56-26" name="__codelineno-56-26" href="#__codelineno-56-26"></a>      --verify string              Set checksum verification: force, disable, or default
 </code></pre></div>
 <h2 id="globus-gcp-set-subscription-admin-verified">globus gcp set-subscription-admin-verified<a class="headerlink" href="#globus-gcp-set-subscription-admin-verified" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-56-1" name="__codelineno-56-1" href="#__codelineno-56-1"></a>Update a GCP collection's subscription verification status.
-<a id="__codelineno-56-2" name="__codelineno-56-2" href="#__codelineno-56-2"></a>
-<a id="__codelineno-56-3" name="__codelineno-56-3" href="#__codelineno-56-3"></a>This operation requires membership in a Globus subscription group and has
-<a id="__codelineno-56-4" name="__codelineno-56-4" href="#__codelineno-56-4"></a>authorization requirements which depend upon the caller's roles on the
-<a id="__codelineno-56-5" name="__codelineno-56-5" href="#__codelineno-56-5"></a>subscription group and the collection.
-<a id="__codelineno-56-6" name="__codelineno-56-6" href="#__codelineno-56-6"></a>
-<a id="__codelineno-56-7" name="__codelineno-56-7" href="#__codelineno-56-7"></a>Subscription administrators can grant or revoke verification on a collection
-<a id="__codelineno-56-8" name="__codelineno-56-8" href="#__codelineno-56-8"></a>that is associated with their subscription without needing an administrator
-<a id="__codelineno-56-9" name="__codelineno-56-9" href="#__codelineno-56-9"></a>role on the collection itself.
-<a id="__codelineno-56-10" name="__codelineno-56-10" href="#__codelineno-56-10"></a>
-<a id="__codelineno-56-11" name="__codelineno-56-11" href="#__codelineno-56-11"></a>Users with the administrator effective role on the collection can revoke
-<a id="__codelineno-56-12" name="__codelineno-56-12" href="#__codelineno-56-12"></a>verification on a collection, but must still be a subscription administrator
-<a id="__codelineno-56-13" name="__codelineno-56-13" href="#__codelineno-56-13"></a>to grant verification.
-<a id="__codelineno-56-14" name="__codelineno-56-14" href="#__codelineno-56-14"></a>
-<a id="__codelineno-56-15" name="__codelineno-56-15" href="#__codelineno-56-15"></a>STATUS must be a boolean expressing the subscription admin verified status.
-<a id="__codelineno-56-16" name="__codelineno-56-16" href="#__codelineno-56-16"></a>A value of 'true' grants the status, and a value of 'false' revokes status.
-<a id="__codelineno-56-17" name="__codelineno-56-17" href="#__codelineno-56-17"></a>
-<a id="__codelineno-56-18" name="__codelineno-56-18" href="#__codelineno-56-18"></a>Usage:
-<a id="__codelineno-56-19" name="__codelineno-56-19" href="#__codelineno-56-19"></a>  globus gcp set-subscription-admin-verified ENDPOINT_ID STATUS [flags]
+<div class="highlight"><pre><span></span><code><a id="__codelineno-57-1" name="__codelineno-57-1" href="#__codelineno-57-1"></a>Update a GCP collection's subscription verification status.
+<a id="__codelineno-57-2" name="__codelineno-57-2" href="#__codelineno-57-2"></a>
+<a id="__codelineno-57-3" name="__codelineno-57-3" href="#__codelineno-57-3"></a>This operation requires membership in a Globus subscription group and has
+<a id="__codelineno-57-4" name="__codelineno-57-4" href="#__codelineno-57-4"></a>authorization requirements which depend upon the caller's roles on the
+<a id="__codelineno-57-5" name="__codelineno-57-5" href="#__codelineno-57-5"></a>subscription group and the collection.
+<a id="__codelineno-57-6" name="__codelineno-57-6" href="#__codelineno-57-6"></a>
+<a id="__codelineno-57-7" name="__codelineno-57-7" href="#__codelineno-57-7"></a>Subscription administrators can grant or revoke verification on a collection
+<a id="__codelineno-57-8" name="__codelineno-57-8" href="#__codelineno-57-8"></a>that is associated with their subscription without needing an administrator
+<a id="__codelineno-57-9" name="__codelineno-57-9" href="#__codelineno-57-9"></a>role on the collection itself.
+<a id="__codelineno-57-10" name="__codelineno-57-10" href="#__codelineno-57-10"></a>
+<a id="__codelineno-57-11" name="__codelineno-57-11" href="#__codelineno-57-11"></a>Users with the administrator effective role on the collection can revoke
+<a id="__codelineno-57-12" name="__codelineno-57-12" href="#__codelineno-57-12"></a>verification on a collection, but must still be a subscription administrator
+<a id="__codelineno-57-13" name="__codelineno-57-13" href="#__codelineno-57-13"></a>to grant verification.
+<a id="__codelineno-57-14" name="__codelineno-57-14" href="#__codelineno-57-14"></a>
+<a id="__codelineno-57-15" name="__codelineno-57-15" href="#__codelineno-57-15"></a>STATUS must be a boolean expressing the subscription admin verified status.
+<a id="__codelineno-57-16" name="__codelineno-57-16" href="#__codelineno-57-16"></a>A value of 'true' grants the status, and a value of 'false' revokes status.
+<a id="__codelineno-57-17" name="__codelineno-57-17" href="#__codelineno-57-17"></a>
+<a id="__codelineno-57-18" name="__codelineno-57-18" href="#__codelineno-57-18"></a>Usage:
+<a id="__codelineno-57-19" name="__codelineno-57-19" href="#__codelineno-57-19"></a>  globus gcp set-subscription-admin-verified ENDPOINT_ID STATUS [flags]
 </code></pre></div>
 <h2 id="globus-gcp-set-subscription-id">globus gcp set-subscription-id<a class="headerlink" href="#globus-gcp-set-subscription-id" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-57-1" name="__codelineno-57-1" href="#__codelineno-57-1"></a>Set the subscription for a Globus Connect Personal endpoint
-<a id="__codelineno-57-2" name="__codelineno-57-2" href="#__codelineno-57-2"></a>
-<a id="__codelineno-57-3" name="__codelineno-57-3" href="#__codelineno-57-3"></a>Usage:
-<a id="__codelineno-57-4" name="__codelineno-57-4" href="#__codelineno-57-4"></a>  globus gcp set-subscription-id ENDPOINT_ID SUBSCRIPTION_ID [flags]
-</code></pre></div>
-<h2 id="globus-gcp-update">globus gcp update<a class="headerlink" href="#globus-gcp-update" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-58-1" name="__codelineno-58-1" href="#__codelineno-58-1"></a>Update Globus Connect Personal collections
+<div class="highlight"><pre><span></span><code><a id="__codelineno-58-1" name="__codelineno-58-1" href="#__codelineno-58-1"></a>Set the subscription for a Globus Connect Personal endpoint
 <a id="__codelineno-58-2" name="__codelineno-58-2" href="#__codelineno-58-2"></a>
 <a id="__codelineno-58-3" name="__codelineno-58-3" href="#__codelineno-58-3"></a>Usage:
-<a id="__codelineno-58-4" name="__codelineno-58-4" href="#__codelineno-58-4"></a>  globus gcp update [command]
-<a id="__codelineno-58-5" name="__codelineno-58-5" href="#__codelineno-58-5"></a>
-<a id="__codelineno-58-6" name="__codelineno-58-6" href="#__codelineno-58-6"></a>Available Commands:
-<a id="__codelineno-58-7" name="__codelineno-58-7" href="#__codelineno-58-7"></a>  guest       Update a Guest Collection on GCP
-<a id="__codelineno-58-8" name="__codelineno-58-8" href="#__codelineno-58-8"></a>  mapped      Update a GCP Mapped Collection
-<a id="__codelineno-58-9" name="__codelineno-58-9" href="#__codelineno-58-9"></a>
-<a id="__codelineno-58-10" name="__codelineno-58-10" href="#__codelineno-58-10"></a>Use "globus gcp update [command] --help" for more information about a command.
+<a id="__codelineno-58-4" name="__codelineno-58-4" href="#__codelineno-58-4"></a>  globus gcp set-subscription-id ENDPOINT_ID SUBSCRIPTION_ID [flags]
+</code></pre></div>
+<h2 id="globus-gcp-update">globus gcp update<a class="headerlink" href="#globus-gcp-update" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-59-1" name="__codelineno-59-1" href="#__codelineno-59-1"></a>Update Globus Connect Personal collections
+<a id="__codelineno-59-2" name="__codelineno-59-2" href="#__codelineno-59-2"></a>
+<a id="__codelineno-59-3" name="__codelineno-59-3" href="#__codelineno-59-3"></a>Usage:
+<a id="__codelineno-59-4" name="__codelineno-59-4" href="#__codelineno-59-4"></a>  globus gcp update [command]
+<a id="__codelineno-59-5" name="__codelineno-59-5" href="#__codelineno-59-5"></a>
+<a id="__codelineno-59-6" name="__codelineno-59-6" href="#__codelineno-59-6"></a>Available Commands:
+<a id="__codelineno-59-7" name="__codelineno-59-7" href="#__codelineno-59-7"></a>  guest       Update a Guest Collection on GCP
+<a id="__codelineno-59-8" name="__codelineno-59-8" href="#__codelineno-59-8"></a>  mapped      Update a GCP Mapped Collection
+<a id="__codelineno-59-9" name="__codelineno-59-9" href="#__codelineno-59-9"></a>
+<a id="__codelineno-59-10" name="__codelineno-59-10" href="#__codelineno-59-10"></a>Use "globus gcp update [command] --help" for more information about a command.
 </code></pre></div>
 <h2 id="globus-gcp-update-guest">globus gcp update guest<a class="headerlink" href="#globus-gcp-update-guest" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-59-1" name="__codelineno-59-1" href="#__codelineno-59-1"></a>Update a Guest Collection on a Globus Connect Personal Mapped Collection.
-<a id="__codelineno-59-2" name="__codelineno-59-2" href="#__codelineno-59-2"></a>
-<a id="__codelineno-59-3" name="__codelineno-59-3" href="#__codelineno-59-3"></a>Passing an empty string to a text option (for example --description "")
-<a id="__codelineno-59-4" name="__codelineno-59-4" href="#__codelineno-59-4"></a>clears that field.
-<a id="__codelineno-59-5" name="__codelineno-59-5" href="#__codelineno-59-5"></a>
-<a id="__codelineno-59-6" name="__codelineno-59-6" href="#__codelineno-59-6"></a>Usage:
-<a id="__codelineno-59-7" name="__codelineno-59-7" href="#__codelineno-59-7"></a>  globus gcp update guest COLLECTION_ID [flags]
-<a id="__codelineno-59-8" name="__codelineno-59-8" href="#__codelineno-59-8"></a>
-<a id="__codelineno-59-9" name="__codelineno-59-9" href="#__codelineno-59-9"></a>Flags:
-<a id="__codelineno-59-10" name="__codelineno-59-10" href="#__codelineno-59-10"></a>      --activity-notifications string        Comma-separated list of conditions from all, succeeded, failed, source, destination. Activity-monitoring roles on the guest collection receive email notifications when a matching transfer task completes. 'source'/'destination' filter on the collection's role in the transfer and 'succeeded'/'failed' on the task status; 'all' enables notifications for all tasks. Use "" to remove the policy
-<a id="__codelineno-59-11" name="__codelineno-59-11" href="#__codelineno-59-11"></a>      --contact-email string                 Contact email for the collection
-<a id="__codelineno-59-12" name="__codelineno-59-12" href="#__codelineno-59-12"></a>      --contact-info string                  Contact info for the collection
-<a id="__codelineno-59-13" name="__codelineno-59-13" href="#__codelineno-59-13"></a>      --default-directory string             Default directory when browsing or executing tasks on the collection
-<a id="__codelineno-59-14" name="__codelineno-59-14" href="#__codelineno-59-14"></a>      --department string                    Department which operates the collection
-<a id="__codelineno-59-15" name="__codelineno-59-15" href="#__codelineno-59-15"></a>      --description string                   Description for the collection
-<a id="__codelineno-59-16" name="__codelineno-59-16" href="#__codelineno-59-16"></a>      --display-name string                  Name for the collection
-<a id="__codelineno-59-17" name="__codelineno-59-17" href="#__codelineno-59-17"></a>      --force-encryption                     Force the collection to encrypt transfers
-<a id="__codelineno-59-18" name="__codelineno-59-18" href="#__codelineno-59-18"></a>      --info-link string                     Link for info about the collection
-<a id="__codelineno-59-19" name="__codelineno-59-19" href="#__codelineno-59-19"></a>      --keywords string                      Comma separated list of keywords to help searches for the collection
-<a id="__codelineno-59-20" name="__codelineno-59-20" href="#__codelineno-59-20"></a>      --no-force-encryption                  Do not force the collection to encrypt transfers
-<a id="__codelineno-59-21" name="__codelineno-59-21" href="#__codelineno-59-21"></a>      --organization string                  Organization for the collection
-<a id="__codelineno-59-22" name="__codelineno-59-22" href="#__codelineno-59-22"></a>      --subscription-admin-verified string   Grant (true) or revoke (false) subscription verification status. 'true' requires administrator roles on both the collection and the subscription group; 'false' requires only an administrator role on the collection
-<a id="__codelineno-59-23" name="__codelineno-59-23" href="#__codelineno-59-23"></a>      --verify string                        File integrity verification policy after transfer: force, disable, or default. When set on mapped collections, this policy is inherited by any guest collections
+<div class="highlight"><pre><span></span><code><a id="__codelineno-60-1" name="__codelineno-60-1" href="#__codelineno-60-1"></a>Update a Guest Collection on a Globus Connect Personal Mapped Collection.
+<a id="__codelineno-60-2" name="__codelineno-60-2" href="#__codelineno-60-2"></a>
+<a id="__codelineno-60-3" name="__codelineno-60-3" href="#__codelineno-60-3"></a>Passing an empty string to a text option (for example --description "")
+<a id="__codelineno-60-4" name="__codelineno-60-4" href="#__codelineno-60-4"></a>clears that field.
+<a id="__codelineno-60-5" name="__codelineno-60-5" href="#__codelineno-60-5"></a>
+<a id="__codelineno-60-6" name="__codelineno-60-6" href="#__codelineno-60-6"></a>Usage:
+<a id="__codelineno-60-7" name="__codelineno-60-7" href="#__codelineno-60-7"></a>  globus gcp update guest COLLECTION_ID [flags]
+<a id="__codelineno-60-8" name="__codelineno-60-8" href="#__codelineno-60-8"></a>
+<a id="__codelineno-60-9" name="__codelineno-60-9" href="#__codelineno-60-9"></a>Flags:
+<a id="__codelineno-60-10" name="__codelineno-60-10" href="#__codelineno-60-10"></a>      --activity-notifications string        Comma-separated list of conditions from all, succeeded, failed, source, destination. Activity-monitoring roles on the guest collection receive email notifications when a matching transfer task completes. 'source'/'destination' filter on the collection's role in the transfer and 'succeeded'/'failed' on the task status; 'all' enables notifications for all tasks. Use "" to remove the policy
+<a id="__codelineno-60-11" name="__codelineno-60-11" href="#__codelineno-60-11"></a>      --contact-email string                 Contact email for the collection
+<a id="__codelineno-60-12" name="__codelineno-60-12" href="#__codelineno-60-12"></a>      --contact-info string                  Contact info for the collection
+<a id="__codelineno-60-13" name="__codelineno-60-13" href="#__codelineno-60-13"></a>      --default-directory string             Default directory when browsing or executing tasks on the collection
+<a id="__codelineno-60-14" name="__codelineno-60-14" href="#__codelineno-60-14"></a>      --department string                    Department which operates the collection
+<a id="__codelineno-60-15" name="__codelineno-60-15" href="#__codelineno-60-15"></a>      --description string                   Description for the collection
+<a id="__codelineno-60-16" name="__codelineno-60-16" href="#__codelineno-60-16"></a>      --display-name string                  Name for the collection
+<a id="__codelineno-60-17" name="__codelineno-60-17" href="#__codelineno-60-17"></a>      --force-encryption                     Force the collection to encrypt transfers
+<a id="__codelineno-60-18" name="__codelineno-60-18" href="#__codelineno-60-18"></a>      --info-link string                     Link for info about the collection
+<a id="__codelineno-60-19" name="__codelineno-60-19" href="#__codelineno-60-19"></a>      --keywords string                      Comma separated list of keywords to help searches for the collection
+<a id="__codelineno-60-20" name="__codelineno-60-20" href="#__codelineno-60-20"></a>      --no-force-encryption                  Do not force the collection to encrypt transfers
+<a id="__codelineno-60-21" name="__codelineno-60-21" href="#__codelineno-60-21"></a>      --organization string                  Organization for the collection
+<a id="__codelineno-60-22" name="__codelineno-60-22" href="#__codelineno-60-22"></a>      --subscription-admin-verified string   Grant (true) or revoke (false) subscription verification status. 'true' requires administrator roles on both the collection and the subscription group; 'false' requires only an administrator role on the collection
+<a id="__codelineno-60-23" name="__codelineno-60-23" href="#__codelineno-60-23"></a>      --verify string                        File integrity verification policy after transfer: force, disable, or default. When set on mapped collections, this policy is inherited by any guest collections
 </code></pre></div>
 <h2 id="globus-gcp-update-mapped">globus gcp update mapped<a class="headerlink" href="#globus-gcp-update-mapped" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-60-1" name="__codelineno-60-1" href="#__codelineno-60-1"></a>Update a Globus Connect Personal Mapped Collection.
-<a id="__codelineno-60-2" name="__codelineno-60-2" href="#__codelineno-60-2"></a>
-<a id="__codelineno-60-3" name="__codelineno-60-3" href="#__codelineno-60-3"></a>In GCP, the Mapped Collection and Endpoint are synonymous.
-<a id="__codelineno-60-4" name="__codelineno-60-4" href="#__codelineno-60-4"></a>
-<a id="__codelineno-60-5" name="__codelineno-60-5" href="#__codelineno-60-5"></a>Passing an empty string to a text option (for example --description "")
-<a id="__codelineno-60-6" name="__codelineno-60-6" href="#__codelineno-60-6"></a>clears that field.
-<a id="__codelineno-60-7" name="__codelineno-60-7" href="#__codelineno-60-7"></a>
-<a id="__codelineno-60-8" name="__codelineno-60-8" href="#__codelineno-60-8"></a>Usage:
-<a id="__codelineno-60-9" name="__codelineno-60-9" href="#__codelineno-60-9"></a>  globus gcp update mapped COLLECTION_ID [flags]
-<a id="__codelineno-60-10" name="__codelineno-60-10" href="#__codelineno-60-10"></a>
-<a id="__codelineno-60-11" name="__codelineno-60-11" href="#__codelineno-60-11"></a>Flags:
-<a id="__codelineno-60-12" name="__codelineno-60-12" href="#__codelineno-60-12"></a>      --contact-email string                 Contact email for the collection
-<a id="__codelineno-60-13" name="__codelineno-60-13" href="#__codelineno-60-13"></a>      --contact-info string                  Contact info for the collection
-<a id="__codelineno-60-14" name="__codelineno-60-14" href="#__codelineno-60-14"></a>      --default-directory string             Default directory when browsing or executing tasks on the collection
-<a id="__codelineno-60-15" name="__codelineno-60-15" href="#__codelineno-60-15"></a>      --department string                    Department which operates the collection
-<a id="__codelineno-60-16" name="__codelineno-60-16" href="#__codelineno-60-16"></a>      --description string                   Description for the collection
-<a id="__codelineno-60-17" name="__codelineno-60-17" href="#__codelineno-60-17"></a>      --display-name string                  Name for the collection
-<a id="__codelineno-60-18" name="__codelineno-60-18" href="#__codelineno-60-18"></a>      --force-encryption                     Force the collection to encrypt transfers
-<a id="__codelineno-60-19" name="__codelineno-60-19" href="#__codelineno-60-19"></a>      --info-link string                     Link for info about the collection
-<a id="__codelineno-60-20" name="__codelineno-60-20" href="#__codelineno-60-20"></a>      --keywords string                      Comma separated list of keywords to help searches for the collection
-<a id="__codelineno-60-21" name="__codelineno-60-21" href="#__codelineno-60-21"></a>      --no-force-encryption                  Do not force the collection to encrypt transfers
-<a id="__codelineno-60-22" name="__codelineno-60-22" href="#__codelineno-60-22"></a>      --organization string                  Organization for the collection
-<a id="__codelineno-60-23" name="__codelineno-60-23" href="#__codelineno-60-23"></a>      --private                              Set the collection to be private
-<a id="__codelineno-60-24" name="__codelineno-60-24" href="#__codelineno-60-24"></a>      --public                               Set the collection to be public
-<a id="__codelineno-60-25" name="__codelineno-60-25" href="#__codelineno-60-25"></a>      --subscription-admin-verified string   Grant (true) or revoke (false) subscription verification status. 'true' requires administrator roles on both the collection and the subscription group; 'false' requires only an administrator role on the collection
-<a id="__codelineno-60-26" name="__codelineno-60-26" href="#__codelineno-60-26"></a>      --subscription-id string               Set the collection as managed with the given subscription ID
-<a id="__codelineno-60-27" name="__codelineno-60-27" href="#__codelineno-60-27"></a>      --user-message string                  A message for clients to display to users when interacting with this collection
-<a id="__codelineno-60-28" name="__codelineno-60-28" href="#__codelineno-60-28"></a>      --user-message-link string             Link to additional messaging for clients to display to users when interacting with this collection. Should be an HTTP or HTTPS URL
-<a id="__codelineno-60-29" name="__codelineno-60-29" href="#__codelineno-60-29"></a>      --verify string                        File integrity verification policy after transfer: force, disable, or default. When set on mapped collections, this policy is inherited by any guest collections
+<div class="highlight"><pre><span></span><code><a id="__codelineno-61-1" name="__codelineno-61-1" href="#__codelineno-61-1"></a>Update a Globus Connect Personal Mapped Collection.
+<a id="__codelineno-61-2" name="__codelineno-61-2" href="#__codelineno-61-2"></a>
+<a id="__codelineno-61-3" name="__codelineno-61-3" href="#__codelineno-61-3"></a>In GCP, the Mapped Collection and Endpoint are synonymous.
+<a id="__codelineno-61-4" name="__codelineno-61-4" href="#__codelineno-61-4"></a>
+<a id="__codelineno-61-5" name="__codelineno-61-5" href="#__codelineno-61-5"></a>Passing an empty string to a text option (for example --description "")
+<a id="__codelineno-61-6" name="__codelineno-61-6" href="#__codelineno-61-6"></a>clears that field.
+<a id="__codelineno-61-7" name="__codelineno-61-7" href="#__codelineno-61-7"></a>
+<a id="__codelineno-61-8" name="__codelineno-61-8" href="#__codelineno-61-8"></a>Usage:
+<a id="__codelineno-61-9" name="__codelineno-61-9" href="#__codelineno-61-9"></a>  globus gcp update mapped COLLECTION_ID [flags]
+<a id="__codelineno-61-10" name="__codelineno-61-10" href="#__codelineno-61-10"></a>
+<a id="__codelineno-61-11" name="__codelineno-61-11" href="#__codelineno-61-11"></a>Flags:
+<a id="__codelineno-61-12" name="__codelineno-61-12" href="#__codelineno-61-12"></a>      --contact-email string                 Contact email for the collection
+<a id="__codelineno-61-13" name="__codelineno-61-13" href="#__codelineno-61-13"></a>      --contact-info string                  Contact info for the collection
+<a id="__codelineno-61-14" name="__codelineno-61-14" href="#__codelineno-61-14"></a>      --default-directory string             Default directory when browsing or executing tasks on the collection
+<a id="__codelineno-61-15" name="__codelineno-61-15" href="#__codelineno-61-15"></a>      --department string                    Department which operates the collection
+<a id="__codelineno-61-16" name="__codelineno-61-16" href="#__codelineno-61-16"></a>      --description string                   Description for the collection
+<a id="__codelineno-61-17" name="__codelineno-61-17" href="#__codelineno-61-17"></a>      --display-name string                  Name for the collection
+<a id="__codelineno-61-18" name="__codelineno-61-18" href="#__codelineno-61-18"></a>      --force-encryption                     Force the collection to encrypt transfers
+<a id="__codelineno-61-19" name="__codelineno-61-19" href="#__codelineno-61-19"></a>      --info-link string                     Link for info about the collection
+<a id="__codelineno-61-20" name="__codelineno-61-20" href="#__codelineno-61-20"></a>      --keywords string                      Comma separated list of keywords to help searches for the collection
+<a id="__codelineno-61-21" name="__codelineno-61-21" href="#__codelineno-61-21"></a>      --no-force-encryption                  Do not force the collection to encrypt transfers
+<a id="__codelineno-61-22" name="__codelineno-61-22" href="#__codelineno-61-22"></a>      --organization string                  Organization for the collection
+<a id="__codelineno-61-23" name="__codelineno-61-23" href="#__codelineno-61-23"></a>      --private                              Set the collection to be private
+<a id="__codelineno-61-24" name="__codelineno-61-24" href="#__codelineno-61-24"></a>      --public                               Set the collection to be public
+<a id="__codelineno-61-25" name="__codelineno-61-25" href="#__codelineno-61-25"></a>      --subscription-admin-verified string   Grant (true) or revoke (false) subscription verification status. 'true' requires administrator roles on both the collection and the subscription group; 'false' requires only an administrator role on the collection
+<a id="__codelineno-61-26" name="__codelineno-61-26" href="#__codelineno-61-26"></a>      --subscription-id string               Set the collection as managed with the given subscription ID
+<a id="__codelineno-61-27" name="__codelineno-61-27" href="#__codelineno-61-27"></a>      --user-message string                  A message for clients to display to users when interacting with this collection
+<a id="__codelineno-61-28" name="__codelineno-61-28" href="#__codelineno-61-28"></a>      --user-message-link string             Link to additional messaging for clients to display to users when interacting with this collection. Should be an HTTP or HTTPS URL
+<a id="__codelineno-61-29" name="__codelineno-61-29" href="#__codelineno-61-29"></a>      --verify string                        File integrity verification policy after transfer: force, disable, or default. When set on mapped collections, this policy is inherited by any guest collections
 </code></pre></div>
 
 
@@ -3791,7 +3841,7 @@
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 5, 2026 21:15:53 UTC">December 5, 2026</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 6, 2026 17:32:09 UTC">December 6, 2026</span>
   </span>
 
     
