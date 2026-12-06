@@ -109,6 +109,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   json`). `run show` gains `--include-flow-description`, `start --wait`
   prints the run once it has ended, and `create` sends an empty input schema
   when no `--schema-file` is given, as Python does, instead of failing.
+- **`session update` works as Python's** (#103), so the `globus session
+  update IDENTITY...` that session-timeout errors suggest now runs. It
+  takes identity IDs, usernames or domains as arguments, `--all` (every
+  identity in your identity set, from userinfo), `--policy`
+  (comma-separated), `--scope` and `--no-local-server`. IDs and usernames
+  must be in your identity set (each one that isn't is named, and the
+  command exits 1); domains can't be mixed with them. Using none, or more
+  than one, of IDENTITY values, `--all` and `--policy` is a usage error
+  (exit 2), checked before any request. The flow sends Python's
+  `session_message`, requests a full login's scopes, and ends with
+  Python's "You have successfully updated your CLI session." `--identity`,
+  `--domain` and `--mfa` still work but are deprecated, and `--policy`
+  given twice uses the last value, as in Python.
 
 ## [4.10.0-3] - 2026-12-06
 

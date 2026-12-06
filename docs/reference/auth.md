@@ -15,7 +15,7 @@ Every command also takes the [global flags](index.md#global-flags).
 - [`globus session`](#globus-session): Commands for managing your Globus Auth session
     - [`globus session consent`](#globus-session-consent): Add specific consents to your session
     - [`globus session show`](#globus-session-show): Show your current Globus Auth session
-    - [`globus session update`](#globus-session-update): Update your session by re-authenticating
+    - [`globus session update`](#globus-session-update): Update your CLI auth session
 - [`globus tokens`](#globus-tokens): Commands for Globus Auth tokens
     - [`globus tokens introspect`](#globus-tokens-introspect): Introspect the current token
     - [`globus tokens revoke`](#globus-tokens-revoke): Revoke a token
@@ -129,7 +129,7 @@ Usage:
 Available Commands:
   consent     Add specific consents to your session
   show        Show your current Globus Auth session
-  update      Update your session by re-authenticating
+  update      Update your CLI auth session
 
 Use "globus session [command] --help" for more information about a command.
 ```
@@ -158,19 +158,32 @@ Usage:
 ## globus session update
 
 ```text
-Update your current CLI auth session by re-authenticating. You can require
-specific identities, a single identity-provider domain, authentication
-policies, or MFA. This starts a browser/paste-code login flow like 'login'.
+Update your current CLI auth session by authenticating
+with specific identities.
+
+This command starts an authentication flow with Globus Auth similarly to
+'globus login' but specifies which identities, domains, or policies to
+update the session with. Globus Auth will interpret domains or policies to
+determine which of your identities (if any) meet the requirements.
+
+After successful authentication, the user's CLI auth session will be updated
+with any new identities and current Auth Times.
+
+Identity values may be identity IDs, identity usernames, or domains. Domains are
+mutually exclusive with IDs and usernames.
+When usernames or IDs are used, they must be in your identity set.
+
+The --identity, --domain and --mfa options of earlier releases of this CLI
+still work but are deprecated: pass identities and domains as arguments.
 
 Usage:
-  globus session update [flags]
+  globus session update [IDENTITY_OR_DOMAIN]... [flags]
 
 Flags:
-      --domain string       Require an identity from this single domain (mutually exclusive with --identity)
-      --identity strings    Require re-authentication of these identity IDs/usernames
-      --mfa                 Require multi-factor authentication
-      --policy strings      Comma-separated authentication policy UUIDs to satisfy
-      --scope stringArray   One or more additional scope strings to request during authentication (repeatable)
+      --all                 Add every identity in your identity set to your session
+      --no-local-server     Manual authorization by copying and pasting an auth code. This CLI always authorizes this way; the option is accepted for compatibility.
+      --policy string       Comma separated list of authentication policy UUIDs
+      --scope stringArray   One or more additional scope strings to request during authentication
 ```
 
 ## globus tokens

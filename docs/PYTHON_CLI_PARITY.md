@@ -102,7 +102,8 @@ Endpoint `set-subscription-id`, `my-shared-endpoint-list` and the
 
 `session show/update/consent` is now DONE (Phase 8): `show` reads
 `include=session_info`; `update` re-runs the login flow with
-`session_required_*` params (SDK v4.8.1-4); `consent` runs a scoped login.
+`session_required_*` params (SDK v4.8.1-4), taking Python's IDENTITY
+arguments, `--all` and `--policy`; `consent` runs a scoped login.
 
 ### B. Gaps with no v3 SDK support (need SDK work first, or are out of scope)
 
@@ -224,8 +225,10 @@ timer, auth/session). Flags that the v4 SDK cannot express are intentionally
   (needs Auth identity provisioning, not in the Transfer SDK).
 - **`endpoint update --managed`** — requires resolving the caller's subscription
   ID; use `--subscription-id`.
-- **`session update --all`** and `session/login --no-local-server` — no
-  "add every identity" primitive, and the login flow is paste-code only.
+- **The local-server login flow** — `login` and `session update` always use
+  the paste-code flow, which Python's `--no-local-server` selects; both
+  accept `--no-local-server`. (`session update --all` is no longer blocked:
+  like Python, it reads the identity set from userinfo.)
 - **`login --gcs/--flow`** and `session consent --timer-data-access` —
   build dynamic dependent scopes the fixed service registry doesn't model
   (the `project`/`collection` trees use scoped consent instead). Timers is now
