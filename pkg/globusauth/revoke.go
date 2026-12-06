@@ -7,14 +7,15 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
 	"net/http"
-	"net/url"
 	"os"
 	"sort"
 	"strings"
 	"time"
 
+	"github.com/scttfrdmn/globus-go-sdk/v4/pkg/authorizers"
+	"github.com/scttfrdmn/globus-go-sdk/v4/pkg/core"
+	"github.com/scttfrdmn/globus-go-sdk/v4/pkg/services/auth"
 	"github.com/scttfrdmn/globus-go-sdk/v4/pkg/tokenstorage"
 )
 
@@ -35,34 +36,44 @@ func (e *NetworkError) Error() string { return "cannot reach Globus Auth: " + e.
 func (e *NetworkError) Unwrap() error { return e.Err }
 
 // RevokeToken revokes one access or refresh token at Globus Auth
-// (POST /v2/oauth2/token/revoke, RFC 7009). A confidential client (non-empty
-// clientSecret) authenticates with HTTP Basic auth; a native client sends its
-// client_id in the form body. Basic auth with an empty secret is not a valid
-// native-client credential, which is the bug Python globus-cli 3.45.0 fixed.
+// (POST /v2/oauth2/token/revoke, RFC 7009) with the SDK's Auth client. A
+// confidential client (non-empty clientSecret) authenticates with HTTP Basic
+// auth; a native client sends its client_id in the form body. Basic auth with
+// an empty secret is not a valid native-client credential, which is the bug
+// Python globus-cli 3.45.0 fixed. An unreachable Auth is a *NetworkError.
 func RevokeToken(ctx context.Context, clientID, clientSecret, token string) error {
-	form := url.Values{"token": {token}}
-	if clientSecret == "" {
-		form.Set("client_id", clientID)
-	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost,
-		strings.TrimRight(AuthBaseURL, "/")+"/v2/oauth2/token/revoke", strings.NewReader(form.Encode()))
+	client, err := revocationClient(ctx, clientID, clientSecret)
 	if err != nil {
-		return fmt.Errorf("build revoke request: %w", err)
+		return fmt.Errorf("failed to create auth client: %w", err)
 	}
-	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-	if clientSecret != "" {
-		req.SetBasicAuth(clientID, clientSecret)
-	}
-	resp, err := revokeHTTPClient.Do(req)
-	if err != nil {
-		return &NetworkError{Err: err}
-	}
-	defer resp.Body.Close()
-	body, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
-	if resp.StatusCode < 200 || resp.StatusCode > 299 {
-		return fmt.Errorf("revoke returned HTTP %d: %s", resp.StatusCode, strings.TrimSpace(string(body)))
+	if err := client.RevokeToken(ctx, token); err != nil {
+		var netErr *core.NetworkError
+		if errors.As(err, &netErr) {
+			return &NetworkError{Err: err}
+		}
+		return fmt.Errorf("revoke failed: %w", err)
 	}
 	return nil
+}
+
+// revocationClient builds the Auth client RevokeToken uses: the SDK's native
+// app client without a secret, or a Basic-auth confidential client (which
+// needs no scopes) with one. It makes a single attempt with no retries, so an
+// error status is reported as such rather than retried into a network error.
+func revocationClient(ctx context.Context, clientID, clientSecret string) (*auth.Client, error) {
+	if clientID == "" {
+		clientID = DefaultClientID
+	}
+	cfg := &core.Config{
+		BaseURL:     strings.TrimRight(AuthBaseURL, "/") + "/v2",
+		HTTPClient:  revokeHTTPClient,
+		RetryConfig: &core.RetryConfig{},
+	}
+	if clientSecret == "" {
+		return auth.NewNativeAppClient(ctx, clientID, cfg)
+	}
+	cfg.Authorizer = authorizers.NewBasicAuthAuthorizer(clientID, clientSecret)
+	return auth.NewClient(ctx, cfg)
 }
 
 // IsNetworkError reports whether err (or anything it wraps) is a NetworkError.

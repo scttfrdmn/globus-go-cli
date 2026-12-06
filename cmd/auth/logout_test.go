@@ -167,6 +167,26 @@ func TestLogoutWarnsOnRevokeErrorButRemovesTokens(t *testing.T) {
 	}
 }
 
+// TestLogoutServerErrorIsNotRetried checks that each token is revoked with a
+// single request, and that a 5xx answer is a warning rather than a network
+// failure that cancels logout.
+func TestLogoutServerErrorIsNotRetried(t *testing.T) {
+	calls, _ := setupLogout(t, http.StatusServiceUnavailable)
+	_, errOut, err := runLogout(t)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(*calls) != 3 {
+		t.Errorf("expected one request per token (3), got %d", len(*calls))
+	}
+	if !strings.Contains(errOut, "Warning: failed to revoke") || !strings.Contains(errOut, "503") {
+		t.Errorf("expected a 503 warning, got %q", errOut)
+	}
+	if n := remainingTokens(t); n != 0 {
+		t.Errorf("%d tokens left on disk", n)
+	}
+}
+
 func TestLogoutNetworkErrorCancelsUnlessIgnored(t *testing.T) {
 	setupLogout(t, http.StatusOK)
 	globusauth.AuthBaseURL = "http://127.0.0.1:1" // nothing listens here

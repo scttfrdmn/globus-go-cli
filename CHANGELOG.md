@@ -54,6 +54,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `-v` a Username/Name/ID/Email record (with `--linked-identities`, a table);
   with `-F json` the userinfo document (with `--linked-identities`, the
   identity set). The "Using profile" and token-expiry lines are gone.
+- `logout` and `tokens revoke` revoke tokens with the SDK's Auth client
+  (`auth.NewNativeAppClient`, or Basic auth for a confidential client)
+  instead of a hand-built request (#91). The requests are unchanged: one
+  attempt per token, `client_id` in the body for a native client.
 - SDK pinned to **globus-go-sdk v4.10.0-4** (#91), which fixes globus-go-sdk
   #86–#92. GCS booleans the service leaves out now print `None` (or are
   hidden, as in Python, on `collection show`) instead of `False`.
