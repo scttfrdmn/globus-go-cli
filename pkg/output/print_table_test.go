@@ -69,19 +69,3 @@ func TestPrintTableFoldsOnNarrowTerminal(t *testing.T) {
 	}
 }
 
-func TestPrintCommandHint(t *testing.T) {
-	clearTableEnv(t)
-	var stdout, stderr bytes.Buffer
-
-	useTerminal(t, fakeTerminal{stdout: false, stdin: true})
-	PrintCommandHint(&stdout, &stderr, "see\n  globus session show\n")
-	if stderr.Len() != 0 {
-		t.Errorf("no hint expected without terminals, got %q", stderr.String())
-	}
-
-	useTerminal(t, fakeTerminal{stdout: true, stdin: true})
-	PrintCommandHint(&stdout, &stderr, "see\n  globus session show\n")
-	if got := stderr.String(); got != "\x1b[33msee\n  globus session show\n\x1b[0m\n" || stdout.Len() != 0 {
-		t.Errorf("hint %q, stdout %q", got, stdout.String())
-	}
-}

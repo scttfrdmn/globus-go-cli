@@ -178,8 +178,9 @@ Behavior gaps:
 
 - **`session show` with the default native client.** Python creates a
   templated confidential client to introspect tokens; the Go CLI needs
-  `GLOBUS_CLIENT_ID`/`GLOBUS_CLIENT_SECRET`. `whoami --linked-identities`
-  waits on userinfo `identity_set` (globus-go-sdk#86): #69.
+  `GLOBUS_CLIENT_ID`/`GLOBUS_CLIENT_SECRET` (#69). `whoami
+  --linked-identities` reads userinfo `identity_set`, as Python does, and
+  works with the default client.
 
 Upstream 3.40–3.45 changes already matched: `flows create/update
 --authentication-policy-id` (3.40), `session update --scope` (3.40),
