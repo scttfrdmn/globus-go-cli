@@ -5,7 +5,8 @@ package flows
 import (
 	"context"
 	"fmt"
-	"os"
+	"net/http"
+	"net/url"
 	"time"
 
 	"github.com/spf13/cobra"
@@ -30,15 +31,17 @@ func runFlowsRunDelete(cmd *cobra.Command, args []string) error {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
-	flowsClient, err := getClient(ctx)
+	client, err := rawClient(ctx)
 	if err != nil {
 		return err
 	}
 
-	if _, err := flowsClient.DeleteRun(ctx, runID); err != nil {
+	// Delete the run (POST /runs/{run_id}/release) and print the run document
+	// the service returns as the Python CLI does: a record of
+	// flow_run_format_fields.
+	raw, err := doRaw(ctx, client, http.MethodPost, "/runs/"+url.PathEscape(runID)+"/release", nil, nil)
+	if err != nil {
 		return fmt.Errorf("error deleting run: %w", err)
 	}
-
-	fmt.Fprintf(os.Stdout, "Run %s deleted.\n", runID)
-	return nil
+	return displayRecord(ctx, cmd, raw, runFields)
 }

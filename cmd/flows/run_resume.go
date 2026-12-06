@@ -5,7 +5,8 @@ package flows
 import (
 	"context"
 	"fmt"
-	"os"
+	"net/http"
+	"net/url"
 	"time"
 
 	"github.com/spf13/cobra"
@@ -30,16 +31,17 @@ func runFlowsRunResume(cmd *cobra.Command, args []string) error {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
-	flowsClient, err := getClient(ctx)
+	client, err := rawClient(ctx)
 	if err != nil {
 		return err
 	}
 
-	if _, err := flowsClient.ResumeRun(ctx, runID); err != nil {
+	// Resume the run (POST /runs/{run_id}/resume) and print the run document
+	// the service returns as the Python CLI does: a record of
+	// flow_run_format_fields.
+	raw, err := doRaw(ctx, client, http.MethodPost, "/runs/"+url.PathEscape(runID)+"/resume", nil, nil)
+	if err != nil {
 		return fmt.Errorf("error resuming run: %w", err)
 	}
-
-	fmt.Fprintf(os.Stdout, "Run %s resumed.\n", runID)
-	fmt.Fprintf(os.Stdout, "\nCheck status with: globus flows run show %s\n", runID)
-	return nil
+	return displayRecord(ctx, cmd, raw, runFields)
 }

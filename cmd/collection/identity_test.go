@@ -100,12 +100,12 @@ func TestIdentityNamesPrincipals(t *testing.T) {
 		"urn:globus:auth:identity:" + testIdentityID: testUsername,
 		// An identity Auth does not know is shown by its ID, without the
 		// URN prefix, as Python's render_identity_id falls back to.
-		"urn:globus:auth:identity:" + unknown:         unknown,
-		"urn:globus:auth:identity:not-a-uuid":         "not-a-uuid",
-		"urn:globus:groups:id:" + testGroupID:         "Globus Group (" + testGroupID + ")",
-		"urn:globus:auth:client:" + testIdentityID:    "urn:globus:auth:client:" + testIdentityID,
-		"None":                                        "None",
-		"":                                            "",
+		"urn:globus:auth:identity:" + unknown:      unknown,
+		"urn:globus:auth:identity:not-a-uuid":      "not-a-uuid",
+		"urn:globus:groups:id:" + testGroupID:      "Globus Group (" + testGroupID + ")",
+		"urn:globus:auth:client:" + testIdentityID: "urn:globus:auth:client:" + testIdentityID,
+		"None": "None",
+		"":     "",
 	} {
 		if got := names.principal(in); got != want {
 			t.Errorf("principal(%q) = %q, want %q", in, got, want)

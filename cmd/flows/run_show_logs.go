@@ -258,22 +258,3 @@ func printRunLogRecords(formatter *output.Formatter, entries []runLogEntry) erro
 	}
 	return nil
 }
-
-// pyStr renders a value decoded from a log entry as the Python CLI's Str
-// field formatter does for the scalars entries hold: a string as is, a
-// missing key or null as None, and a boolean as True or False.
-func pyStr(v interface{}) string {
-	switch v := v.(type) {
-	case nil:
-		return "None"
-	case string:
-		return v
-	case bool:
-		if v {
-			return "True"
-		}
-		return "False"
-	default:
-		return fmt.Sprint(v)
-	}
-}

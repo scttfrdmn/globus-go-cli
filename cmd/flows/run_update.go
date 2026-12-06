@@ -5,7 +5,8 @@ package flows
 import (
 	"context"
 	"fmt"
-	"os"
+	"net/http"
+	"net/url"
 	"time"
 
 	"github.com/scttfrdmn/globus-go-sdk/v4/pkg/services/flows"
@@ -82,24 +83,17 @@ func runFlowsRunUpdate(cmd *cobra.Command, args []string) error {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
-	// Build a v4 Flows client authorized for the current profile.
-	flowsClient, err := getClient(ctx)
+	client, err := rawClient(ctx)
 	if err != nil {
 		return err
 	}
 
-	// Update run
-	run, err := flowsClient.UpdateRun(ctx, runID, request)
+	// Update the run (PUT /runs/{run_id}) and print the run document the
+	// service returns as the Python CLI does: a record of
+	// flow_run_format_fields.
+	raw, err := doRaw(ctx, client, http.MethodPut, "/runs/"+url.PathEscape(runID), nil, request)
 	if err != nil {
 		return fmt.Errorf("error updating run: %w", err)
 	}
-
-	// Display success message
-	fmt.Fprintf(os.Stdout, "Run updated successfully!\n\n")
-	fmt.Fprintf(os.Stdout, "Run ID:    %s\n", run.RunID)
-	if run.Label != "" {
-		fmt.Fprintf(os.Stdout, "Label:     %s\n", run.Label)
-	}
-
-	return nil
+	return displayRecord(ctx, cmd, raw, runFields)
 }
