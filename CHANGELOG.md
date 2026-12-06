@@ -33,6 +33,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   --force` (`ENDPOINT_ID:MAPPED_COLLECTION_ID` when data_access applies).
 
 ### Fixed
+- **Text tables line up and use Python's layout** (#102). Tables printed
+  through the shared formatter aligned the header separately from the data,
+  so columns didn't line up. They now print as Python does: each cell padded
+  to its column width and joined with ` | `, under a `-+-` rule (a ` | `
+  rule with `GLOBUS_CLI_FOLD_TABLES=false`), folded only on a narrow
+  interactive terminal.
 - **`group show` prints Python's group record** (#96) instead of Groups v1
   fields that v2 doesn't return (Identity ID, Member Count, Is Group Admin,
   Public Group, timestamps), which printed zero values. Like Python, it asks

@@ -152,7 +152,7 @@ func TestCollectionListLooksUpOwnersOnce(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	mustContain(t, out, "C c1  "+testUsername, "C c2  other@globus.org", "C c3  "+testUsername)
+	mustContain(t, out, "C c1        | "+testUsername, "C c2        | other@globus.org", "C c3        | "+testUsername)
 	if ar := only(t, m.authReqs); ar.Query.Get("ids") != testIdentityID+","+other {
 		t.Errorf("expected one lookup of the distinct owners, got %+v", ar)
 	}
