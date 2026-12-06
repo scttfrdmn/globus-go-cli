@@ -9,13 +9,11 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"math"
 	"net/http"
 	"net/url"
 	"os"
 	"slices"
 	"sort"
-	"strconv"
 	"strings"
 
 	"github.com/spf13/cobra"
@@ -284,8 +282,9 @@ func writeStatusAndHeaders(out io.Writer, resp *core.RawResponse) {
 
 // responseData decodes body the way Python's GlobusHTTPResponse.data does: the
 // JSON document, or nil if the body is empty or not a single JSON value.
-// Numbers print as Python re-encodes them: integers exactly, however large,
-// and floats in Python's repr form (1.50 is 1.5, 2.0 stays 2.0).
+// Numbers are kept as written (json.Number), so the formatter prints them as
+// Python re-encodes them: integers exactly, however large, and floats in
+// Python's repr form (1.50 is 1.5, 2.0 stays 2.0).
 func responseData(body []byte) interface{} {
 	dec := json.NewDecoder(bytes.NewReader(body))
 	dec.UseNumber()
@@ -296,64 +295,5 @@ func responseData(body []byte) interface{} {
 	if _, err := dec.Token(); !errors.Is(err, io.EOF) {
 		return nil
 	}
-	return pythonNumbers(data)
-}
-
-// pythonNumbers rewrites the float literals in v (decoded with UseNumber) to
-// Python's float repr, leaving integer literals as they are.
-func pythonNumbers(v interface{}) interface{} {
-	switch v := v.(type) {
-	case map[string]interface{}:
-		for k, item := range v {
-			v[k] = pythonNumbers(item)
-		}
-	case []interface{}:
-		for i, item := range v {
-			v[i] = pythonNumbers(item)
-		}
-	case json.Number:
-		if strings.ContainsAny(string(v), ".eE") {
-			if f, err := v.Float64(); err == nil && !math.IsInf(f, 0) {
-				return json.Number(pyFloatRepr(f))
-			}
-		}
-	}
-	return v
-}
-
-// pyFloatRepr formats a finite f as Python's repr(float) does: the shortest
-// digits that round-trip, in fixed notation with at least one fractional
-// digit, or in exponent notation (two-digit exponent) when the decimal
-// exponent is below -4 or above 15.
-func pyFloatRepr(f float64) string {
-	// "-d.ddde±XX": split into sign, digits and the decimal point position.
-	s := strconv.FormatFloat(f, 'e', -1, 64)
-	sign := ""
-	if s[0] == '-' {
-		sign, s = "-", s[1:]
-	}
-	mantissa, expStr, _ := strings.Cut(s, "e")
-	exp, _ := strconv.Atoi(expStr)
-	digits := strings.Replace(mantissa, ".", "", 1)
-	point := exp + 1 // digits before the decimal point
-
-	if point <= -4 || point > 16 {
-		m := digits[:1]
-		if len(digits) > 1 {
-			m += "." + digits[1:]
-		}
-		esign := "+"
-		if exp < 0 {
-			esign, exp = "-", -exp
-		}
-		return fmt.Sprintf("%s%se%s%02d", sign, m, esign, exp)
-	}
-	switch {
-	case point <= 0:
-		return sign + "0." + strings.Repeat("0", -point) + digits
-	case point >= len(digits):
-		return sign + digits + strings.Repeat("0", point-len(digits)) + ".0"
-	default:
-		return sign + digits[:point] + "." + digits[point:]
-	}
+	return data
 }

@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- **`-F json` output matches Python's** (#98): keys are sorted (struct
+  fields too), non-ASCII text is escaped as `\uXXXX`, `&`, `<` and `>` are
+  no longer escaped, and floats print as Python prints them (`1.50` is
+  `1.5`, `1e-7` is `1e-07`). The JSON shown in `collection show` and
+  `user-credential` text output follows the same rules.
+
 ## [4.10.0-3] - 2026-12-06
 
 Python globus-cli 3.45.0 command parity: all 168 commands. Go SDK v4.10.0-4.

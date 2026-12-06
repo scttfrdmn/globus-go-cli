@@ -252,6 +252,10 @@ func TestAPIOutputFormats(t *testing.T) {
 		{"json non-JSON is null", "json", "text/html", "<p>hi</p>", nil, "null\n"},
 		{"json empty body is null", "json", "", "", nil, "null\n"},
 		{"json trailing garbage is null", "json", "application/json", `{} x`, nil, "null\n"},
+		{"json escapes like Python", "json", "application/json", `{"s": "<a & b> café"}`, nil,
+			"{\n  \"s\": \"<a & b> caf\\u00e9\"\n}\n"},
+		{"unix floats in Python repr", "unix", "application/json", `{"b": 1.50, "c": 2.0, "d": 7}`, nil,
+			"b\t1.5\nc\t2.0\nd\t7\n"},
 		{"unix non-JSON is None", "unix", "text/plain", "hi", nil, "None\n"},
 	}
 	for _, tc := range cases {
@@ -265,24 +269,6 @@ func TestAPIOutputFormats(t *testing.T) {
 				t.Errorf("output:\n%q\nwant:\n%q", out, tc.want)
 			}
 		})
-	}
-}
-
-// TestPyFloatRepr checks floats against Python's repr(float), which
-// json.dumps uses.
-func TestPyFloatRepr(t *testing.T) {
-	tenth, fifth := 0.1, 0.2
-	cases := map[float64]string{
-		0: "0.0", 1.5: "1.5", 2: "2.0", -0.25: "-0.25", 100: "100.0",
-		1234567: "1234567.0", 1e15: "1000000000000000.0", 1e16: "1e+16",
-		123456789012345678: "1.2345678901234568e+17", 0.0001: "0.0001",
-		0.00001: "1e-05", 1.5e-7: "1.5e-07", 1e100: "1e+100", -2.5e300: "-2.5e+300",
-		tenth + fifth: "0.30000000000000004",
-	}
-	for f, want := range cases {
-		if got := pyFloatRepr(f); got != want {
-			t.Errorf("pyFloatRepr(%v) = %q, want %q", f, got, want)
-		}
 	}
 }
 
