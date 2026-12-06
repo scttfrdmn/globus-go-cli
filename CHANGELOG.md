@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.10.0-3] - 2026-12-06
+
+Python globus-cli 3.45.0 command parity: all 168 commands. Go SDK v4.10.0-4.
+
 ### Added
 - `gcs endpoint set-subscription-id ENDPOINT_ID {SUBSCRIPTION_ID|DEFAULT|null}`
   (#79): set an endpoint's subscription, let GCS assign your only one with
