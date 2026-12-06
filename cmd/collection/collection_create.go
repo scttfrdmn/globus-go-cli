@@ -230,7 +230,9 @@ use.`,
 
 			ctx, cancel := context.WithTimeout(context.Background(), commandTimeout)
 			defer cancel()
-			ent, err := lookupEntity(ctx, mappedID)
+			// As in Python, the ID must name a collection, and then a
+			// mapped one.
+			ent, err := resolveCollection(ctx, mappedID)
 			if err != nil {
 				return err
 			}

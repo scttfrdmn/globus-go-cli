@@ -5,6 +5,7 @@ package auth
 import (
 	"bytes"
 	"context"
+	"errors"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -13,6 +14,8 @@ import (
 
 	"github.com/spf13/viper"
 
+	"github.com/scttfrdmn/globus-go-cli/pkg/errhooks"
+	"github.com/scttfrdmn/globus-go-sdk/v4/pkg/authorizers"
 	"github.com/scttfrdmn/globus-go-sdk/v4/pkg/core"
 )
 
@@ -64,8 +67,9 @@ func useUserinfo(t *testing.T, status int, body string) *[]string {
 	return &paths
 }
 
-// runWhoami runs whoami with args in format (and -v if verbose) and returns
-// stdout, stderr and the error.
+// runWhoami runs whoami with args in format (and -v if verbose), errors
+// reported through the exception hooks as the CLI reports them, and
+// returns stdout, stderr and the error.
 func runWhoami(t *testing.T, format string, verbose bool, args ...string) (string, string, error) {
 	t.Helper()
 	viper.Set("format", format)
@@ -74,7 +78,8 @@ func runWhoami(t *testing.T, format string, verbose bool, args ...string) (strin
 		viper.Set("format", "")
 		viper.Set("verbose", false)
 	})
-	cmd := WhoamiCmd()
+	cmd := errhooks.Install(WhoamiCmd())
+	cmd.SilenceUsage = true
 	var out, errOut bytes.Buffer
 	cmd.SetOut(&out)
 	cmd.SetErr(&errOut)
@@ -179,12 +184,80 @@ func TestWhoamiLinkedIdentitiesWithoutConsent(t *testing.T) {
 }
 
 func TestWhoamiAuthErrorAsksToLogInAgain(t *testing.T) {
-	useUserinfo(t, http.StatusUnauthorized, `{"error": "invalid_token"}`)
-	out, _, err := runWhoami(t, "text", false)
-	if err == nil || !strings.HasPrefix(err.Error(), "Unable to get user information. Please try logging in again") {
-		t.Errorf("expected Python's log-in-again error, got %v", err)
+	const want = "Unable to get user information. Please try logging in again.\n"
+	for _, format := range []string{"text", "json"} {
+		useUserinfo(t, http.StatusUnauthorized, `{"error": "invalid_token"}`)
+		out, errOut, err := runWhoami(t, format, false)
+		if out != "" || errOut != want || exitStatus(err) != 1 {
+			t.Errorf("%s: stdout %q, stderr %q, exit status %d", format, out, errOut, exitStatus(err))
+		}
+		// --map-http-status still sees the status.
+		var apiErr *core.APIError
+		if !errors.As(err, &apiErr) || apiErr.StatusCode != http.StatusUnauthorized {
+			t.Errorf("%s: got %v", format, err)
+		}
 	}
-	if out != "" && !strings.HasPrefix(out, "Usage:") {
-		t.Errorf("unexpected output %q", out)
+}
+
+func TestWhoamiTokenRefreshFailureAsksToLogInAgain(t *testing.T) {
+	// The SDK reports a failed refresh as an API error without the
+	// response; Python's refresh raises an AuthAPIError, which whoami
+	// catches too.
+	auth := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/v2/oauth2/token" {
+			t.Errorf("unexpected request %s", r.URL.Path)
+		}
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusBadRequest)
+		_, _ = io.WriteString(w, `{"error": "invalid_grant"}`)
+	}))
+	t.Cleanup(auth.Close)
+	orig := userInfoConfig
+	userInfoConfig = func(context.Context) (*core.Config, error) {
+		return &core.Config{
+			BaseURL:    auth.URL + "/v2",
+			Authorizer: authorizers.NewRefreshTokenAuthorizer("refresh", "client", "", authorizers.WithAuthBaseURL(auth.URL)),
+			Scopes:     []string{"openid"},
+		}, nil
+	}
+	t.Cleanup(func() { userInfoConfig = orig })
+
+	out, errOut, err := runWhoami(t, "text", false)
+	if out != "" || errOut != "Unable to get user information. Please try logging in again.\n" || exitStatus(err) != 1 {
+		t.Errorf("stdout %q, stderr %q, exit status %d", out, errOut, exitStatus(err))
+	}
+}
+
+func TestWhoamiNetworkErrorGoesToTheHooks(t *testing.T) {
+	// Python catches only AuthAPIError; a failed connection is reported by
+	// the globus_error_hook.
+	srv := httptest.NewServer(http.NotFoundHandler())
+	srv.Close()
+	orig := userInfoConfig
+	userInfoConfig = func(context.Context) (*core.Config, error) {
+		return &core.Config{BaseURL: srv.URL + "/v2", AccessToken: "auth-token", Scopes: []string{"openid"},
+			RetryConfig: &core.RetryConfig{MaxRetries: 0}}, nil
+	}
+	t.Cleanup(func() { userInfoConfig = orig })
+
+	_, errOut, err := runWhoami(t, "text", false)
+	if !strings.HasPrefix(errOut, "Globus CLI Error: A Globus Error Occurred.\n") ||
+		!strings.Contains(errOut, "GlobusConnectionError") || exitStatus(err) != 1 {
+		t.Errorf("stderr %q, exit status %d", errOut, exitStatus(err))
+	}
+}
+
+func TestWhoamiMissingLogin(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home) // os.UserHomeDir on Windows
+	t.Setenv("GLOBUS_CLIENT_ID", "")
+	viper.Set("profile", "")
+	t.Cleanup(func() { viper.Set("profile", "") })
+
+	out, errOut, err := runWhoami(t, "text", false)
+	want := "MissingLoginError: Missing login for Globus Auth.\nPlease run:\n\n  globus login\n\n"
+	if out != "" || errOut != want || exitStatus(err) != 4 {
+		t.Errorf("stdout %q, stderr %q, exit status %d", out, errOut, exitStatus(err))
 	}
 }

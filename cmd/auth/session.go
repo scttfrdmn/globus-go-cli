@@ -43,62 +43,6 @@ func loadClientCreds() (clientID, clientSecret string, err error) {
 	return clientCfg.ClientID, clientCfg.ClientSecret, nil
 }
 
-// sessionUpdateCmd returns the `session update` command: it re-runs the login
-// flow with session-enforcement parameters so Globus Auth forces step-up
-// re-authentication of specific identities/domains or per an auth policy.
-func sessionUpdateCmd() *cobra.Command {
-	var (
-		identities []string
-		domain     string
-		policies   []string
-		mfa        bool
-		scopes     []string
-	)
-	cmd := &cobra.Command{
-		Use:   "update",
-		Short: "Update your session by re-authenticating",
-		Long: `Update your current CLI auth session by re-authenticating. You can require
-specific identities, a single identity-provider domain, authentication
-policies, or MFA. This starts a browser/paste-code login flow like 'login'.`,
-		Args: cobra.NoArgs,
-		RunE: func(cmd *cobra.Command, args []string) error {
-			if domain != "" && len(identities) > 0 {
-				return fmt.Errorf("--domain is mutually exclusive with --identity")
-			}
-			profile := viper.GetString("profile")
-			clientID, clientSecret, err := loadClientCreds()
-			if err != nil {
-				return err
-			}
-
-			sp := &globusauth.SessionParams{
-				RequiredIdentities: identities,
-				RequiredPolicies:   policies,
-				RequiredMFA:        mfa,
-			}
-			if domain != "" {
-				sp.RequiredSingleDomain = []string{domain}
-			}
-
-			// Re-auth for the auth resource server (openid identity scopes),
-			// plus any additional scopes requested with --scope.
-			scope, _ := globusauth.Scope(globusauth.ServiceAuth)
-			reqScopes := append([]string{scope}, scopes...)
-			if _, err := globusauth.SessionLogin(cmd.Context(), profile, clientID, clientSecret, reqScopes, sp); err != nil {
-				return fmt.Errorf("session update failed: %w", err)
-			}
-			fmt.Fprintln(cmd.OutOrStdout(), "Session updated.")
-			return nil
-		},
-	}
-	cmd.Flags().StringSliceVar(&identities, "identity", nil, "Require re-authentication of these identity IDs/usernames")
-	cmd.Flags().StringVar(&domain, "domain", "", "Require an identity from this single domain (mutually exclusive with --identity)")
-	cmd.Flags().StringSliceVar(&policies, "policy", nil, "Comma-separated authentication policy UUIDs to satisfy")
-	cmd.Flags().BoolVar(&mfa, "mfa", false, "Require multi-factor authentication")
-	cmd.Flags().StringArrayVar(&scopes, "scope", nil, "One or more additional scope strings to request during authentication (repeatable)")
-	return cmd
-}
-
 // sessionConsentCmd returns the `session consent` command: it runs the login
 // flow requesting one or more explicit scopes, granting those consents.
 func sessionConsentCmd() *cobra.Command {

@@ -52,6 +52,7 @@ cat also accept the owning ENDPOINT_ID before the COLLECTION_ID, and
 		collectionRoleCmd(),
 		collectionCatCmd(),
 	)
+	suggestCommands(collectionCmd)
 
 	return collectionCmd
 }

@@ -55,6 +55,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `UNAUTHORIZED` and Transfer `AuthenticationFailed` say to run `globus
   login`; a failed connection prints a `Globus Error` block. Exit status is
   1, and `--map-http-status` still wins.
+- **Login errors print as in Python** (#113). A command run without a
+  stored login prints Python's `MissingLoginError: Missing login for Globus
+  Transfer.` (Auth, Groups, Search, Flows, Timers, Compute, or the resource
+  server's ID) and `Please run: globus login` (`globus login --scopes
+  timers` for Timers, which a plain login doesn't request), with exit
+  status 4, instead of `Error: not logged in: ...`. `session update` checks
+  the Auth login first, as Python's does. `whoami` prints Python's "Unable
+  to get user information. Please try logging in again." when userinfo
+  fails with an Auth error (a failed token refresh too) and exits 1. An
+  endpoint or collection of the wrong type for a `collection` or `gcs`
+  command prints Python's two-line explanation and the command to run
+  instead (`globus endpoint show ID`, `globus gcp update mapped ID`, ...) or
+  that the operation isn't supported, with exit status 3.
+  `collection create guest` checks that the ID is a collection before
+  checking that it is a mapped one, as Python does.
 
 ### Fixed
 - **Text tables line up and use Python's layout** (#102). Tables printed
@@ -109,6 +124,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   json`). `run show` gains `--include-flow-description`, `start --wait`
   prints the run once it has ended, and `create` sends an empty input schema
   when no `--schema-file` is given, as Python does, instead of failing.
+- **`session update` works as Python's** (#103), so the `globus session
+  update IDENTITY...` that session-timeout errors suggest now runs. It
+  takes identity IDs, usernames or domains as arguments, `--all` (every
+  identity in your identity set, from userinfo), `--policy`
+  (comma-separated), `--scope` and `--no-local-server`. IDs and usernames
+  must be in your identity set (each one that isn't is named, and the
+  command exits 1); domains can't be mixed with them. Using none, or more
+  than one, of IDENTITY values, `--all` and `--policy` is a usage error
+  (exit 2), checked before any request. The flow sends Python's
+  `session_message`, requests a full login's scopes, and ends with
+  Python's "You have successfully updated your CLI session." `--identity`,
+  `--domain` and `--mfa` still work but are deprecated, and `--policy`
+  given twice uses the last value, as in Python.
 
 ## [4.10.0-3] - 2026-12-06
 
