@@ -4,116 +4,217 @@ package auth
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"io"
+	"net/http"
+	"strings"
 	"time"
 
 	"github.com/spf13/cobra"
 	"github.com/spf13/viper"
 
+	"github.com/scttfrdmn/globus-go-cli/pkg/config"
 	"github.com/scttfrdmn/globus-go-cli/pkg/globusauth"
 	"github.com/scttfrdmn/globus-go-cli/pkg/output"
-	sdkauth "github.com/scttfrdmn/globus-go-sdk/v4/pkg/services/auth"
+	"github.com/scttfrdmn/globus-go-sdk/v4/pkg/core"
 )
 
-var whoamiLinkedIdentities bool
+// missingIdentitySet is Python's message when userinfo has no identity_set,
+// i.e. the Auth token lacks the view_identity_set scope.
+const missingIdentitySet = "Your current login does not have the consents required " +
+	"to view your full identity set. Please log in again " +
+	"to agree to the required consents."
+
+// userInfoConfig returns the Auth client config whoami calls userinfo with. It
+// is a variable so tests can point it at a mock server.
+var userInfoConfig = defaultUserInfoConfig
+
+// defaultUserInfoConfig is the production userInfoConfig: the current
+// profile's stored Auth token.
+func defaultUserInfoConfig(ctx context.Context) (*core.Config, error) {
+	clientCfg, err := config.LoadClientConfig()
+	if err != nil {
+		return nil, fmt.Errorf("failed to load client configuration: %w", err)
+	}
+	cfg, err := globusauth.AuthClientConfig(ctx, viper.GetString("profile"), clientCfg.ClientID, clientCfg.ClientSecret)
+	if err != nil {
+		return nil, fmt.Errorf("not logged in: %w", err)
+	}
+	return cfg, nil
+}
 
 // WhoamiCmd returns the whoami command
 func WhoamiCmd() *cobra.Command {
-	// whoamiCmd represents the whoami command
+	var linkedIdentities bool
+
 	whoamiCmd := &cobra.Command{
 		Use:   "whoami",
-		Short: "Display the current user",
-		Long: `Display information about the current logged-in user.
+		Short: "Show the currently logged-in identity",
+		Long: `Display information for the currently logged-in user.
 
-This command shows details about your Globus identity based on your
-current tokens.`,
+Note: this output is not affected by sessions in any way. For information on
+which of your identities are in session use 'globus session show'.
+
+If no options are given the default output is just the preferred username of
+the logged in identity.
+
+If --linked-identities is given the output will be each username in the
+logged-in user's identity set. The identity set comes from Globus Auth's
+userinfo, which includes it only if you consented to view it when you logged
+in; log in again if whoami says the consent is missing.
+
+If --verbose is given, the Username, Name, ID and Email fields are output,
+either in a record format or a table format if --linked-identities is also
+given.
+
+Examples:
+  globus whoami -v
+  globus whoami --linked-identities`,
+		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
-			if whoamiLinkedIdentities {
-				return whoamiLinked(cmd)
-			}
-			return whoami(cmd)
+			return whoami(cmd, linkedIdentities)
 		},
 	}
 
-	whoamiCmd.Flags().BoolVar(&whoamiLinkedIdentities, "linked-identities", false, "Also show identities linked to the currently logged-in primary identity")
+	whoamiCmd.Flags().BoolVar(&linkedIdentities, "linked-identities", false, "Also show identities linked to the currently logged-in primary identity.")
 
 	return whoamiCmd
 }
 
-// whoami handles the whoami command
-func whoami(cmd *cobra.Command) error {
-	// Get the current profile
-	profile := viper.GetString("profile")
-	fmt.Printf("Using profile: %s\n", profile)
-
+// whoami prints the caller's userinfo as Python globus-cli does: by default
+// the preferred username, with -v a record, and with -F json the whole
+// document. --linked-identities prints userinfo's identity_set instead (the
+// usernames, a table with -v, or the list with -F json).
+func whoami(cmd *cobra.Command, linked bool) error {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
-	authClient, err := getClient(ctx)
+	doc, err := fetchUserInfo(ctx)
 	if err != nil {
 		return err
 	}
 
-	// The OIDC userinfo endpoint returns the caller's identity directly.
-	userInfo, err := authClient.GetUserInfo(ctx)
-	if err != nil {
-		return fmt.Errorf("failed to get user identity: %w", err)
+	out := cmd.OutOrStdout()
+	output.PrintCommandHint(out, cmd.ErrOrStderr(),
+		"For information on which identities are in session see\n  globus session show\n")
+
+	formatter := output.NewFormatter(viper.GetString("format"), out)
+	verbose := viper.GetBool("verbose") && !viper.GetBool("quiet")
+	fields := []struct{ name, key string }{
+		{"Username", "preferred_username"}, {"Name", "name"}, {"ID", "sub"}, {"Email", "email"},
 	}
 
-	fmt.Println("\nCurrent User:")
-	fmt.Printf("  Username: %s\n", userInfo.PreferredUsername)
-	fmt.Printf("  Identity ID: %s\n", userInfo.Sub)
-	fmt.Printf("  Email: %s\n", userInfo.Email)
-	fmt.Printf("  Name: %s\n", userInfo.Name)
-	if userInfo.Organization != "" {
-		fmt.Printf("  Organization: %s\n", userInfo.Organization)
-	}
-
-	// Show token expiry for the auth resource server from the stored tokens.
-	if td, terr := globusauth.TokenFor(profile, globusauth.ServiceAuth); terr == nil {
-		fmt.Println("\nToken Information:")
-		fmt.Printf("  Expires At: %s\n", td.ExpiresAt.Format(time.RFC3339))
-		fmt.Printf("  Expires In: %s\n", time.Until(td.ExpiresAt).Round(time.Second))
-	}
-
-	return nil
-}
-
-// whoamiLinked shows the identities linked to the caller's primary identity by
-// introspecting the stored auth token with include=identity_set_detail.
-func whoamiLinked(cmd *cobra.Command) error {
-	profile := viper.GetString("profile")
-
-	td, err := globusauth.TokenFor(profile, globusauth.ServiceAuth)
-	if err != nil {
-		return fmt.Errorf("not logged in: %w", err)
-	}
-
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-	defer cancel()
-
-	// Introspection authenticates the client with Basic auth.
-	authClient, err := newIntrospectAuthClient(ctx)
-	if err != nil {
-		return fmt.Errorf("failed to create auth client: %w", err)
-	}
-
-	intro, err := authClient.IntrospectToken(ctx, td.AccessToken, &sdkauth.IntrospectOptions{Include: "identity_set_detail"})
-	if err != nil {
-		return fmt.Errorf("failed to introspect token: %w", err)
-	}
-
-	format := viper.GetString("format")
-	formatter := output.NewFormatter(format, cmd.OutOrStdout())
-	if formatter.Format == output.FormatJSON || formatter.Format == output.FormatUnix {
-		return formatter.FormatOutput(intro.IdentitySetDetail, nil)
-	}
-
-	if len(intro.IdentitySetDetail) == 0 {
-		fmt.Fprintln(cmd.OutOrStdout(), "No linked identities found.")
+	if !linked {
+		switch {
+		case formatter.Format != output.FormatText:
+			return formatter.FormatOutput(doc, nil)
+		case verbose:
+			record := make([][2]string, len(fields))
+			for i, f := range fields {
+				record[i] = [2]string{f.name, pyStr(doc[f.key])}
+			}
+			printRecord(out, record)
+		default:
+			username, _ := doc["preferred_username"].(string)
+			fmt.Fprintln(out, username)
+		}
 		return nil
 	}
 
-	headers := []string{"ID", "Username", "Name", "Email", "IdentityProvider"}
-	return formatter.FormatOutput(intro.IdentitySetDetail, headers)
+	identities, ok := doc["identity_set"].([]interface{})
+	if !ok {
+		// Python's KeyError path: a message on stderr, and success.
+		fmt.Fprintln(cmd.ErrOrStderr(), missingIdentitySet)
+		return nil
+	}
+	switch {
+	case formatter.Format != output.FormatText:
+		return formatter.FormatOutput(identities, nil)
+	case verbose:
+		// The identity_set fields are named "username", not
+		// "preferred_username".
+		fields[0].key = "username"
+		headers := make([]string, len(fields))
+		for i, f := range fields {
+			headers[i] = f.name
+		}
+		rows := make([][]string, len(identities))
+		for i, identity := range identities {
+			entry, _ := identity.(map[string]interface{})
+			rows[i] = make([]string, len(fields))
+			for j, f := range fields {
+				rows[i][j] = pyStr(entry[f.key])
+			}
+		}
+		return output.PrintTable(out, headers, rows)
+	default:
+		usernames := make([]string, len(identities))
+		for i, identity := range identities {
+			entry, _ := identity.(map[string]interface{})
+			usernames[i], _ = entry["username"].(string)
+		}
+		fmt.Fprintln(out, strings.Join(usernames, "\n"))
+		return nil
+	}
+}
+
+// fetchUserInfo returns Globus Auth's userinfo document (GET
+// /v2/oauth2/userinfo) as decoded JSON. It is kept generic rather than
+// decoded into auth.UserInfo so -F json prints every field Auth returned,
+// nulls included, and text output can render a null as Python does.
+func fetchUserInfo(ctx context.Context) (map[string]interface{}, error) {
+	cfg, err := userInfoConfig(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if cfg.BaseURL == "" {
+		cfg.BaseURL = "https://auth.globus.org/v2"
+	}
+	client, err := core.NewClient(cfg)
+	if err != nil {
+		return nil, fmt.Errorf("failed to create auth client: %w", err)
+	}
+
+	var doc map[string]interface{}
+	if err := client.DoRequest(ctx, http.MethodGet, "/oauth2/userinfo", nil, nil, &doc); err != nil {
+		var apiErr *core.APIError
+		if errors.As(err, &apiErr) {
+			// An Auth error most likely means the login is stale.
+			return nil, fmt.Errorf("Unable to get user information. Please try logging in again: %w", err)
+		}
+		return nil, fmt.Errorf("failed to get user information: %w", err)
+	}
+	return doc, nil
+}
+
+// pyStr renders a JSON value as the Python CLI's default field formatter
+// does: null, or a missing key, is "None".
+func pyStr(v interface{}) string {
+	switch v := v.(type) {
+	case nil:
+		return "None"
+	case string:
+		return v
+	case bool:
+		if v {
+			return "True"
+		}
+		return "False"
+	default:
+		return fmt.Sprint(v)
+	}
+}
+
+// printRecord prints key/value pairs as an aligned record, like the Python
+// CLI's RECORD text mode: each key and its colon padded to the longest key
+// plus two.
+func printRecord(w io.Writer, fields [][2]string) {
+	width := 0
+	for _, f := range fields {
+		width = max(width, len(f[0]))
+	}
+	for _, f := range fields {
+		fmt.Fprintf(w, "%-*s%s\n", width+2, f[0]+":", f[1])
+	}
 }

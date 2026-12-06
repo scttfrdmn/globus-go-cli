@@ -33,14 +33,15 @@ Make authenticated raw HTTP requests to Globus service APIs.
 
 Each subcommand targets one service and takes an HTTP METHOD and a PATH,
 issuing the request with the current profile's stored token for that service
-and printing the JSON response. This is an escape hatch for endpoints not yet
+and printing the response body. This is an escape hatch for endpoints not yet
 covered by the typed commands.
 
 Examples:
-  globus api transfer GET /endpoint_search --query filter_fulltext=example
+  globus api transfer GET /endpoint_search -Q filter_fulltext=example
   globus api groups GET /groups/GROUP_ID
-  globus api flows POST /flows --body '{"title":"my flow"}'
-  globus api gcs ENDPOINT_ID GET /storage_gateways
+  globus api flows POST /flows --body '{"title": "my flow"}'
+  globus api search POST /v1/index/INDEX_ID/search --body-file query.json
+  globus api gcs ENDPOINT_ID GET /storage_gateways -F json
 
 Usage:
   globus api [command]
@@ -64,15 +65,38 @@ Use "globus api [command] --help" for more information about a command.
 Make a raw, authenticated HTTP request to the Globus auth API.
 
 METHOD is an HTTP verb (HEAD, GET, PUT, POST, PATCH, DELETE). PATH is the
-request path relative to https://auth.globus.org/v2 (a leading slash is optional; any version prefix in
-the base URL is preserved). The JSON response is printed to stdout.
+request path relative to
+
+    https://auth.globus.org/v2
+
+A leading slash is optional, and a query string in PATH is merged with any
+-Q/--query-param values.
+
+A PATH that already starts with /v2, as the Python CLI's auth paths do, is
+not prefixed again.
+
+The response body is printed as-is. With -F json it is pretty-printed as
+JSON (null if the body is not JSON) and --jmespath applies to it. With -v,
+the HTTP status line and the response headers are printed first.
+
+An error response (4xx or 5xx) fails the command, and --map-http-status can
+map its status to an exit code; with --allow-errors the error body is printed
+instead and the command succeeds. Redirects are not followed unless
+--allow-redirects (-L) is given.
 
 Usage:
   globus api auth METHOD PATH [flags]
 
 Flags:
-      --body string         Raw JSON request body
-      --query stringArray   Query parameter as key=value (repeatable)
+      --allow-errors                            Allow error responses (4xx and 5xx) to be displayed without triggering normal error handling
+  -L, --allow-redirects                         If the server responds with a redirect (a 3xx response with a Location header), follow the redirect. By default, redirects are not followed. Also spelled --location
+      --body text                               A request body to include, as text
+      --body-file FILENAME                      A request body to include, as a file (FILENAME, or - for stdin). Mutually exclusive with --body
+      --content-type json|form|text|none|auto   Use a specific Content-Type header for the request: json|form|text|none|auto. The default (auto) detects a content type from the data being included in the request body, while the other names refer to common data encodings. Any explicit Content-Type header set via '--header' will override this (default "auto")
+  -H, --header Key:Value                        A header, specified as Key:Value (one space after the colon is dropped, so 'Key: Value' works). Use this option multiple times to pass multiple headers.
+      --no-retry                                Disable built-in request retries
+  -Q, --query-param Key=Value                   A query parameter, given as Key=Value. Use this option multiple times to pass multiple query parameters.
+      --scope-string string                     A scope string that will be used when making the api call. At present, only supported for confidential-client based authorization (a client-credentials login, which the Go CLI does not have, so it is always rejected). Pass this option multiple times to specify multiple scopes.
 ```
 
 ## globus api compute
@@ -81,15 +105,35 @@ Flags:
 Make a raw, authenticated HTTP request to the Globus compute API.
 
 METHOD is an HTTP verb (HEAD, GET, PUT, POST, PATCH, DELETE). PATH is the
-request path relative to https://compute.api.globus.org (a leading slash is optional; any version prefix in
-the base URL is preserved). The JSON response is printed to stdout.
+request path relative to
+
+    https://compute.api.globus.org
+
+A leading slash is optional, and a query string in PATH is merged with any
+-Q/--query-param values.
+
+The response body is printed as-is. With -F json it is pretty-printed as
+JSON (null if the body is not JSON) and --jmespath applies to it. With -v,
+the HTTP status line and the response headers are printed first.
+
+An error response (4xx or 5xx) fails the command, and --map-http-status can
+map its status to an exit code; with --allow-errors the error body is printed
+instead and the command succeeds. Redirects are not followed unless
+--allow-redirects (-L) is given.
 
 Usage:
   globus api compute METHOD PATH [flags]
 
 Flags:
-      --body string         Raw JSON request body
-      --query stringArray   Query parameter as key=value (repeatable)
+      --allow-errors                            Allow error responses (4xx and 5xx) to be displayed without triggering normal error handling
+  -L, --allow-redirects                         If the server responds with a redirect (a 3xx response with a Location header), follow the redirect. By default, redirects are not followed. Also spelled --location
+      --body text                               A request body to include, as text
+      --body-file FILENAME                      A request body to include, as a file (FILENAME, or - for stdin). Mutually exclusive with --body
+      --content-type json|form|text|none|auto   Use a specific Content-Type header for the request: json|form|text|none|auto. The default (auto) detects a content type from the data being included in the request body, while the other names refer to common data encodings. Any explicit Content-Type header set via '--header' will override this (default "auto")
+  -H, --header Key:Value                        A header, specified as Key:Value (one space after the colon is dropped, so 'Key: Value' works). Use this option multiple times to pass multiple headers.
+      --no-retry                                Disable built-in request retries
+  -Q, --query-param Key=Value                   A query parameter, given as Key=Value. Use this option multiple times to pass multiple query parameters.
+      --scope-string string                     A scope string that will be used when making the api call. At present, only supported for confidential-client based authorization (a client-credentials login, which the Go CLI does not have, so it is always rejected). Pass this option multiple times to specify multiple scopes.
 ```
 
 ## globus api flows
@@ -98,15 +142,35 @@ Flags:
 Make a raw, authenticated HTTP request to the Globus flows API.
 
 METHOD is an HTTP verb (HEAD, GET, PUT, POST, PATCH, DELETE). PATH is the
-request path relative to https://flows.globus.org (a leading slash is optional; any version prefix in
-the base URL is preserved). The JSON response is printed to stdout.
+request path relative to
+
+    https://flows.globus.org
+
+A leading slash is optional, and a query string in PATH is merged with any
+-Q/--query-param values.
+
+The response body is printed as-is. With -F json it is pretty-printed as
+JSON (null if the body is not JSON) and --jmespath applies to it. With -v,
+the HTTP status line and the response headers are printed first.
+
+An error response (4xx or 5xx) fails the command, and --map-http-status can
+map its status to an exit code; with --allow-errors the error body is printed
+instead and the command succeeds. Redirects are not followed unless
+--allow-redirects (-L) is given.
 
 Usage:
   globus api flows METHOD PATH [flags]
 
 Flags:
-      --body string         Raw JSON request body
-      --query stringArray   Query parameter as key=value (repeatable)
+      --allow-errors                            Allow error responses (4xx and 5xx) to be displayed without triggering normal error handling
+  -L, --allow-redirects                         If the server responds with a redirect (a 3xx response with a Location header), follow the redirect. By default, redirects are not followed. Also spelled --location
+      --body text                               A request body to include, as text
+      --body-file FILENAME                      A request body to include, as a file (FILENAME, or - for stdin). Mutually exclusive with --body
+      --content-type json|form|text|none|auto   Use a specific Content-Type header for the request: json|form|text|none|auto. The default (auto) detects a content type from the data being included in the request body, while the other names refer to common data encodings. Any explicit Content-Type header set via '--header' will override this (default "auto")
+  -H, --header Key:Value                        A header, specified as Key:Value (one space after the colon is dropped, so 'Key: Value' works). Use this option multiple times to pass multiple headers.
+      --no-retry                                Disable built-in request retries
+  -Q, --query-param Key=Value                   A query parameter, given as Key=Value. Use this option multiple times to pass multiple query parameters.
+      --scope-string string                     A scope string that will be used when making the api call. At present, only supported for confidential-client based authorization (a client-credentials login, which the Go CLI does not have, so it is always rejected). Pass this option multiple times to specify multiple scopes.
 ```
 
 ## globus api gcs
@@ -121,18 +185,33 @@ PATH is joined onto the manager's API root, as in the Python CLI, so
 
     globus api gcs ENDPOINT_ID GET /endpoint
 
-sends a GET request to https://GCS_MANAGER/api/endpoint. The JSON response is
-printed to stdout.
+sends a GET request to https://GCS_MANAGER/api/endpoint.
 
 The request is authorized with the endpoint's manage_collections consent; if
 it has not been granted yet, you are asked to log in to grant it.
+
+The response body is printed as-is. With -F json it is pretty-printed as
+JSON (null if the body is not JSON) and --jmespath applies to it. With -v,
+the HTTP status line and the response headers are printed first.
+
+An error response (4xx or 5xx) fails the command, and --map-http-status can
+map its status to an exit code; with --allow-errors the error body is printed
+instead and the command succeeds. Redirects are not followed unless
+--allow-redirects (-L) is given.
 
 Usage:
   globus api gcs ENDPOINT_ID METHOD PATH [flags]
 
 Flags:
-      --body string         Raw JSON request body
-      --query stringArray   Query parameter as key=value (repeatable)
+      --allow-errors                            Allow error responses (4xx and 5xx) to be displayed without triggering normal error handling
+  -L, --allow-redirects                         If the server responds with a redirect (a 3xx response with a Location header), follow the redirect. By default, redirects are not followed. Also spelled --location
+      --body text                               A request body to include, as text
+      --body-file FILENAME                      A request body to include, as a file (FILENAME, or - for stdin). Mutually exclusive with --body
+      --content-type json|form|text|none|auto   Use a specific Content-Type header for the request: json|form|text|none|auto. The default (auto) detects a content type from the data being included in the request body, while the other names refer to common data encodings. Any explicit Content-Type header set via '--header' will override this (default "auto")
+  -H, --header Key:Value                        A header, specified as Key:Value (one space after the colon is dropped, so 'Key: Value' works). Use this option multiple times to pass multiple headers.
+      --no-retry                                Disable built-in request retries
+  -Q, --query-param Key=Value                   A query parameter, given as Key=Value. Use this option multiple times to pass multiple query parameters.
+      --scope-string string                     A scope string that will be used when making the api call. At present, only supported for confidential-client based authorization (a client-credentials login, which the Go CLI does not have, so it is always rejected). Pass this option multiple times to specify multiple scopes.
 ```
 
 ## globus api groups
@@ -141,15 +220,38 @@ Flags:
 Make a raw, authenticated HTTP request to the Globus groups API.
 
 METHOD is an HTTP verb (HEAD, GET, PUT, POST, PATCH, DELETE). PATH is the
-request path relative to https://groups.api.globus.org/v2 (a leading slash is optional; any version prefix in
-the base URL is preserved). The JSON response is printed to stdout.
+request path relative to
+
+    https://groups.api.globus.org/v2
+
+A leading slash is optional, and a query string in PATH is merged with any
+-Q/--query-param values.
+
+A PATH that already starts with /v2, as the Python CLI's groups paths do, is
+not prefixed again.
+
+The response body is printed as-is. With -F json it is pretty-printed as
+JSON (null if the body is not JSON) and --jmespath applies to it. With -v,
+the HTTP status line and the response headers are printed first.
+
+An error response (4xx or 5xx) fails the command, and --map-http-status can
+map its status to an exit code; with --allow-errors the error body is printed
+instead and the command succeeds. Redirects are not followed unless
+--allow-redirects (-L) is given.
 
 Usage:
   globus api groups METHOD PATH [flags]
 
 Flags:
-      --body string         Raw JSON request body
-      --query stringArray   Query parameter as key=value (repeatable)
+      --allow-errors                            Allow error responses (4xx and 5xx) to be displayed without triggering normal error handling
+  -L, --allow-redirects                         If the server responds with a redirect (a 3xx response with a Location header), follow the redirect. By default, redirects are not followed. Also spelled --location
+      --body text                               A request body to include, as text
+      --body-file FILENAME                      A request body to include, as a file (FILENAME, or - for stdin). Mutually exclusive with --body
+      --content-type json|form|text|none|auto   Use a specific Content-Type header for the request: json|form|text|none|auto. The default (auto) detects a content type from the data being included in the request body, while the other names refer to common data encodings. Any explicit Content-Type header set via '--header' will override this (default "auto")
+  -H, --header Key:Value                        A header, specified as Key:Value (one space after the colon is dropped, so 'Key: Value' works). Use this option multiple times to pass multiple headers.
+      --no-retry                                Disable built-in request retries
+  -Q, --query-param Key=Value                   A query parameter, given as Key=Value. Use this option multiple times to pass multiple query parameters.
+      --scope-string string                     A scope string that will be used when making the api call. At present, only supported for confidential-client based authorization (a client-credentials login, which the Go CLI does not have, so it is always rejected). Pass this option multiple times to specify multiple scopes.
 ```
 
 ## globus api search
@@ -158,15 +260,38 @@ Flags:
 Make a raw, authenticated HTTP request to the Globus search API.
 
 METHOD is an HTTP verb (HEAD, GET, PUT, POST, PATCH, DELETE). PATH is the
-request path relative to https://search.api.globus.org/v1 (a leading slash is optional; any version prefix in
-the base URL is preserved). The JSON response is printed to stdout.
+request path relative to
+
+    https://search.api.globus.org/v1
+
+A leading slash is optional, and a query string in PATH is merged with any
+-Q/--query-param values.
+
+A PATH that already starts with /v1, as the Python CLI's search paths do, is
+not prefixed again.
+
+The response body is printed as-is. With -F json it is pretty-printed as
+JSON (null if the body is not JSON) and --jmespath applies to it. With -v,
+the HTTP status line and the response headers are printed first.
+
+An error response (4xx or 5xx) fails the command, and --map-http-status can
+map its status to an exit code; with --allow-errors the error body is printed
+instead and the command succeeds. Redirects are not followed unless
+--allow-redirects (-L) is given.
 
 Usage:
   globus api search METHOD PATH [flags]
 
 Flags:
-      --body string         Raw JSON request body
-      --query stringArray   Query parameter as key=value (repeatable)
+      --allow-errors                            Allow error responses (4xx and 5xx) to be displayed without triggering normal error handling
+  -L, --allow-redirects                         If the server responds with a redirect (a 3xx response with a Location header), follow the redirect. By default, redirects are not followed. Also spelled --location
+      --body text                               A request body to include, as text
+      --body-file FILENAME                      A request body to include, as a file (FILENAME, or - for stdin). Mutually exclusive with --body
+      --content-type json|form|text|none|auto   Use a specific Content-Type header for the request: json|form|text|none|auto. The default (auto) detects a content type from the data being included in the request body, while the other names refer to common data encodings. Any explicit Content-Type header set via '--header' will override this (default "auto")
+  -H, --header Key:Value                        A header, specified as Key:Value (one space after the colon is dropped, so 'Key: Value' works). Use this option multiple times to pass multiple headers.
+      --no-retry                                Disable built-in request retries
+  -Q, --query-param Key=Value                   A query parameter, given as Key=Value. Use this option multiple times to pass multiple query parameters.
+      --scope-string string                     A scope string that will be used when making the api call. At present, only supported for confidential-client based authorization (a client-credentials login, which the Go CLI does not have, so it is always rejected). Pass this option multiple times to specify multiple scopes.
 ```
 
 ## globus api timers
@@ -175,8 +300,21 @@ Flags:
 Make a raw, authenticated HTTP request to the Globus timers API.
 
 METHOD is an HTTP verb (HEAD, GET, PUT, POST, PATCH, DELETE). PATH is the
-request path relative to https://timer.automate.globus.org (a leading slash is optional; any version prefix in
-the base URL is preserved). The JSON response is printed to stdout.
+request path relative to
+
+    https://timer.automate.globus.org
+
+A leading slash is optional, and a query string in PATH is merged with any
+-Q/--query-param values.
+
+The response body is printed as-is. With -F json it is pretty-printed as
+JSON (null if the body is not JSON) and --jmespath applies to it. With -v,
+the HTTP status line and the response headers are printed first.
+
+An error response (4xx or 5xx) fails the command, and --map-http-status can
+map its status to an exit code; with --allow-errors the error body is printed
+instead and the command succeeds. Redirects are not followed unless
+--allow-redirects (-L) is given.
 
 Usage:
   globus api timers METHOD PATH [flags]
@@ -185,8 +323,15 @@ Aliases:
   timers, timer
 
 Flags:
-      --body string         Raw JSON request body
-      --query stringArray   Query parameter as key=value (repeatable)
+      --allow-errors                            Allow error responses (4xx and 5xx) to be displayed without triggering normal error handling
+  -L, --allow-redirects                         If the server responds with a redirect (a 3xx response with a Location header), follow the redirect. By default, redirects are not followed. Also spelled --location
+      --body text                               A request body to include, as text
+      --body-file FILENAME                      A request body to include, as a file (FILENAME, or - for stdin). Mutually exclusive with --body
+      --content-type json|form|text|none|auto   Use a specific Content-Type header for the request: json|form|text|none|auto. The default (auto) detects a content type from the data being included in the request body, while the other names refer to common data encodings. Any explicit Content-Type header set via '--header' will override this (default "auto")
+  -H, --header Key:Value                        A header, specified as Key:Value (one space after the colon is dropped, so 'Key: Value' works). Use this option multiple times to pass multiple headers.
+      --no-retry                                Disable built-in request retries
+  -Q, --query-param Key=Value                   A query parameter, given as Key=Value. Use this option multiple times to pass multiple query parameters.
+      --scope-string string                     A scope string that will be used when making the api call. At present, only supported for confidential-client based authorization (a client-credentials login, which the Go CLI does not have, so it is always rejected). Pass this option multiple times to specify multiple scopes.
 ```
 
 ## globus api transfer
@@ -195,18 +340,38 @@ Flags:
 Make a raw, authenticated HTTP request to the Globus transfer API.
 
 METHOD is an HTTP verb (HEAD, GET, PUT, POST, PATCH, DELETE). PATH is the
-request path relative to https://transfer.api.globus.org (a leading slash is optional; any version prefix in
-the base URL is preserved). The JSON response is printed to stdout.
+request path relative to
+
+    https://transfer.api.globus.org/v0.10
+
+A leading slash is optional, and a query string in PATH is merged with any
+-Q/--query-param values.
 
 Transfer paths are relative to /v0.10 (as in the Python CLI), except
 paths starting with /v2/ (Streams), which are sent unchanged.
+
+The response body is printed as-is. With -F json it is pretty-printed as
+JSON (null if the body is not JSON) and --jmespath applies to it. With -v,
+the HTTP status line and the response headers are printed first.
+
+An error response (4xx or 5xx) fails the command, and --map-http-status can
+map its status to an exit code; with --allow-errors the error body is printed
+instead and the command succeeds. Redirects are not followed unless
+--allow-redirects (-L) is given.
 
 Usage:
   globus api transfer METHOD PATH [flags]
 
 Flags:
-      --body string         Raw JSON request body
-      --query stringArray   Query parameter as key=value (repeatable)
+      --allow-errors                            Allow error responses (4xx and 5xx) to be displayed without triggering normal error handling
+  -L, --allow-redirects                         If the server responds with a redirect (a 3xx response with a Location header), follow the redirect. By default, redirects are not followed. Also spelled --location
+      --body text                               A request body to include, as text
+      --body-file FILENAME                      A request body to include, as a file (FILENAME, or - for stdin). Mutually exclusive with --body
+      --content-type json|form|text|none|auto   Use a specific Content-Type header for the request: json|form|text|none|auto. The default (auto) detects a content type from the data being included in the request body, while the other names refer to common data encodings. Any explicit Content-Type header set via '--header' will override this (default "auto")
+  -H, --header Key:Value                        A header, specified as Key:Value (one space after the colon is dropped, so 'Key: Value' works). Use this option multiple times to pass multiple headers.
+      --no-retry                                Disable built-in request retries
+  -Q, --query-param Key=Value                   A query parameter, given as Key=Value. Use this option multiple times to pass multiple query parameters.
+      --scope-string string                     A scope string that will be used when making the api call. At present, only supported for confidential-client based authorization (a client-credentials login, which the Go CLI does not have, so it is always rejected). Pass this option multiple times to specify multiple scopes.
 ```
 
 ## globus config

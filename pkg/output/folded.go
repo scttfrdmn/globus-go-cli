@@ -296,6 +296,38 @@ func (t foldTable) writeFolded(w io.Writer, bold bool) error {
 	return err
 }
 
+// PrintTable writes rows under headers exactly as the Python CLI's table text
+// mode does, for commands that print fixed columns: cells padded to the column
+// width and joined with " | " under a "-+-" rule, folded into a box-drawn grid
+// on a narrow interactive terminal. GLOBUS_CLI_FOLD_TABLES=false selects
+// Python's plain table printer, whose rule is joined with " | " too.
+func PrintTable(w io.Writer, headers []string, rows [][]string) error {
+	t := newFoldTable(headers, rows)
+	widths := t.columnWidths()
+	var lines []string
+
+	if forced, ok := parseBoolEnv(os.Getenv(FoldTablesEnvVar)); ok && !forced {
+		rule := make([]string, len(widths))
+		for i, width := range widths {
+			rule[i] = strings.Repeat("-", width)
+		}
+		lines = append(lines, t.rows[0].serialize(widths, false), strings.Join(rule, " | "))
+	} else {
+		style := textTableStyle(w)
+		if style.fold {
+			if ft := t.fitToWidth(style.width); ft.folded {
+				return ft.writeFolded(w, style.bold)
+			}
+		}
+		lines = append(lines, t.rows[0].serialize(widths, style.bold), separatorLine(widths, sepASCIIHeader))
+	}
+	for _, row := range t.rows[1:] {
+		lines = append(lines, row.serialize(widths, false))
+	}
+	_, err := io.WriteString(w, strings.Join(lines, "\n")+"\n")
+	return err
+}
+
 // formatSubrow lays out one line of cells, padding each to its column width.
 // Missing trailing cells (from uneven folding) are left blank.
 func formatSubrow(cells []string, widths []int, sep, leader, trailer string, bold bool) string {
@@ -326,7 +358,8 @@ func padRight(s string, width int) string {
 type separatorKind int
 
 const (
-	sepBoxTop separatorKind = iota
+	sepASCIIHeader separatorKind = iota
+	sepBoxTop
 	sepBoxHeader
 	sepBoxRow
 	sepIntraRow
@@ -339,11 +372,12 @@ type separatorStyle struct {
 }
 
 var separatorStyles = map[separatorKind]separatorStyle{
-	sepBoxTop:    {fill: "═", leader: "╒═", trailer: "═╕", middle: "╤"},
-	sepBoxHeader: {fill: "═", leader: "╞═", trailer: "═╡", middle: "╪"},
-	sepBoxRow:    {fill: "─", leader: "├─", trailer: "─┤", middle: "┼"},
-	sepIntraRow:  {fill: "─", leader: "├─", trailer: "─┤", middle: "┼"},
-	sepBoxBottom: {fill: "─", leader: "└─", trailer: "─┘", middle: "┴"},
+	sepASCIIHeader: {fill: "-", leader: "", trailer: "", middle: "+"},
+	sepBoxTop:      {fill: "═", leader: "╒═", trailer: "═╕", middle: "╤"},
+	sepBoxHeader:   {fill: "═", leader: "╞═", trailer: "═╡", middle: "╪"},
+	sepBoxRow:      {fill: "─", leader: "├─", trailer: "─┤", middle: "┼"},
+	sepIntraRow:    {fill: "─", leader: "├─", trailer: "─┤", middle: "┼"},
+	sepBoxBottom:   {fill: "─", leader: "└─", trailer: "─┘", middle: "┴"},
 }
 
 // separatorLine draws a rule across columns of the given widths. Rules between

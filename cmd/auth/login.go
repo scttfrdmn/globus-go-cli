@@ -61,15 +61,6 @@ func login(cmd *cobra.Command) error {
 		return fmt.Errorf("failed to load client configuration: %w", err)
 	}
 
-	// Already-logged-in short-circuit: if the transfer resource server has a
-	// valid stored token and --force was not given, do nothing.
-	if !forceLogin {
-		if _, aerr := globusauth.Authorizer(context.Background(), profile, clientCfg.ClientID, clientCfg.ClientSecret, globusauth.ServiceTransfer); aerr == nil {
-			fmt.Println("You are already logged in. Use --force to log in again.")
-			return nil
-		}
-	}
-
 	// Resolve which services to request. Default (no --scopes) is the safe set
 	// that every scope of works with the default native client; Timers is
 	// opt-in because its client-specific scope isn't requestable by a generic
@@ -88,6 +79,15 @@ func login(cmd *cobra.Command) error {
 		if len(unknown) > 0 {
 			return fmt.Errorf("unknown service(s) in --scopes: %v (valid: auth,transfer,groups,search,flows,compute,timers)", unknown)
 		}
+	}
+
+	// Already-logged-in short-circuit: unless --force is given, do nothing if
+	// every requested service has a stored token granted all of its login
+	// scopes. A login from before a scope was added (such as Auth's
+	// view_identity_set) runs again, as in the Python CLI.
+	if !forceLogin && globusauth.HasLogin(profile, services...) {
+		fmt.Println("You are already logged in. Use --force to log in again.")
+		return nil
 	}
 
 	userApp, err := globusauth.NewApp(profile, clientCfg.ClientID, clientCfg.ClientSecret, services...)

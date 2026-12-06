@@ -23,7 +23,41 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `-F json` prints the subscription document without looking up the group,
   as in Python.
 
+- **`globus api` takes Python globus-cli 3.45.0's request options** (#91):
+  `-H/--header`, `--body-file` (`-` reads stdin), `--content-type
+  json|form|text|none|auto` (the default, `auto`, detects JSON and form
+  bodies), `--allow-errors`, `-L/--allow-redirects` (or `--location`),
+  `--no-retry` and `-Q/--query-param` (`--query` still works).
+  `--scope-string` is accepted but, as in Python without a client-credentials
+  login (which the Go CLI does not have), always rejected. Python has no
+  `-i/--include-response-headers`; `-v` prints the headers instead.
+
 ### Changed
+- **`globus api` requests and output follow Python** (#91). `--body` is sent
+  as given instead of being re-encoded, so it no longer has to be JSON. Text
+  output is the raw response body; `-F json` pretty-prints it (`null` when it
+  is not JSON), and `-v` first prints the HTTP status line and the response
+  headers. Redirects are no longer followed unless `-L` is given, and `HEAD`
+  prints an empty line. Auth, Groups and Search paths that already start with
+  their API version (`/v2/...`, `/v1/...`, as Python CLI paths do) are no
+  longer prefixed twice.
+- **`whoami --linked-identities` works with the default native client**
+  (#69). Like Python, it reads userinfo's `identity_set` instead of
+  introspecting the token, so it no longer needs
+  `GLOBUS_CLIENT_ID`/`GLOBUS_CLIENT_SECRET`. The Auth login now also
+  requests `view_identity_set`, which Auth needs to return `identity_set`.
+  **Log in again** to get it: `globus login` now notices a stored login that
+  lacks one of its scopes and runs again (`globus device` needs `--force`).
+  Until then, `whoami --linked-identities` prints Python's message asking you
+  to log in again.
+- **`whoami` output matches Python** (#69): the preferred username alone; with
+  `-v` a Username/Name/ID/Email record (with `--linked-identities`, a table);
+  with `-F json` the userinfo document (with `--linked-identities`, the
+  identity set). The "Using profile" and token-expiry lines are gone.
+- `logout` and `tokens revoke` revoke tokens with the SDK's Auth client
+  (`auth.NewNativeAppClient`, or Basic auth for a confidential client)
+  instead of a hand-built request (#91). The requests are unchanged: one
+  attempt per token, `client_id` in the body for a native client.
 - SDK pinned to **globus-go-sdk v4.10.0-4** (#91), which fixes globus-go-sdk
   #86–#92. GCS booleans the service leaves out now print `None` (or are
   hidden, as in Python, on `collection show`) instead of `False`.

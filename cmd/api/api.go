@@ -5,16 +5,14 @@
 // group. It mirrors the Python Globus CLI's `globus api <service> <METHOD>
 // <PATH>` (and `globus api gcs <ENDPOINT_ID> <METHOD> <PATH>`): each
 // subcommand issues an authenticated raw HTTP request to a Globus service API
-// and prints the JSON response. It is an escape hatch for calling endpoints the
-// typed commands do not yet cover.
+// and prints the response body. It is an escape hatch for calling endpoints
+// the typed commands do not yet cover.
 package api
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 	"net/http"
-	"net/url"
 	"strings"
 	"time"
 
@@ -23,7 +21,6 @@ import (
 
 	"github.com/scttfrdmn/globus-go-cli/pkg/config"
 	"github.com/scttfrdmn/globus-go-cli/pkg/globusauth"
-	"github.com/scttfrdmn/globus-go-cli/pkg/output"
 	"github.com/scttfrdmn/globus-go-sdk/v4/pkg/core"
 	"github.com/scttfrdmn/globus-go-sdk/v4/pkg/services/gcs"
 	"github.com/scttfrdmn/globus-go-sdk/v4/pkg/services/transfer"
@@ -31,14 +28,15 @@ import (
 
 // serviceSpec describes one "globus api <service>" subcommand: the CLI name,
 // the globusauth.Service used to mint a token, and the base URL relative paths
-// resolve against. Base URLs match the v4 SDK's service defaults. For auth,
-// groups, and search the base already includes a version segment (/v2, /v1);
-// PATH is joined onto it as given.
+// resolve against.
 type serviceSpec struct {
 	name    string
 	aliases []string
 	svc     globusauth.Service
 	baseURL string
+	// version, when set, is the API version prefix resolvePath adds to PATH
+	// (e.g. Transfer's /v0.10). It is shown in help text.
+	version string
 	// resolvePath, when set, maps the user-supplied PATH onto the request
 	// path (e.g. adding Transfer's /v0.10 version prefix).
 	resolvePath func(path string) string
@@ -48,11 +46,15 @@ type serviceSpec struct {
 // mirroring the Python CLI's names ("groups", and "timers" with a hidden
 // "timer" spelling, which is an alias here). "gcs" is added separately because
 // its base URL depends on the endpoint.
+//
+// Auth, Groups, Search and Transfer paths get their API version prefix unless
+// they already carry it, so both the Go CLI's short paths (/api/identities)
+// and the Python CLI's paths (/v2/api/identities) work.
 var specs = []serviceSpec{
-	{name: "auth", svc: globusauth.ServiceAuth, baseURL: "https://auth.globus.org/v2"},
-	{name: "transfer", svc: globusauth.ServiceTransfer, baseURL: "https://transfer.api.globus.org", resolvePath: transferPath},
-	{name: "groups", svc: globusauth.ServiceGroups, baseURL: "https://groups.api.globus.org/v2"},
-	{name: "search", svc: globusauth.ServiceSearch, baseURL: "https://search.api.globus.org/v1"},
+	{name: "auth", svc: globusauth.ServiceAuth, baseURL: "https://auth.globus.org", version: "/v2", resolvePath: versionedPath("/v2")},
+	{name: "transfer", svc: globusauth.ServiceTransfer, baseURL: "https://transfer.api.globus.org", version: "/v0.10", resolvePath: transferPath},
+	{name: "groups", svc: globusauth.ServiceGroups, baseURL: "https://groups.api.globus.org", version: "/v2", resolvePath: versionedPath("/v2")},
+	{name: "search", svc: globusauth.ServiceSearch, baseURL: "https://search.api.globus.org", version: "/v1", resolvePath: versionedPath("/v1")},
 	{name: "flows", svc: globusauth.ServiceFlows, baseURL: "https://flows.globus.org"},
 	{name: "timers", aliases: []string{"timer"}, svc: globusauth.ServiceTimers, baseURL: "https://timer.automate.globus.org"},
 	{name: "compute", svc: globusauth.ServiceCompute, baseURL: "https://compute.api.globus.org"},
@@ -124,29 +126,52 @@ func loginConfig(ctx context.Context, svc globusauth.Service) (*core.Config, err
 	return cfg, nil
 }
 
+// versionedPath returns a resolvePath that makes PATH relative to an API
+// version prefix, as the Python CLI does for Transfer (/v0.10) and Groups
+// (/v2). A PATH that already starts with version, or with one of the
+// passthrough prefixes, is sent unchanged, so it is never prefixed twice. A
+// leading slash is optional.
+func versionedPath(version string, passthrough ...string) func(string) string {
+	prefixes := append([]string{version}, passthrough...)
+	return func(path string) string {
+		if !strings.HasPrefix(path, "/") {
+			path = "/" + path
+		}
+		for _, p := range prefixes {
+			if path == p || strings.HasPrefix(path, p+"/") {
+				return path
+			}
+		}
+		return version + path
+	}
+}
+
 // transferPath resolves a Transfer PATH the way the Python CLI does: paths are
 // relative to /v0.10, except /v2/ paths (Streams tunnels and access points),
 // which are left as-is (globus-cli 3.42.0). A path that already carries the
 // /v0.10 prefix is not prefixed twice.
-func transferPath(path string) string {
-	if !strings.HasPrefix(path, "/") {
-		path = "/" + path
-	}
-	for _, versioned := range []string{"/v2", "/v0.10"} {
-		if path == versioned || strings.HasPrefix(path, versioned+"/") {
-			return path
-		}
-	}
-	return "/v0.10" + path
-}
+var transferPath = versionedPath("/v0.10", "/v2")
 
 // pathNote returns any service-specific PATH resolution note for help text.
 func pathNote(spec serviceSpec) string {
-	if spec.name == "transfer" {
+	switch {
+	case spec.name == "transfer":
 		return "\n\nTransfer paths are relative to /v0.10 (as in the Python CLI), except\npaths starting with /v2/ (Streams), which are sent unchanged."
+	case spec.version != "":
+		return fmt.Sprintf("\n\nA PATH that already starts with %s, as the Python CLI's %s paths do, is\nnot prefixed again.", spec.version, spec.name)
 	}
 	return ""
 }
+
+// outputHelp describes how a response is printed, for help text.
+const outputHelp = `The response body is printed as-is. With -F json it is pretty-printed as
+JSON (null if the body is not JSON) and --jmespath applies to it. With -v,
+the HTTP status line and the response headers are printed first.
+
+An error response (4xx or 5xx) fails the command, and --map-http-status can
+map its status to an exit code; with --allow-errors the error body is printed
+instead and the command succeeds. Redirects are not followed unless
+--allow-redirects (-L) is given.`
 
 // APICmd returns the "api" command group with one raw-passthrough subcommand
 // per Globus service. It is exported for wiring into the root command.
@@ -158,14 +183,15 @@ func APICmd() *cobra.Command {
 
 Each subcommand targets one service and takes an HTTP METHOD and a PATH,
 issuing the request with the current profile's stored token for that service
-and printing the JSON response. This is an escape hatch for endpoints not yet
+and printing the response body. This is an escape hatch for endpoints not yet
 covered by the typed commands.
 
 Examples:
-  globus api transfer GET /endpoint_search --query filter_fulltext=example
+  globus api transfer GET /endpoint_search -Q filter_fulltext=example
   globus api groups GET /groups/GROUP_ID
-  globus api flows POST /flows --body '{"title":"my flow"}'
-  globus api gcs ENDPOINT_ID GET /storage_gateways`,
+  globus api flows POST /flows --body '{"title": "my flow"}'
+  globus api search POST /v1/index/INDEX_ID/search --body-file query.json
+  globus api gcs ENDPOINT_ID GET /storage_gateways -F json`,
 	}
 
 	for _, spec := range specs {
@@ -174,18 +200,6 @@ Examples:
 	cmd.AddCommand(newGCSCmd())
 
 	return cmd
-}
-
-// requestFlags are the request options shared by every api subcommand.
-type requestFlags struct {
-	body        string
-	queryParams []string
-}
-
-// bind registers the shared flags on c.
-func (f *requestFlags) bind(c *cobra.Command) {
-	c.Flags().StringVar(&f.body, "body", "", "Raw JSON request body")
-	c.Flags().StringArrayVar(&f.queryParams, "query", nil, "Query parameter as key=value (repeatable)")
 }
 
 // methodArgs requires exactly n positional args, the one at methodIdx being a
@@ -217,10 +231,21 @@ func newServiceCmd(spec serviceSpec) *cobra.Command {
 		Long: fmt.Sprintf(`Make a raw, authenticated HTTP request to the Globus %s API.
 
 METHOD is an HTTP verb (HEAD, GET, PUT, POST, PATCH, DELETE). PATH is the
-request path relative to %s (a leading slash is optional; any version prefix in
-the base URL is preserved). The JSON response is printed to stdout.%s`, spec.name, spec.baseURL, pathNote(spec)),
+request path relative to
+
+    %s%s
+
+A leading slash is optional, and a query string in PATH is merged with any
+-Q/--query-param values.%s
+
+%s`, spec.name, spec.baseURL, spec.version, pathNote(spec), outputHelp),
 		Args: methodArgs(2, 0),
 		RunE: func(cmd *cobra.Command, args []string) error {
+			req, err := flags.rawRequest(cmd, args[0], args[1], spec.resolvePath)
+			if err != nil {
+				return err
+			}
+
 			ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 			defer cancel()
 
@@ -228,7 +253,7 @@ the base URL is preserved). The JSON response is printed to stdout.%s`, spec.nam
 			if err != nil {
 				return err
 			}
-			return doRequest(ctx, cmd, cfg, args[0], args[1], flags, spec.resolvePath)
+			return send(ctx, cmd, cfg, req)
 		},
 	}
 
@@ -253,13 +278,19 @@ PATH is joined onto the manager's API root, as in the Python CLI, so
 
     globus api gcs ENDPOINT_ID GET /endpoint
 
-sends a GET request to https://GCS_MANAGER/api/endpoint. The JSON response is
-printed to stdout.
+sends a GET request to https://GCS_MANAGER/api/endpoint.
 
 The request is authorized with the endpoint's manage_collections consent; if
-it has not been granted yet, you are asked to log in to grant it.`,
+it has not been granted yet, you are asked to log in to grant it.
+
+` + outputHelp,
 		Args: methodArgs(3, 1),
 		RunE: func(cmd *cobra.Command, args []string) error {
+			req, err := flags.rawRequest(cmd, args[1], args[2], nil)
+			if err != nil {
+				return err
+			}
+
 			ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 			defer cancel()
 
@@ -273,7 +304,7 @@ it has not been granted yet, you are asked to log in to grant it.`,
 				return err
 			}
 			cfg.BaseURL = strings.TrimRight(managerURL, "/") + "/api"
-			return doRequest(ctx, cmd, cfg, args[1], args[2], flags, nil)
+			return send(ctx, cmd, cfg, req)
 		},
 	}
 
@@ -295,74 +326,4 @@ func resolveManagerURL(ctx context.Context, endpointID string) (string, error) {
 		return "", fmt.Errorf("endpoint %s is not a Globus Connect Server v5 endpoint (gcs_manager_url is missing or malformed: %q)", endpointID, ep.GCSManagerURL)
 	}
 	return ep.GCSManagerURL, nil
-}
-
-// doRequest sends METHOD rawPath with the shared flags using cfg (whose
-// BaseURL the path is joined onto) and prints the response.
-func doRequest(ctx context.Context, cmd *cobra.Command, cfg *core.Config, method, rawPath string, flags *requestFlags, resolvePath func(string) string) error {
-	method = strings.ToUpper(method)
-
-	client, err := core.NewClient(cfg)
-	if err != nil {
-		return fmt.Errorf("failed to create client: %w", err)
-	}
-
-	// Separate any query string embedded in PATH from the path itself,
-	// then merge in the repeated --query key=value entries.
-	path := rawPath
-	query := url.Values{}
-	if i := strings.IndexByte(rawPath, '?'); i >= 0 {
-		path = rawPath[:i]
-		embedded, perr := url.ParseQuery(rawPath[i+1:])
-		if perr != nil {
-			return fmt.Errorf("invalid query string in path: %w", perr)
-		}
-		for k, vs := range embedded {
-			for _, v := range vs {
-				query.Add(k, v)
-			}
-		}
-	}
-	for _, q := range flags.queryParams {
-		k, v, found := strings.Cut(q, "=")
-		if !found {
-			return fmt.Errorf("invalid --query %q: expected key=value", q)
-		}
-		query.Add(k, v)
-	}
-	if len(query) == 0 {
-		query = nil
-	}
-	if resolvePath != nil {
-		path = resolvePath(path)
-	}
-
-	// Parse --body into a generic value so DoRequest JSON-encodes it.
-	var reqBody interface{}
-	if flags.body != "" {
-		if err := json.Unmarshal([]byte(flags.body), &reqBody); err != nil {
-			return fmt.Errorf("invalid --body JSON: %w", err)
-		}
-	}
-
-	// A HEAD response has no body to decode or print.
-	if method == http.MethodHead {
-		if err := client.DoRequest(ctx, method, path, query, reqBody, nil); err != nil {
-			return fmt.Errorf("request failed: %w", err)
-		}
-		return nil
-	}
-
-	var result interface{}
-	if err := client.DoRequest(ctx, method, path, query, reqBody, &result); err != nil {
-		return fmt.Errorf("request failed: %w", err)
-	}
-
-	// The response is arbitrary JSON, so text output is the JSON document
-	// (Python prints the raw response body in text mode).
-	formatter := output.NewFormatter(viper.GetString("format"), cmd.OutOrStdout())
-	if formatter.Format == output.FormatText {
-		formatter.Format = output.FormatJSON
-	}
-	return formatter.FormatOutput(result, nil)
 }
