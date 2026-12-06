@@ -1801,19 +1801,31 @@
 <a id="__codelineno-6-14" name="__codelineno-6-14" href="#__codelineno-6-14"></a>  globus timer pause TIMER_ID [flags]
 </code></pre></div>
 <h2 id="globus-timer-resume">globus timer resume<a class="headerlink" href="#globus-timer-resume" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>Resume a previously paused timer to restart execution.
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>Resume a timer.
 <a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>
-<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>The timer will begin running again according to its schedule.
-<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a>
-<a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a>Examples:
-<a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a>  # Resume a paused timer
-<a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a>  globus timer resume TIMER_ID
-<a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a>
-<a id="__codelineno-7-9" name="__codelineno-7-9" href="#__codelineno-7-9"></a>  # Resume and verify
-<a id="__codelineno-7-10" name="__codelineno-7-10" href="#__codelineno-7-10"></a>  globus timer resume TIMER_ID &amp;&amp; globus timer show TIMER_ID
-<a id="__codelineno-7-11" name="__codelineno-7-11" href="#__codelineno-7-11"></a>
-<a id="__codelineno-7-12" name="__codelineno-7-12" href="#__codelineno-7-12"></a>Usage:
-<a id="__codelineno-7-13" name="__codelineno-7-13" href="#__codelineno-7-13"></a>  globus timer resume TIMER_ID [flags]
+<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>Before resuming a timer that is inactive because it needs a consent or other
+<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a>authentication, the timer's "inactive reason" is checked, as in the Python
+<a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a>CLI. If you have not granted the consent it needs, or it needs a session
+<a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a>update, the command prints the "globus session" command to run and exits with
+<a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a>status 4 without resuming the timer. After a session update, resume the timer
+<a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a>with --skip-inactive-reason-check. A timer that was inactive for such a reason
+<a id="__codelineno-7-9" name="__codelineno-7-9" href="#__codelineno-7-9"></a>is resumed with your current credentials replacing its own.
+<a id="__codelineno-7-10" name="__codelineno-7-10" href="#__codelineno-7-10"></a>
+<a id="__codelineno-7-11" name="__codelineno-7-11" href="#__codelineno-7-11"></a>Text output is the message the service returns; JSON output is its response
+<a id="__codelineno-7-12" name="__codelineno-7-12" href="#__codelineno-7-12"></a>document.
+<a id="__codelineno-7-13" name="__codelineno-7-13" href="#__codelineno-7-13"></a>
+<a id="__codelineno-7-14" name="__codelineno-7-14" href="#__codelineno-7-14"></a>Examples:
+<a id="__codelineno-7-15" name="__codelineno-7-15" href="#__codelineno-7-15"></a>  # Resume a paused timer
+<a id="__codelineno-7-16" name="__codelineno-7-16" href="#__codelineno-7-16"></a>  globus timer resume TIMER_ID
+<a id="__codelineno-7-17" name="__codelineno-7-17" href="#__codelineno-7-17"></a>
+<a id="__codelineno-7-18" name="__codelineno-7-18" href="#__codelineno-7-18"></a>  # Resume a timer without checking its inactive reason
+<a id="__codelineno-7-19" name="__codelineno-7-19" href="#__codelineno-7-19"></a>  globus timer resume --skip-inactive-reason-check TIMER_ID
+<a id="__codelineno-7-20" name="__codelineno-7-20" href="#__codelineno-7-20"></a>
+<a id="__codelineno-7-21" name="__codelineno-7-21" href="#__codelineno-7-21"></a>Usage:
+<a id="__codelineno-7-22" name="__codelineno-7-22" href="#__codelineno-7-22"></a>  globus timer resume TIMER_ID [flags]
+<a id="__codelineno-7-23" name="__codelineno-7-23" href="#__codelineno-7-23"></a>
+<a id="__codelineno-7-24" name="__codelineno-7-24" href="#__codelineno-7-24"></a>Flags:
+<a id="__codelineno-7-25" name="__codelineno-7-25" href="#__codelineno-7-25"></a>      --skip-inactive-reason-check   Skip the check of the timer's "inactive reason", which is used to determine if additional steps are required to successfully resume the timer.
 </code></pre></div>
 <h2 id="globus-timer-show">globus timer show<a class="headerlink" href="#globus-timer-show" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>Show detailed information about a specific Globus timer.
@@ -1858,7 +1870,7 @@
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 5, 2026 21:15:53 UTC">December 5, 2026</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 6, 2026 21:53:57 UTC">December 6, 2026</span>
   </span>
 
     
