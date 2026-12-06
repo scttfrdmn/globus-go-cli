@@ -1757,71 +1757,135 @@
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>
 <a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>Each subcommand targets one service and takes an HTTP METHOD and a PATH,
 <a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>issuing the request with the current profile's stored token for that service
-<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>and printing the JSON response. This is an escape hatch for endpoints not yet
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>and printing the response body. This is an escape hatch for endpoints not yet
 <a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>covered by the typed commands.
 <a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>
 <a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>Examples:
-<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>  globus api transfer GET /endpoint_search --query filter_fulltext=example
+<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>  globus api transfer GET /endpoint_search -Q filter_fulltext=example
 <a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>  globus api groups GET /groups/GROUP_ID
-<a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>  globus api flows POST /flows --body '{"title":"my flow"}'
-<a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a>  globus api gcs ENDPOINT_ID GET /storage_gateways
-<a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a>
-<a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a>Usage:
-<a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a>  globus api [command]
-<a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a>
-<a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a>Available Commands:
-<a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a>  auth        Make a raw HTTP request to the Globus auth API
-<a id="__codelineno-0-19" name="__codelineno-0-19" href="#__codelineno-0-19"></a>  compute     Make a raw HTTP request to the Globus compute API
-<a id="__codelineno-0-20" name="__codelineno-0-20" href="#__codelineno-0-20"></a>  flows       Make a raw HTTP request to the Globus flows API
-<a id="__codelineno-0-21" name="__codelineno-0-21" href="#__codelineno-0-21"></a>  gcs         Make a raw HTTP request to a GCS endpoint's GCS Manager API
-<a id="__codelineno-0-22" name="__codelineno-0-22" href="#__codelineno-0-22"></a>  groups      Make a raw HTTP request to the Globus groups API
-<a id="__codelineno-0-23" name="__codelineno-0-23" href="#__codelineno-0-23"></a>  search      Make a raw HTTP request to the Globus search API
-<a id="__codelineno-0-24" name="__codelineno-0-24" href="#__codelineno-0-24"></a>  timers      Make a raw HTTP request to the Globus timers API
-<a id="__codelineno-0-25" name="__codelineno-0-25" href="#__codelineno-0-25"></a>  transfer    Make a raw HTTP request to the Globus transfer API
-<a id="__codelineno-0-26" name="__codelineno-0-26" href="#__codelineno-0-26"></a>
-<a id="__codelineno-0-27" name="__codelineno-0-27" href="#__codelineno-0-27"></a>Use "globus api [command] --help" for more information about a command.
+<a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>  globus api flows POST /flows --body '{"title": "my flow"}'
+<a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a>  globus api search POST /v1/index/INDEX_ID/search --body-file query.json
+<a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a>  globus api gcs ENDPOINT_ID GET /storage_gateways -F json
+<a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a>
+<a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a>Usage:
+<a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a>  globus api [command]
+<a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a>
+<a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a>Available Commands:
+<a id="__codelineno-0-19" name="__codelineno-0-19" href="#__codelineno-0-19"></a>  auth        Make a raw HTTP request to the Globus auth API
+<a id="__codelineno-0-20" name="__codelineno-0-20" href="#__codelineno-0-20"></a>  compute     Make a raw HTTP request to the Globus compute API
+<a id="__codelineno-0-21" name="__codelineno-0-21" href="#__codelineno-0-21"></a>  flows       Make a raw HTTP request to the Globus flows API
+<a id="__codelineno-0-22" name="__codelineno-0-22" href="#__codelineno-0-22"></a>  gcs         Make a raw HTTP request to a GCS endpoint's GCS Manager API
+<a id="__codelineno-0-23" name="__codelineno-0-23" href="#__codelineno-0-23"></a>  groups      Make a raw HTTP request to the Globus groups API
+<a id="__codelineno-0-24" name="__codelineno-0-24" href="#__codelineno-0-24"></a>  search      Make a raw HTTP request to the Globus search API
+<a id="__codelineno-0-25" name="__codelineno-0-25" href="#__codelineno-0-25"></a>  timers      Make a raw HTTP request to the Globus timers API
+<a id="__codelineno-0-26" name="__codelineno-0-26" href="#__codelineno-0-26"></a>  transfer    Make a raw HTTP request to the Globus transfer API
+<a id="__codelineno-0-27" name="__codelineno-0-27" href="#__codelineno-0-27"></a>
+<a id="__codelineno-0-28" name="__codelineno-0-28" href="#__codelineno-0-28"></a>Use "globus api [command] --help" for more information about a command.
 </code></pre></div>
 <h2 id="globus-api-auth">globus api auth<a class="headerlink" href="#globus-api-auth" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>Make a raw, authenticated HTTP request to the Globus auth API.
 <a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>
 <a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>METHOD is an HTTP verb (HEAD, GET, PUT, POST, PATCH, DELETE). PATH is the
-<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>request path relative to https://auth.globus.org/v2 (a leading slash is optional; any version prefix in
-<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>the base URL is preserved). The JSON response is printed to stdout.
-<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>
-<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>Usage:
-<a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>  globus api auth METHOD PATH [flags]
-<a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a>
-<a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a>Flags:
-<a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a>      --body string         Raw JSON request body
-<a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a>      --query stringArray   Query parameter as key=value (repeatable)
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>request path relative to
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>
+<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>    https://auth.globus.org/v2
+<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>
+<a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>A leading slash is optional, and a query string in PATH is merged with any
+<a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a>-Q/--query-param values.
+<a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a>
+<a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a>A PATH that already starts with /v2, as the Python CLI's auth paths do, is
+<a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a>not prefixed again.
+<a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a>
+<a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a>The response body is printed as-is. With -F json it is pretty-printed as
+<a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a>JSON (null if the body is not JSON) and --jmespath applies to it. With -v,
+<a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a>the HTTP status line and the response headers are printed first.
+<a id="__codelineno-1-17" name="__codelineno-1-17" href="#__codelineno-1-17"></a>
+<a id="__codelineno-1-18" name="__codelineno-1-18" href="#__codelineno-1-18"></a>An error response (4xx or 5xx) fails the command, and --map-http-status can
+<a id="__codelineno-1-19" name="__codelineno-1-19" href="#__codelineno-1-19"></a>map its status to an exit code; with --allow-errors the error body is printed
+<a id="__codelineno-1-20" name="__codelineno-1-20" href="#__codelineno-1-20"></a>instead and the command succeeds. Redirects are not followed unless
+<a id="__codelineno-1-21" name="__codelineno-1-21" href="#__codelineno-1-21"></a>--allow-redirects (-L) is given.
+<a id="__codelineno-1-22" name="__codelineno-1-22" href="#__codelineno-1-22"></a>
+<a id="__codelineno-1-23" name="__codelineno-1-23" href="#__codelineno-1-23"></a>Usage:
+<a id="__codelineno-1-24" name="__codelineno-1-24" href="#__codelineno-1-24"></a>  globus api auth METHOD PATH [flags]
+<a id="__codelineno-1-25" name="__codelineno-1-25" href="#__codelineno-1-25"></a>
+<a id="__codelineno-1-26" name="__codelineno-1-26" href="#__codelineno-1-26"></a>Flags:
+<a id="__codelineno-1-27" name="__codelineno-1-27" href="#__codelineno-1-27"></a>      --allow-errors                            Allow error responses (4xx and 5xx) to be displayed without triggering normal error handling
+<a id="__codelineno-1-28" name="__codelineno-1-28" href="#__codelineno-1-28"></a>  -L, --allow-redirects                         If the server responds with a redirect (a 3xx response with a Location header), follow the redirect. By default, redirects are not followed. Also spelled --location
+<a id="__codelineno-1-29" name="__codelineno-1-29" href="#__codelineno-1-29"></a>      --body text                               A request body to include, as text
+<a id="__codelineno-1-30" name="__codelineno-1-30" href="#__codelineno-1-30"></a>      --body-file FILENAME                      A request body to include, as a file (FILENAME, or - for stdin). Mutually exclusive with --body
+<a id="__codelineno-1-31" name="__codelineno-1-31" href="#__codelineno-1-31"></a>      --content-type json|form|text|none|auto   Use a specific Content-Type header for the request: json|form|text|none|auto. The default (auto) detects a content type from the data being included in the request body, while the other names refer to common data encodings. Any explicit Content-Type header set via '--header' will override this (default "auto")
+<a id="__codelineno-1-32" name="__codelineno-1-32" href="#__codelineno-1-32"></a>  -H, --header Key:Value                        A header, specified as Key:Value (one space after the colon is dropped, so 'Key: Value' works). Use this option multiple times to pass multiple headers.
+<a id="__codelineno-1-33" name="__codelineno-1-33" href="#__codelineno-1-33"></a>      --no-retry                                Disable built-in request retries
+<a id="__codelineno-1-34" name="__codelineno-1-34" href="#__codelineno-1-34"></a>  -Q, --query-param Key=Value                   A query parameter, given as Key=Value. Use this option multiple times to pass multiple query parameters.
+<a id="__codelineno-1-35" name="__codelineno-1-35" href="#__codelineno-1-35"></a>      --scope-string string                     A scope string that will be used when making the api call. At present, only supported for confidential-client based authorization (a client-credentials login, which the Go CLI does not have, so it is always rejected). Pass this option multiple times to specify multiple scopes.
 </code></pre></div>
 <h2 id="globus-api-compute">globus api compute<a class="headerlink" href="#globus-api-compute" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>Make a raw, authenticated HTTP request to the Globus compute API.
 <a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>
 <a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>METHOD is an HTTP verb (HEAD, GET, PUT, POST, PATCH, DELETE). PATH is the
-<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>request path relative to https://compute.api.globus.org (a leading slash is optional; any version prefix in
-<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>the base URL is preserved). The JSON response is printed to stdout.
-<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>
-<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a>Usage:
-<a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a>  globus api compute METHOD PATH [flags]
-<a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a>
-<a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a>Flags:
-<a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a>      --body string         Raw JSON request body
-<a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a>      --query stringArray   Query parameter as key=value (repeatable)
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>request path relative to
+<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>
+<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>    https://compute.api.globus.org
+<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a>
+<a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a>A leading slash is optional, and a query string in PATH is merged with any
+<a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a>-Q/--query-param values.
+<a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a>
+<a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a>The response body is printed as-is. With -F json it is pretty-printed as
+<a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a>JSON (null if the body is not JSON) and --jmespath applies to it. With -v,
+<a id="__codelineno-2-13" name="__codelineno-2-13" href="#__codelineno-2-13"></a>the HTTP status line and the response headers are printed first.
+<a id="__codelineno-2-14" name="__codelineno-2-14" href="#__codelineno-2-14"></a>
+<a id="__codelineno-2-15" name="__codelineno-2-15" href="#__codelineno-2-15"></a>An error response (4xx or 5xx) fails the command, and --map-http-status can
+<a id="__codelineno-2-16" name="__codelineno-2-16" href="#__codelineno-2-16"></a>map its status to an exit code; with --allow-errors the error body is printed
+<a id="__codelineno-2-17" name="__codelineno-2-17" href="#__codelineno-2-17"></a>instead and the command succeeds. Redirects are not followed unless
+<a id="__codelineno-2-18" name="__codelineno-2-18" href="#__codelineno-2-18"></a>--allow-redirects (-L) is given.
+<a id="__codelineno-2-19" name="__codelineno-2-19" href="#__codelineno-2-19"></a>
+<a id="__codelineno-2-20" name="__codelineno-2-20" href="#__codelineno-2-20"></a>Usage:
+<a id="__codelineno-2-21" name="__codelineno-2-21" href="#__codelineno-2-21"></a>  globus api compute METHOD PATH [flags]
+<a id="__codelineno-2-22" name="__codelineno-2-22" href="#__codelineno-2-22"></a>
+<a id="__codelineno-2-23" name="__codelineno-2-23" href="#__codelineno-2-23"></a>Flags:
+<a id="__codelineno-2-24" name="__codelineno-2-24" href="#__codelineno-2-24"></a>      --allow-errors                            Allow error responses (4xx and 5xx) to be displayed without triggering normal error handling
+<a id="__codelineno-2-25" name="__codelineno-2-25" href="#__codelineno-2-25"></a>  -L, --allow-redirects                         If the server responds with a redirect (a 3xx response with a Location header), follow the redirect. By default, redirects are not followed. Also spelled --location
+<a id="__codelineno-2-26" name="__codelineno-2-26" href="#__codelineno-2-26"></a>      --body text                               A request body to include, as text
+<a id="__codelineno-2-27" name="__codelineno-2-27" href="#__codelineno-2-27"></a>      --body-file FILENAME                      A request body to include, as a file (FILENAME, or - for stdin). Mutually exclusive with --body
+<a id="__codelineno-2-28" name="__codelineno-2-28" href="#__codelineno-2-28"></a>      --content-type json|form|text|none|auto   Use a specific Content-Type header for the request: json|form|text|none|auto. The default (auto) detects a content type from the data being included in the request body, while the other names refer to common data encodings. Any explicit Content-Type header set via '--header' will override this (default "auto")
+<a id="__codelineno-2-29" name="__codelineno-2-29" href="#__codelineno-2-29"></a>  -H, --header Key:Value                        A header, specified as Key:Value (one space after the colon is dropped, so 'Key: Value' works). Use this option multiple times to pass multiple headers.
+<a id="__codelineno-2-30" name="__codelineno-2-30" href="#__codelineno-2-30"></a>      --no-retry                                Disable built-in request retries
+<a id="__codelineno-2-31" name="__codelineno-2-31" href="#__codelineno-2-31"></a>  -Q, --query-param Key=Value                   A query parameter, given as Key=Value. Use this option multiple times to pass multiple query parameters.
+<a id="__codelineno-2-32" name="__codelineno-2-32" href="#__codelineno-2-32"></a>      --scope-string string                     A scope string that will be used when making the api call. At present, only supported for confidential-client based authorization (a client-credentials login, which the Go CLI does not have, so it is always rejected). Pass this option multiple times to specify multiple scopes.
 </code></pre></div>
 <h2 id="globus-api-flows">globus api flows<a class="headerlink" href="#globus-api-flows" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>Make a raw, authenticated HTTP request to the Globus flows API.
 <a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>
 <a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>METHOD is an HTTP verb (HEAD, GET, PUT, POST, PATCH, DELETE). PATH is the
-<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>request path relative to https://flows.globus.org (a leading slash is optional; any version prefix in
-<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>the base URL is preserved). The JSON response is printed to stdout.
-<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>
-<a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a>Usage:
-<a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a>  globus api flows METHOD PATH [flags]
-<a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a>
-<a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a>Flags:
-<a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a>      --body string         Raw JSON request body
-<a id="__codelineno-3-12" name="__codelineno-3-12" href="#__codelineno-3-12"></a>      --query stringArray   Query parameter as key=value (repeatable)
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>request path relative to
+<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>
+<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>    https://flows.globus.org
+<a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a>
+<a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a>A leading slash is optional, and a query string in PATH is merged with any
+<a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a>-Q/--query-param values.
+<a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a>
+<a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a>The response body is printed as-is. With -F json it is pretty-printed as
+<a id="__codelineno-3-12" name="__codelineno-3-12" href="#__codelineno-3-12"></a>JSON (null if the body is not JSON) and --jmespath applies to it. With -v,
+<a id="__codelineno-3-13" name="__codelineno-3-13" href="#__codelineno-3-13"></a>the HTTP status line and the response headers are printed first.
+<a id="__codelineno-3-14" name="__codelineno-3-14" href="#__codelineno-3-14"></a>
+<a id="__codelineno-3-15" name="__codelineno-3-15" href="#__codelineno-3-15"></a>An error response (4xx or 5xx) fails the command, and --map-http-status can
+<a id="__codelineno-3-16" name="__codelineno-3-16" href="#__codelineno-3-16"></a>map its status to an exit code; with --allow-errors the error body is printed
+<a id="__codelineno-3-17" name="__codelineno-3-17" href="#__codelineno-3-17"></a>instead and the command succeeds. Redirects are not followed unless
+<a id="__codelineno-3-18" name="__codelineno-3-18" href="#__codelineno-3-18"></a>--allow-redirects (-L) is given.
+<a id="__codelineno-3-19" name="__codelineno-3-19" href="#__codelineno-3-19"></a>
+<a id="__codelineno-3-20" name="__codelineno-3-20" href="#__codelineno-3-20"></a>Usage:
+<a id="__codelineno-3-21" name="__codelineno-3-21" href="#__codelineno-3-21"></a>  globus api flows METHOD PATH [flags]
+<a id="__codelineno-3-22" name="__codelineno-3-22" href="#__codelineno-3-22"></a>
+<a id="__codelineno-3-23" name="__codelineno-3-23" href="#__codelineno-3-23"></a>Flags:
+<a id="__codelineno-3-24" name="__codelineno-3-24" href="#__codelineno-3-24"></a>      --allow-errors                            Allow error responses (4xx and 5xx) to be displayed without triggering normal error handling
+<a id="__codelineno-3-25" name="__codelineno-3-25" href="#__codelineno-3-25"></a>  -L, --allow-redirects                         If the server responds with a redirect (a 3xx response with a Location header), follow the redirect. By default, redirects are not followed. Also spelled --location
+<a id="__codelineno-3-26" name="__codelineno-3-26" href="#__codelineno-3-26"></a>      --body text                               A request body to include, as text
+<a id="__codelineno-3-27" name="__codelineno-3-27" href="#__codelineno-3-27"></a>      --body-file FILENAME                      A request body to include, as a file (FILENAME, or - for stdin). Mutually exclusive with --body
+<a id="__codelineno-3-28" name="__codelineno-3-28" href="#__codelineno-3-28"></a>      --content-type json|form|text|none|auto   Use a specific Content-Type header for the request: json|form|text|none|auto. The default (auto) detects a content type from the data being included in the request body, while the other names refer to common data encodings. Any explicit Content-Type header set via '--header' will override this (default "auto")
+<a id="__codelineno-3-29" name="__codelineno-3-29" href="#__codelineno-3-29"></a>  -H, --header Key:Value                        A header, specified as Key:Value (one space after the colon is dropped, so 'Key: Value' works). Use this option multiple times to pass multiple headers.
+<a id="__codelineno-3-30" name="__codelineno-3-30" href="#__codelineno-3-30"></a>      --no-retry                                Disable built-in request retries
+<a id="__codelineno-3-31" name="__codelineno-3-31" href="#__codelineno-3-31"></a>  -Q, --query-param Key=Value                   A query parameter, given as Key=Value. Use this option multiple times to pass multiple query parameters.
+<a id="__codelineno-3-32" name="__codelineno-3-32" href="#__codelineno-3-32"></a>      --scope-string string                     A scope string that will be used when making the api call. At present, only supported for confidential-client based authorization (a client-credentials login, which the Go CLI does not have, so it is always rejected). Pass this option multiple times to specify multiple scopes.
 </code></pre></div>
 <h2 id="globus-api-gcs">globus api gcs<a class="headerlink" href="#globus-api-gcs" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>Make a raw, authenticated HTTP request to the GCS Manager API of a Globus
@@ -1833,80 +1897,181 @@
 <a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a>
 <a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a>    globus api gcs ENDPOINT_ID GET /endpoint
 <a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a>
-<a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a>sends a GET request to https://GCS_MANAGER/api/endpoint. The JSON response is
-<a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a>printed to stdout.
-<a id="__codelineno-4-12" name="__codelineno-4-12" href="#__codelineno-4-12"></a>
-<a id="__codelineno-4-13" name="__codelineno-4-13" href="#__codelineno-4-13"></a>The request is authorized with the endpoint's manage_collections consent; if
-<a id="__codelineno-4-14" name="__codelineno-4-14" href="#__codelineno-4-14"></a>it has not been granted yet, you are asked to log in to grant it.
-<a id="__codelineno-4-15" name="__codelineno-4-15" href="#__codelineno-4-15"></a>
-<a id="__codelineno-4-16" name="__codelineno-4-16" href="#__codelineno-4-16"></a>Usage:
-<a id="__codelineno-4-17" name="__codelineno-4-17" href="#__codelineno-4-17"></a>  globus api gcs ENDPOINT_ID METHOD PATH [flags]
+<a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a>sends a GET request to https://GCS_MANAGER/api/endpoint.
+<a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a>
+<a id="__codelineno-4-12" name="__codelineno-4-12" href="#__codelineno-4-12"></a>The request is authorized with the endpoint's manage_collections consent; if
+<a id="__codelineno-4-13" name="__codelineno-4-13" href="#__codelineno-4-13"></a>it has not been granted yet, you are asked to log in to grant it.
+<a id="__codelineno-4-14" name="__codelineno-4-14" href="#__codelineno-4-14"></a>
+<a id="__codelineno-4-15" name="__codelineno-4-15" href="#__codelineno-4-15"></a>The response body is printed as-is. With -F json it is pretty-printed as
+<a id="__codelineno-4-16" name="__codelineno-4-16" href="#__codelineno-4-16"></a>JSON (null if the body is not JSON) and --jmespath applies to it. With -v,
+<a id="__codelineno-4-17" name="__codelineno-4-17" href="#__codelineno-4-17"></a>the HTTP status line and the response headers are printed first.
 <a id="__codelineno-4-18" name="__codelineno-4-18" href="#__codelineno-4-18"></a>
-<a id="__codelineno-4-19" name="__codelineno-4-19" href="#__codelineno-4-19"></a>Flags:
-<a id="__codelineno-4-20" name="__codelineno-4-20" href="#__codelineno-4-20"></a>      --body string         Raw JSON request body
-<a id="__codelineno-4-21" name="__codelineno-4-21" href="#__codelineno-4-21"></a>      --query stringArray   Query parameter as key=value (repeatable)
+<a id="__codelineno-4-19" name="__codelineno-4-19" href="#__codelineno-4-19"></a>An error response (4xx or 5xx) fails the command, and --map-http-status can
+<a id="__codelineno-4-20" name="__codelineno-4-20" href="#__codelineno-4-20"></a>map its status to an exit code; with --allow-errors the error body is printed
+<a id="__codelineno-4-21" name="__codelineno-4-21" href="#__codelineno-4-21"></a>instead and the command succeeds. Redirects are not followed unless
+<a id="__codelineno-4-22" name="__codelineno-4-22" href="#__codelineno-4-22"></a>--allow-redirects (-L) is given.
+<a id="__codelineno-4-23" name="__codelineno-4-23" href="#__codelineno-4-23"></a>
+<a id="__codelineno-4-24" name="__codelineno-4-24" href="#__codelineno-4-24"></a>Usage:
+<a id="__codelineno-4-25" name="__codelineno-4-25" href="#__codelineno-4-25"></a>  globus api gcs ENDPOINT_ID METHOD PATH [flags]
+<a id="__codelineno-4-26" name="__codelineno-4-26" href="#__codelineno-4-26"></a>
+<a id="__codelineno-4-27" name="__codelineno-4-27" href="#__codelineno-4-27"></a>Flags:
+<a id="__codelineno-4-28" name="__codelineno-4-28" href="#__codelineno-4-28"></a>      --allow-errors                            Allow error responses (4xx and 5xx) to be displayed without triggering normal error handling
+<a id="__codelineno-4-29" name="__codelineno-4-29" href="#__codelineno-4-29"></a>  -L, --allow-redirects                         If the server responds with a redirect (a 3xx response with a Location header), follow the redirect. By default, redirects are not followed. Also spelled --location
+<a id="__codelineno-4-30" name="__codelineno-4-30" href="#__codelineno-4-30"></a>      --body text                               A request body to include, as text
+<a id="__codelineno-4-31" name="__codelineno-4-31" href="#__codelineno-4-31"></a>      --body-file FILENAME                      A request body to include, as a file (FILENAME, or - for stdin). Mutually exclusive with --body
+<a id="__codelineno-4-32" name="__codelineno-4-32" href="#__codelineno-4-32"></a>      --content-type json|form|text|none|auto   Use a specific Content-Type header for the request: json|form|text|none|auto. The default (auto) detects a content type from the data being included in the request body, while the other names refer to common data encodings. Any explicit Content-Type header set via '--header' will override this (default "auto")
+<a id="__codelineno-4-33" name="__codelineno-4-33" href="#__codelineno-4-33"></a>  -H, --header Key:Value                        A header, specified as Key:Value (one space after the colon is dropped, so 'Key: Value' works). Use this option multiple times to pass multiple headers.
+<a id="__codelineno-4-34" name="__codelineno-4-34" href="#__codelineno-4-34"></a>      --no-retry                                Disable built-in request retries
+<a id="__codelineno-4-35" name="__codelineno-4-35" href="#__codelineno-4-35"></a>  -Q, --query-param Key=Value                   A query parameter, given as Key=Value. Use this option multiple times to pass multiple query parameters.
+<a id="__codelineno-4-36" name="__codelineno-4-36" href="#__codelineno-4-36"></a>      --scope-string string                     A scope string that will be used when making the api call. At present, only supported for confidential-client based authorization (a client-credentials login, which the Go CLI does not have, so it is always rejected). Pass this option multiple times to specify multiple scopes.
 </code></pre></div>
 <h2 id="globus-api-groups">globus api groups<a class="headerlink" href="#globus-api-groups" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>Make a raw, authenticated HTTP request to the Globus groups API.
 <a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>
 <a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>METHOD is an HTTP verb (HEAD, GET, PUT, POST, PATCH, DELETE). PATH is the
-<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>request path relative to https://groups.api.globus.org/v2 (a leading slash is optional; any version prefix in
-<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>the base URL is preserved). The JSON response is printed to stdout.
-<a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a>
-<a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a>Usage:
-<a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a>  globus api groups METHOD PATH [flags]
-<a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a>
-<a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a>Flags:
-<a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a>      --body string         Raw JSON request body
-<a id="__codelineno-5-12" name="__codelineno-5-12" href="#__codelineno-5-12"></a>      --query stringArray   Query parameter as key=value (repeatable)
+<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>request path relative to
+<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>
+<a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a>    https://groups.api.globus.org/v2
+<a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a>
+<a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a>A leading slash is optional, and a query string in PATH is merged with any
+<a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a>-Q/--query-param values.
+<a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a>
+<a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a>A PATH that already starts with /v2, as the Python CLI's groups paths do, is
+<a id="__codelineno-5-12" name="__codelineno-5-12" href="#__codelineno-5-12"></a>not prefixed again.
+<a id="__codelineno-5-13" name="__codelineno-5-13" href="#__codelineno-5-13"></a>
+<a id="__codelineno-5-14" name="__codelineno-5-14" href="#__codelineno-5-14"></a>The response body is printed as-is. With -F json it is pretty-printed as
+<a id="__codelineno-5-15" name="__codelineno-5-15" href="#__codelineno-5-15"></a>JSON (null if the body is not JSON) and --jmespath applies to it. With -v,
+<a id="__codelineno-5-16" name="__codelineno-5-16" href="#__codelineno-5-16"></a>the HTTP status line and the response headers are printed first.
+<a id="__codelineno-5-17" name="__codelineno-5-17" href="#__codelineno-5-17"></a>
+<a id="__codelineno-5-18" name="__codelineno-5-18" href="#__codelineno-5-18"></a>An error response (4xx or 5xx) fails the command, and --map-http-status can
+<a id="__codelineno-5-19" name="__codelineno-5-19" href="#__codelineno-5-19"></a>map its status to an exit code; with --allow-errors the error body is printed
+<a id="__codelineno-5-20" name="__codelineno-5-20" href="#__codelineno-5-20"></a>instead and the command succeeds. Redirects are not followed unless
+<a id="__codelineno-5-21" name="__codelineno-5-21" href="#__codelineno-5-21"></a>--allow-redirects (-L) is given.
+<a id="__codelineno-5-22" name="__codelineno-5-22" href="#__codelineno-5-22"></a>
+<a id="__codelineno-5-23" name="__codelineno-5-23" href="#__codelineno-5-23"></a>Usage:
+<a id="__codelineno-5-24" name="__codelineno-5-24" href="#__codelineno-5-24"></a>  globus api groups METHOD PATH [flags]
+<a id="__codelineno-5-25" name="__codelineno-5-25" href="#__codelineno-5-25"></a>
+<a id="__codelineno-5-26" name="__codelineno-5-26" href="#__codelineno-5-26"></a>Flags:
+<a id="__codelineno-5-27" name="__codelineno-5-27" href="#__codelineno-5-27"></a>      --allow-errors                            Allow error responses (4xx and 5xx) to be displayed without triggering normal error handling
+<a id="__codelineno-5-28" name="__codelineno-5-28" href="#__codelineno-5-28"></a>  -L, --allow-redirects                         If the server responds with a redirect (a 3xx response with a Location header), follow the redirect. By default, redirects are not followed. Also spelled --location
+<a id="__codelineno-5-29" name="__codelineno-5-29" href="#__codelineno-5-29"></a>      --body text                               A request body to include, as text
+<a id="__codelineno-5-30" name="__codelineno-5-30" href="#__codelineno-5-30"></a>      --body-file FILENAME                      A request body to include, as a file (FILENAME, or - for stdin). Mutually exclusive with --body
+<a id="__codelineno-5-31" name="__codelineno-5-31" href="#__codelineno-5-31"></a>      --content-type json|form|text|none|auto   Use a specific Content-Type header for the request: json|form|text|none|auto. The default (auto) detects a content type from the data being included in the request body, while the other names refer to common data encodings. Any explicit Content-Type header set via '--header' will override this (default "auto")
+<a id="__codelineno-5-32" name="__codelineno-5-32" href="#__codelineno-5-32"></a>  -H, --header Key:Value                        A header, specified as Key:Value (one space after the colon is dropped, so 'Key: Value' works). Use this option multiple times to pass multiple headers.
+<a id="__codelineno-5-33" name="__codelineno-5-33" href="#__codelineno-5-33"></a>      --no-retry                                Disable built-in request retries
+<a id="__codelineno-5-34" name="__codelineno-5-34" href="#__codelineno-5-34"></a>  -Q, --query-param Key=Value                   A query parameter, given as Key=Value. Use this option multiple times to pass multiple query parameters.
+<a id="__codelineno-5-35" name="__codelineno-5-35" href="#__codelineno-5-35"></a>      --scope-string string                     A scope string that will be used when making the api call. At present, only supported for confidential-client based authorization (a client-credentials login, which the Go CLI does not have, so it is always rejected). Pass this option multiple times to specify multiple scopes.
 </code></pre></div>
 <h2 id="globus-api-search">globus api search<a class="headerlink" href="#globus-api-search" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>Make a raw, authenticated HTTP request to the Globus search API.
 <a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>
 <a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>METHOD is an HTTP verb (HEAD, GET, PUT, POST, PATCH, DELETE). PATH is the
-<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>request path relative to https://search.api.globus.org/v1 (a leading slash is optional; any version prefix in
-<a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a>the base URL is preserved). The JSON response is printed to stdout.
-<a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a>
-<a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a>Usage:
-<a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a>  globus api search METHOD PATH [flags]
-<a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a>
-<a id="__codelineno-6-10" name="__codelineno-6-10" href="#__codelineno-6-10"></a>Flags:
-<a id="__codelineno-6-11" name="__codelineno-6-11" href="#__codelineno-6-11"></a>      --body string         Raw JSON request body
-<a id="__codelineno-6-12" name="__codelineno-6-12" href="#__codelineno-6-12"></a>      --query stringArray   Query parameter as key=value (repeatable)
+<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>request path relative to
+<a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a>
+<a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a>    https://search.api.globus.org/v1
+<a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a>
+<a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a>A leading slash is optional, and a query string in PATH is merged with any
+<a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a>-Q/--query-param values.
+<a id="__codelineno-6-10" name="__codelineno-6-10" href="#__codelineno-6-10"></a>
+<a id="__codelineno-6-11" name="__codelineno-6-11" href="#__codelineno-6-11"></a>A PATH that already starts with /v1, as the Python CLI's search paths do, is
+<a id="__codelineno-6-12" name="__codelineno-6-12" href="#__codelineno-6-12"></a>not prefixed again.
+<a id="__codelineno-6-13" name="__codelineno-6-13" href="#__codelineno-6-13"></a>
+<a id="__codelineno-6-14" name="__codelineno-6-14" href="#__codelineno-6-14"></a>The response body is printed as-is. With -F json it is pretty-printed as
+<a id="__codelineno-6-15" name="__codelineno-6-15" href="#__codelineno-6-15"></a>JSON (null if the body is not JSON) and --jmespath applies to it. With -v,
+<a id="__codelineno-6-16" name="__codelineno-6-16" href="#__codelineno-6-16"></a>the HTTP status line and the response headers are printed first.
+<a id="__codelineno-6-17" name="__codelineno-6-17" href="#__codelineno-6-17"></a>
+<a id="__codelineno-6-18" name="__codelineno-6-18" href="#__codelineno-6-18"></a>An error response (4xx or 5xx) fails the command, and --map-http-status can
+<a id="__codelineno-6-19" name="__codelineno-6-19" href="#__codelineno-6-19"></a>map its status to an exit code; with --allow-errors the error body is printed
+<a id="__codelineno-6-20" name="__codelineno-6-20" href="#__codelineno-6-20"></a>instead and the command succeeds. Redirects are not followed unless
+<a id="__codelineno-6-21" name="__codelineno-6-21" href="#__codelineno-6-21"></a>--allow-redirects (-L) is given.
+<a id="__codelineno-6-22" name="__codelineno-6-22" href="#__codelineno-6-22"></a>
+<a id="__codelineno-6-23" name="__codelineno-6-23" href="#__codelineno-6-23"></a>Usage:
+<a id="__codelineno-6-24" name="__codelineno-6-24" href="#__codelineno-6-24"></a>  globus api search METHOD PATH [flags]
+<a id="__codelineno-6-25" name="__codelineno-6-25" href="#__codelineno-6-25"></a>
+<a id="__codelineno-6-26" name="__codelineno-6-26" href="#__codelineno-6-26"></a>Flags:
+<a id="__codelineno-6-27" name="__codelineno-6-27" href="#__codelineno-6-27"></a>      --allow-errors                            Allow error responses (4xx and 5xx) to be displayed without triggering normal error handling
+<a id="__codelineno-6-28" name="__codelineno-6-28" href="#__codelineno-6-28"></a>  -L, --allow-redirects                         If the server responds with a redirect (a 3xx response with a Location header), follow the redirect. By default, redirects are not followed. Also spelled --location
+<a id="__codelineno-6-29" name="__codelineno-6-29" href="#__codelineno-6-29"></a>      --body text                               A request body to include, as text
+<a id="__codelineno-6-30" name="__codelineno-6-30" href="#__codelineno-6-30"></a>      --body-file FILENAME                      A request body to include, as a file (FILENAME, or - for stdin). Mutually exclusive with --body
+<a id="__codelineno-6-31" name="__codelineno-6-31" href="#__codelineno-6-31"></a>      --content-type json|form|text|none|auto   Use a specific Content-Type header for the request: json|form|text|none|auto. The default (auto) detects a content type from the data being included in the request body, while the other names refer to common data encodings. Any explicit Content-Type header set via '--header' will override this (default "auto")
+<a id="__codelineno-6-32" name="__codelineno-6-32" href="#__codelineno-6-32"></a>  -H, --header Key:Value                        A header, specified as Key:Value (one space after the colon is dropped, so 'Key: Value' works). Use this option multiple times to pass multiple headers.
+<a id="__codelineno-6-33" name="__codelineno-6-33" href="#__codelineno-6-33"></a>      --no-retry                                Disable built-in request retries
+<a id="__codelineno-6-34" name="__codelineno-6-34" href="#__codelineno-6-34"></a>  -Q, --query-param Key=Value                   A query parameter, given as Key=Value. Use this option multiple times to pass multiple query parameters.
+<a id="__codelineno-6-35" name="__codelineno-6-35" href="#__codelineno-6-35"></a>      --scope-string string                     A scope string that will be used when making the api call. At present, only supported for confidential-client based authorization (a client-credentials login, which the Go CLI does not have, so it is always rejected). Pass this option multiple times to specify multiple scopes.
 </code></pre></div>
 <h2 id="globus-api-timers">globus api timers<a class="headerlink" href="#globus-api-timers" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>Make a raw, authenticated HTTP request to the Globus timers API.
 <a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>
 <a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>METHOD is an HTTP verb (HEAD, GET, PUT, POST, PATCH, DELETE). PATH is the
-<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a>request path relative to https://timer.automate.globus.org (a leading slash is optional; any version prefix in
-<a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a>the base URL is preserved). The JSON response is printed to stdout.
-<a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a>
-<a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a>Usage:
-<a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a>  globus api timers METHOD PATH [flags]
-<a id="__codelineno-7-9" name="__codelineno-7-9" href="#__codelineno-7-9"></a>
-<a id="__codelineno-7-10" name="__codelineno-7-10" href="#__codelineno-7-10"></a>Aliases:
-<a id="__codelineno-7-11" name="__codelineno-7-11" href="#__codelineno-7-11"></a>  timers, timer
-<a id="__codelineno-7-12" name="__codelineno-7-12" href="#__codelineno-7-12"></a>
-<a id="__codelineno-7-13" name="__codelineno-7-13" href="#__codelineno-7-13"></a>Flags:
-<a id="__codelineno-7-14" name="__codelineno-7-14" href="#__codelineno-7-14"></a>      --body string         Raw JSON request body
-<a id="__codelineno-7-15" name="__codelineno-7-15" href="#__codelineno-7-15"></a>      --query stringArray   Query parameter as key=value (repeatable)
+<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a>request path relative to
+<a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a>
+<a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a>    https://timer.automate.globus.org
+<a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a>
+<a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a>A leading slash is optional, and a query string in PATH is merged with any
+<a id="__codelineno-7-9" name="__codelineno-7-9" href="#__codelineno-7-9"></a>-Q/--query-param values.
+<a id="__codelineno-7-10" name="__codelineno-7-10" href="#__codelineno-7-10"></a>
+<a id="__codelineno-7-11" name="__codelineno-7-11" href="#__codelineno-7-11"></a>The response body is printed as-is. With -F json it is pretty-printed as
+<a id="__codelineno-7-12" name="__codelineno-7-12" href="#__codelineno-7-12"></a>JSON (null if the body is not JSON) and --jmespath applies to it. With -v,
+<a id="__codelineno-7-13" name="__codelineno-7-13" href="#__codelineno-7-13"></a>the HTTP status line and the response headers are printed first.
+<a id="__codelineno-7-14" name="__codelineno-7-14" href="#__codelineno-7-14"></a>
+<a id="__codelineno-7-15" name="__codelineno-7-15" href="#__codelineno-7-15"></a>An error response (4xx or 5xx) fails the command, and --map-http-status can
+<a id="__codelineno-7-16" name="__codelineno-7-16" href="#__codelineno-7-16"></a>map its status to an exit code; with --allow-errors the error body is printed
+<a id="__codelineno-7-17" name="__codelineno-7-17" href="#__codelineno-7-17"></a>instead and the command succeeds. Redirects are not followed unless
+<a id="__codelineno-7-18" name="__codelineno-7-18" href="#__codelineno-7-18"></a>--allow-redirects (-L) is given.
+<a id="__codelineno-7-19" name="__codelineno-7-19" href="#__codelineno-7-19"></a>
+<a id="__codelineno-7-20" name="__codelineno-7-20" href="#__codelineno-7-20"></a>Usage:
+<a id="__codelineno-7-21" name="__codelineno-7-21" href="#__codelineno-7-21"></a>  globus api timers METHOD PATH [flags]
+<a id="__codelineno-7-22" name="__codelineno-7-22" href="#__codelineno-7-22"></a>
+<a id="__codelineno-7-23" name="__codelineno-7-23" href="#__codelineno-7-23"></a>Aliases:
+<a id="__codelineno-7-24" name="__codelineno-7-24" href="#__codelineno-7-24"></a>  timers, timer
+<a id="__codelineno-7-25" name="__codelineno-7-25" href="#__codelineno-7-25"></a>
+<a id="__codelineno-7-26" name="__codelineno-7-26" href="#__codelineno-7-26"></a>Flags:
+<a id="__codelineno-7-27" name="__codelineno-7-27" href="#__codelineno-7-27"></a>      --allow-errors                            Allow error responses (4xx and 5xx) to be displayed without triggering normal error handling
+<a id="__codelineno-7-28" name="__codelineno-7-28" href="#__codelineno-7-28"></a>  -L, --allow-redirects                         If the server responds with a redirect (a 3xx response with a Location header), follow the redirect. By default, redirects are not followed. Also spelled --location
+<a id="__codelineno-7-29" name="__codelineno-7-29" href="#__codelineno-7-29"></a>      --body text                               A request body to include, as text
+<a id="__codelineno-7-30" name="__codelineno-7-30" href="#__codelineno-7-30"></a>      --body-file FILENAME                      A request body to include, as a file (FILENAME, or - for stdin). Mutually exclusive with --body
+<a id="__codelineno-7-31" name="__codelineno-7-31" href="#__codelineno-7-31"></a>      --content-type json|form|text|none|auto   Use a specific Content-Type header for the request: json|form|text|none|auto. The default (auto) detects a content type from the data being included in the request body, while the other names refer to common data encodings. Any explicit Content-Type header set via '--header' will override this (default "auto")
+<a id="__codelineno-7-32" name="__codelineno-7-32" href="#__codelineno-7-32"></a>  -H, --header Key:Value                        A header, specified as Key:Value (one space after the colon is dropped, so 'Key: Value' works). Use this option multiple times to pass multiple headers.
+<a id="__codelineno-7-33" name="__codelineno-7-33" href="#__codelineno-7-33"></a>      --no-retry                                Disable built-in request retries
+<a id="__codelineno-7-34" name="__codelineno-7-34" href="#__codelineno-7-34"></a>  -Q, --query-param Key=Value                   A query parameter, given as Key=Value. Use this option multiple times to pass multiple query parameters.
+<a id="__codelineno-7-35" name="__codelineno-7-35" href="#__codelineno-7-35"></a>      --scope-string string                     A scope string that will be used when making the api call. At present, only supported for confidential-client based authorization (a client-credentials login, which the Go CLI does not have, so it is always rejected). Pass this option multiple times to specify multiple scopes.
 </code></pre></div>
 <h2 id="globus-api-transfer">globus api transfer<a class="headerlink" href="#globus-api-transfer" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>Make a raw, authenticated HTTP request to the Globus transfer API.
 <a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>
 <a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>METHOD is an HTTP verb (HEAD, GET, PUT, POST, PATCH, DELETE). PATH is the
-<a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a>request path relative to https://transfer.api.globus.org (a leading slash is optional; any version prefix in
-<a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a>the base URL is preserved). The JSON response is printed to stdout.
-<a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a>
-<a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a>Transfer paths are relative to /v0.10 (as in the Python CLI), except
-<a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a>paths starting with /v2/ (Streams), which are sent unchanged.
-<a id="__codelineno-8-9" name="__codelineno-8-9" href="#__codelineno-8-9"></a>
-<a id="__codelineno-8-10" name="__codelineno-8-10" href="#__codelineno-8-10"></a>Usage:
-<a id="__codelineno-8-11" name="__codelineno-8-11" href="#__codelineno-8-11"></a>  globus api transfer METHOD PATH [flags]
-<a id="__codelineno-8-12" name="__codelineno-8-12" href="#__codelineno-8-12"></a>
-<a id="__codelineno-8-13" name="__codelineno-8-13" href="#__codelineno-8-13"></a>Flags:
-<a id="__codelineno-8-14" name="__codelineno-8-14" href="#__codelineno-8-14"></a>      --body string         Raw JSON request body
-<a id="__codelineno-8-15" name="__codelineno-8-15" href="#__codelineno-8-15"></a>      --query stringArray   Query parameter as key=value (repeatable)
+<a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a>request path relative to
+<a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a>
+<a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a>    https://transfer.api.globus.org/v0.10
+<a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a>
+<a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a>A leading slash is optional, and a query string in PATH is merged with any
+<a id="__codelineno-8-9" name="__codelineno-8-9" href="#__codelineno-8-9"></a>-Q/--query-param values.
+<a id="__codelineno-8-10" name="__codelineno-8-10" href="#__codelineno-8-10"></a>
+<a id="__codelineno-8-11" name="__codelineno-8-11" href="#__codelineno-8-11"></a>Transfer paths are relative to /v0.10 (as in the Python CLI), except
+<a id="__codelineno-8-12" name="__codelineno-8-12" href="#__codelineno-8-12"></a>paths starting with /v2/ (Streams), which are sent unchanged.
+<a id="__codelineno-8-13" name="__codelineno-8-13" href="#__codelineno-8-13"></a>
+<a id="__codelineno-8-14" name="__codelineno-8-14" href="#__codelineno-8-14"></a>The response body is printed as-is. With -F json it is pretty-printed as
+<a id="__codelineno-8-15" name="__codelineno-8-15" href="#__codelineno-8-15"></a>JSON (null if the body is not JSON) and --jmespath applies to it. With -v,
+<a id="__codelineno-8-16" name="__codelineno-8-16" href="#__codelineno-8-16"></a>the HTTP status line and the response headers are printed first.
+<a id="__codelineno-8-17" name="__codelineno-8-17" href="#__codelineno-8-17"></a>
+<a id="__codelineno-8-18" name="__codelineno-8-18" href="#__codelineno-8-18"></a>An error response (4xx or 5xx) fails the command, and --map-http-status can
+<a id="__codelineno-8-19" name="__codelineno-8-19" href="#__codelineno-8-19"></a>map its status to an exit code; with --allow-errors the error body is printed
+<a id="__codelineno-8-20" name="__codelineno-8-20" href="#__codelineno-8-20"></a>instead and the command succeeds. Redirects are not followed unless
+<a id="__codelineno-8-21" name="__codelineno-8-21" href="#__codelineno-8-21"></a>--allow-redirects (-L) is given.
+<a id="__codelineno-8-22" name="__codelineno-8-22" href="#__codelineno-8-22"></a>
+<a id="__codelineno-8-23" name="__codelineno-8-23" href="#__codelineno-8-23"></a>Usage:
+<a id="__codelineno-8-24" name="__codelineno-8-24" href="#__codelineno-8-24"></a>  globus api transfer METHOD PATH [flags]
+<a id="__codelineno-8-25" name="__codelineno-8-25" href="#__codelineno-8-25"></a>
+<a id="__codelineno-8-26" name="__codelineno-8-26" href="#__codelineno-8-26"></a>Flags:
+<a id="__codelineno-8-27" name="__codelineno-8-27" href="#__codelineno-8-27"></a>      --allow-errors                            Allow error responses (4xx and 5xx) to be displayed without triggering normal error handling
+<a id="__codelineno-8-28" name="__codelineno-8-28" href="#__codelineno-8-28"></a>  -L, --allow-redirects                         If the server responds with a redirect (a 3xx response with a Location header), follow the redirect. By default, redirects are not followed. Also spelled --location
+<a id="__codelineno-8-29" name="__codelineno-8-29" href="#__codelineno-8-29"></a>      --body text                               A request body to include, as text
+<a id="__codelineno-8-30" name="__codelineno-8-30" href="#__codelineno-8-30"></a>      --body-file FILENAME                      A request body to include, as a file (FILENAME, or - for stdin). Mutually exclusive with --body
+<a id="__codelineno-8-31" name="__codelineno-8-31" href="#__codelineno-8-31"></a>      --content-type json|form|text|none|auto   Use a specific Content-Type header for the request: json|form|text|none|auto. The default (auto) detects a content type from the data being included in the request body, while the other names refer to common data encodings. Any explicit Content-Type header set via '--header' will override this (default "auto")
+<a id="__codelineno-8-32" name="__codelineno-8-32" href="#__codelineno-8-32"></a>  -H, --header Key:Value                        A header, specified as Key:Value (one space after the colon is dropped, so 'Key: Value' works). Use this option multiple times to pass multiple headers.
+<a id="__codelineno-8-33" name="__codelineno-8-33" href="#__codelineno-8-33"></a>      --no-retry                                Disable built-in request retries
+<a id="__codelineno-8-34" name="__codelineno-8-34" href="#__codelineno-8-34"></a>  -Q, --query-param Key=Value                   A query parameter, given as Key=Value. Use this option multiple times to pass multiple query parameters.
+<a id="__codelineno-8-35" name="__codelineno-8-35" href="#__codelineno-8-35"></a>      --scope-string string                     A scope string that will be used when making the api call. At present, only supported for confidential-client based authorization (a client-credentials login, which the Go CLI does not have, so it is always rejected). Pass this option multiple times to specify multiple scopes.
 </code></pre></div>
 <h2 id="globus-config">globus config<a class="headerlink" href="#globus-config" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>Commands for managing Globus CLI configuration including
@@ -2045,7 +2210,7 @@
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 5, 2026 21:15:53 UTC">December 5, 2026</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 6, 2026 20:07:44 UTC">December 6, 2026</span>
   </span>
 
     
