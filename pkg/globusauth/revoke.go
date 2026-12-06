@@ -10,7 +10,6 @@ import (
 	"net/http"
 	"os"
 	"sort"
-	"strings"
 	"time"
 
 	"github.com/scttfrdmn/globus-go-sdk/v4/pkg/authorizers"
@@ -19,12 +18,13 @@ import (
 	"github.com/scttfrdmn/globus-go-sdk/v4/pkg/tokenstorage"
 )
 
-// AuthBaseURL is the Globus Auth base URL used for token revocation. Tests
-// point it at a mock server.
+// AuthBaseURL is the Globus Auth base URL used for token revocation,
+// introspection and the templated client. Tests point it at a mock server.
 var AuthBaseURL = "https://auth.globus.org"
 
-// revokeHTTPClient performs revocation requests.
-var revokeHTTPClient = &http.Client{Timeout: 30 * time.Second}
+// authHTTPClient performs the single-attempt requests: revocation, and
+// creating and deleting the templated client.
+var authHTTPClient = &http.Client{Timeout: 30 * time.Second}
 
 // NetworkError reports that Globus Auth could not be reached at all, as
 // opposed to Auth answering with an error status. Logout aborts on it (the
@@ -65,8 +65,8 @@ func revocationClient(ctx context.Context, clientID, clientSecret string) (*auth
 		clientID = DefaultClientID
 	}
 	cfg := &core.Config{
-		BaseURL:     strings.TrimRight(AuthBaseURL, "/") + "/v2",
-		HTTPClient:  revokeHTTPClient,
+		BaseURL:     authV2URL(),
+		HTTPClient:  authHTTPClient,
 		RetryConfig: &core.RetryConfig{},
 	}
 	if clientSecret == "" {

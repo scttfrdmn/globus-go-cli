@@ -12,8 +12,6 @@ import (
 
 	"github.com/scttfrdmn/globus-go-cli/pkg/config"
 	"github.com/scttfrdmn/globus-go-cli/pkg/globusauth"
-	"github.com/scttfrdmn/globus-go-sdk/v4/pkg/authorizers"
-	"github.com/scttfrdmn/globus-go-sdk/v4/pkg/core"
 	"github.com/scttfrdmn/globus-go-sdk/v4/pkg/services/auth"
 )
 
@@ -76,25 +74,27 @@ current profile, including when each expires and its scopes.`,
 	}
 }
 
-// newIntrospectAuthClient builds an auth client that authenticates as the
-// configured OAuth client with HTTP Basic auth, as token introspection
-// requires. Only confidential clients can introspect: the default native
-// client has no secret, so this returns an actionable error instead of letting
-// Globus Auth reject the request.
-func newIntrospectAuthClient(ctx context.Context) (*auth.Client, error) {
+// introspectClientHelp explains, in the help of the commands that introspect
+// tokens, which client authenticates the introspection.
+const introspectClientHelp = `Globus Auth only lets a confidential client introspect tokens. If
+GLOBUS_CLIENT_SECRET (or the profile's client secret) is set, the configured
+client is used. Otherwise, as Python globus-cli does, the CLI creates a
+templated confidential client for the profile from its native client the first
+time one is needed, and stores its credentials in
+~/.globus-cli/clients/<profile>.json. 'globus logout' keeps it.`
+
+// introspectToken introspects token with Globus Auth for the current profile.
+// Introspection must be authenticated by a confidential client: the configured
+// one if GLOBUS_CLIENT_SECRET (or the profile's client secret) is set, and
+// otherwise, as in Python globus-cli, the profile's templated client, which is
+// created from the configured native client on first use (see
+// globusauth.IntrospectToken).
+func introspectToken(ctx context.Context, token string, opts *auth.IntrospectOptions) (*auth.TokenIntrospection, error) {
 	clientCfg, err := config.LoadClientConfig()
 	if err != nil {
 		return nil, fmt.Errorf("failed to load client configuration: %w", err)
 	}
-	if clientCfg.ClientSecret == "" {
-		return nil, fmt.Errorf("token introspection requires a confidential client; set GLOBUS_CLIENT_ID and GLOBUS_CLIENT_SECRET (the default native client cannot introspect tokens)")
-	}
-	return auth.NewClient(ctx, &core.Config{
-		Authorizer: authorizers.NewBasicAuthAuthorizer(clientCfg.ClientID, clientCfg.ClientSecret),
-		// The v4 SDK requires explicit scopes; Basic-auth calls request none,
-		// so name the OpenID scope the endpoints relate to.
-		Scopes: []string{"openid"},
-	})
+	return globusauth.IntrospectToken(ctx, viper.GetString("profile"), clientCfg.ClientID, clientCfg.ClientSecret, token, opts)
 }
 
 // tokensRevokeCmd returns the tokens revoke command
@@ -115,7 +115,7 @@ to revoke and remove tokens for every service.`,
 			fmt.Printf("Using profile: %s\n", profile)
 
 			if tokenType == "all" {
-				return logout(cmd, false)
+				return logout(cmd, false, false)
 			}
 
 			// Load the stored auth token.
@@ -173,11 +173,14 @@ func tokensIntrospectCmd() *cobra.Command {
 		Long: `Introspect the current Globus Auth token.
 
 This command shows detailed information about your current Auth access token
-by introspecting it with Globus Auth.`,
+by introspecting it with Globus Auth.
+
+` + introspectClientHelp,
 		RunE: func(cmd *cobra.Command, args []string) error {
+			out := cmd.OutOrStdout()
 			// Get the current profile
 			profile := viper.GetString("profile")
-			fmt.Printf("Using profile: %s\n", profile)
+			fmt.Fprintf(out, "Using profile: %s\n", profile)
 
 			// Load the stored auth token.
 			td, err := globusauth.TokenFor(profile, globusauth.ServiceAuth)
@@ -188,30 +191,24 @@ by introspecting it with Globus Auth.`,
 			ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 			defer cancel()
 
-			// Introspection authenticates the client with Basic auth.
-			authClient, err := newIntrospectAuthClient(ctx)
-			if err != nil {
-				return fmt.Errorf("failed to create auth client: %w", err)
-			}
-
-			introspection, err := authClient.IntrospectToken(ctx, td.AccessToken, nil)
+			introspection, err := introspectToken(ctx, td.AccessToken, nil)
 			if err != nil {
 				return fmt.Errorf("failed to introspect token: %w", err)
 			}
 
-			fmt.Println("\nToken Introspection:")
-			fmt.Printf("  Active: %t\n", introspection.Active)
-			fmt.Printf("  Scope: %s\n", introspection.Scope)
-			fmt.Printf("  Client ID: %s\n", introspection.ClientID)
-			fmt.Printf("  Username: %s\n", introspection.Username)
-			fmt.Printf("  Email: %s\n", introspection.Email)
-			fmt.Printf("  Subject: %s\n", introspection.Sub)
-			fmt.Printf("  Expires At: %d\n", introspection.Exp)
+			fmt.Fprintln(out, "\nToken Introspection:")
+			fmt.Fprintf(out, "  Active: %t\n", introspection.Active)
+			fmt.Fprintf(out, "  Scope: %s\n", introspection.Scope)
+			fmt.Fprintf(out, "  Client ID: %s\n", introspection.ClientID)
+			fmt.Fprintf(out, "  Username: %s\n", introspection.Username)
+			fmt.Fprintf(out, "  Email: %s\n", introspection.Email)
+			fmt.Fprintf(out, "  Subject: %s\n", introspection.Sub)
+			fmt.Fprintf(out, "  Expires At: %d\n", introspection.Exp)
 
 			if len(introspection.IdentitySet) > 0 {
-				fmt.Println("  Identity Set:")
+				fmt.Fprintln(out, "  Identity Set:")
 				for _, identity := range introspection.IdentitySet {
-					fmt.Printf("    - %s\n", identity)
+					fmt.Fprintf(out, "    - %s\n", identity)
 				}
 			}
 

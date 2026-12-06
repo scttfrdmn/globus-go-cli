@@ -149,7 +149,15 @@ Usage:
 
 ```text
 Show the identities that have authenticated in your current Globus Auth
-session and when each authenticated.
+session and when each authenticated. The session is read by introspecting
+your Auth token.
+
+Globus Auth only lets a confidential client introspect tokens. If
+GLOBUS_CLIENT_SECRET (or the profile's client secret) is set, the configured
+client is used. Otherwise, as Python globus-cli does, the CLI creates a
+templated confidential client for the profile from its native client the first
+time one is needed, and stores its credentials in
+~/.globus-cli/clients/<profile>.json. 'globus logout' keeps it.
 
 Usage:
   globus session show [flags]
@@ -212,6 +220,13 @@ Introspect the current Globus Auth token.
 
 This command shows detailed information about your current Auth access token
 by introspecting it with Globus Auth.
+
+Globus Auth only lets a confidential client introspect tokens. If
+GLOBUS_CLIENT_SECRET (or the profile's client secret) is set, the configured
+client is used. Otherwise, as Python globus-cli does, the CLI creates a
+templated confidential client for the profile from its native client the first
+time one is needed, and stores its credentials in
+~/.globus-cli/clients/<profile>.json. 'globus logout' keeps it.
 
 Usage:
   globus tokens introspect [flags]

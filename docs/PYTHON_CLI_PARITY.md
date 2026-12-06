@@ -177,11 +177,13 @@ globus-cli 3.45.0 finds all 168 of its leaf commands in the Go CLI.
 
 Behavior gaps:
 
-- **`session show` with the default native client.** Python creates a
-  templated confidential client to introspect tokens; the Go CLI needs
-  `GLOBUS_CLIENT_ID`/`GLOBUS_CLIENT_SECRET` (#69). `whoami
-  --linked-identities` reads userinfo `identity_set`, as Python does, and
-  works with the default client.
+- **The templated client is used only for introspection.** Like Python, the
+  Go CLI creates a per-profile templated confidential client
+  (`~/.globus-cli/clients/<profile>.json`) so `session show` and `tokens
+  introspect` work with the default native client, and `logout
+  --delete-client` deletes it (#69). Python also logs in, refreshes and
+  revokes through that client; the Go CLI keeps those on the native client.
+  `whoami --linked-identities` reads userinfo `identity_set`, as Python does.
 
 Upstream 3.40–3.45 changes already matched: `flows create/update
 --authentication-policy-id` (3.40), `session update --scope` (3.40),

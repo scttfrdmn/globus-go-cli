@@ -19,6 +19,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   timer inactive for auth requirements) and prints the service's message,
   or with `-F json` its response, instead of a "Timer resumed successfully!"
   summary.
+- **`session show` and `tokens introspect` work with the default native
+  client** (#69). Token introspection needs a confidential client, so, like
+  Python globus-cli, the CLI now creates a per-profile templated confidential
+  client (a native app instance named "Globus CLI", made from the configured
+  native client) the first time one is needed. Its ID, secret and template
+  are stored in `~/.globus-cli/clients/<profile>.json` (mode 0600), outside
+  the tokens directory that `cli-profile-list` reads. A stored client made
+  from a different `GLOBUS_CLIENT_ID` is replaced, and one Globus Auth
+  rejects (HTTP 401) is replaced and the call retried once. With
+  `GLOBUS_CLIENT_SECRET` set, the configured client introspects, as before.
+  Login, refresh and revocation still use the native client.
+- `logout --delete-client` (hidden, as in Python) also deletes the templated
+  client at Globus Auth, authenticated as itself, and removes its stored
+  credentials. Plain `logout` keeps it. If Auth cannot delete it, logout fails
+  and keeps the credentials, unless `--ignore-errors` is given, which warns
+  and removes them anyway. It does nothing when no templated client is
+  stored or a client secret is configured.
 
 ### Changed
 - **Usage errors print and exit as Python's** (#122): an unknown or invalid
