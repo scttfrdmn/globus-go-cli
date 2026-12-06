@@ -19,7 +19,7 @@ groups these too); `compute` is a Go-only extension group.
   `list-commands` lists 168 leaf commands, and the Go CLI has all of them
   (165 at 4.10.0-2).
   See the [Open gaps vs 3.45.0](#open-gaps-vs-python-globus-cli-3450) section below.
-- **Go CLI:** 307 command paths (groups included) across auth, transfer, GCS,
+- **Go CLI:** 308 command paths (groups included) across auth, transfer, GCS,
   search, groups, flows, streams, timer, compute, project and config.
 
 Note the version numbers are independent: the Go CLI tracks the Globus **SDK**,
