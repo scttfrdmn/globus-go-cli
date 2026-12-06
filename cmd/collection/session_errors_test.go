@@ -4,6 +4,7 @@ package collection
 
 import (
 	"bytes"
+	"encoding/json"
 	"errors"
 	"net/http"
 	"strings"
@@ -12,6 +13,7 @@ import (
 	"github.com/spf13/cobra"
 	"github.com/spf13/viper"
 
+	"github.com/scttfrdmn/globus-go-cli/pkg/errhooks"
 	"github.com/scttfrdmn/globus-go-cli/pkg/output"
 	"github.com/scttfrdmn/globus-go-sdk/v4/pkg/core"
 )
@@ -32,10 +34,12 @@ const haTimeoutError = `{"DATA_TYPE": "result#1.0.0", "code": "permission_denied
   "authorization_parameters": {"session_message": "` + haTimeoutMessage + `",
     "session_required_identities": ["` + testIdentityID + `"], "session_required_mfa": false, "prompt": "login"}}`
 
-// runCapture executes cmd with args in the given output format and returns
-// stdout and stderr.
+// runCapture executes cmd with args in the given output format, with the
+// root's error hooks installed as the CLI runs it, and returns stdout and
+// stderr.
 func runCapture(t *testing.T, cmd *cobra.Command, format string, args ...string) (string, string, error) {
 	t.Helper()
+	errhooks.Install(cmd)
 	viper.Set("format", format)
 	t.Cleanup(func() { viper.Set("format", "") })
 	var out, errOut bytes.Buffer
@@ -51,9 +55,15 @@ func runCapture(t *testing.T, cmd *cobra.Command, format string, args ...string)
 // auth-requirements status.
 func requireExitStatus(t *testing.T, err error) {
 	t.Helper()
+	requireStatus(t, err, output.AuthRequirementsExitStatus)
+}
+
+// requireStatus fails unless err is an output.ExitStatusError with status.
+func requireStatus(t *testing.T, err error, status int) {
+	t.Helper()
 	var statusErr *output.ExitStatusError
-	if !errors.As(err, &statusErr) || statusErr.Status != 4 {
-		t.Fatalf("expected exit status 4, got %#v", err)
+	if !errors.As(err, &statusErr) || statusErr.Status != status {
+		t.Fatalf("expected exit status %d, got %#v", status, err)
 	}
 }
 
@@ -98,69 +108,49 @@ func TestSessionRequirementErrorJSONAndConsent(t *testing.T) {
 	m := newMockServices(t)
 	m.gcs = func(recorded) (int, string) { return http.StatusForbidden, haTimeoutError }
 
-	// As in Python, -F json leaves the error to the JSON error handling.
+	// As in Python, -F json prints the error document instead, on stderr.
 	out, errOut, err := runCapture(t, CollectionCmd(), "json", "show", testMappedID)
-	var statusErr *output.ExitStatusError
-	if err == nil || errors.As(err, &statusErr) {
-		t.Errorf("-F json should return the API error as is, got %#v", err)
+	requireStatus(t, err, 1)
+	var doc map[string]interface{}
+	if jerr := json.Unmarshal([]byte(haTimeoutError), &doc); jerr != nil {
+		t.Fatal(jerr)
 	}
-	if out != "" || !strings.Contains(errOut, "Error: ") {
-		t.Errorf("-F json: stdout %q, stderr %q", out, errOut)
+	// core.APIError keeps only the parsed document when the body has a
+	// "message", so its keys print sorted.
+	want, _ := output.MarshalPython(doc, true)
+	if out != "" || errOut != string(want)+"\n" {
+		t.Errorf("-F json: stdout %q, stderr:\n%s", out, errOut)
 	}
 
 	// A ConsentRequired error is Python's consent_required_hook's.
+	scope := "urn:globus:auth:scope:" + testEndpointID + ":manage_collections"
 	m.gcs = func(recorded) (int, string) {
 		return http.StatusForbidden, `{"code": "ConsentRequired", "message": "Missing required data_access consent",
-		  "required_scopes": ["urn:globus:auth:scope:` + testEndpointID + `:manage_collections"],
+		  "required_scopes": ["` + scope + `"],
 		  "authorization_parameters": {"session_message": "Missing required data_access consent",
-		    "required_scopes": ["urn:globus:auth:scope:` + testEndpointID + `:manage_collections"]}}`
+		    "required_scopes": ["` + scope + `"]}}`
 	}
-	out, _, err = runCapture(t, CollectionCmd(), "text", "show", testMappedID)
-	if err == nil || errors.As(err, &statusErr) || out != "" {
-		t.Errorf("ConsentRequired should not get the session message: %#v, stdout %q", err, out)
+	out, errOut, err = runCapture(t, CollectionCmd(), "text", "show", testMappedID)
+	requireExitStatus(t, err)
+	wantOut := "The collection you are trying to access data on requires you to grant consent for the Globus CLI to access it.\n" +
+		"\nPlease run:\n\n  globus session consent '" + scope + "'\n\nto login with the required scopes.\n"
+	if out != wantOut || errOut != "" {
+		t.Errorf("ConsentRequired: stdout %q, stderr %q", out, errOut)
 	}
 
-	// An error without authorization_parameters is unchanged.
+	// Other GCS errors are Python's globusapi_hook's.
 	m.gcs = func(recorded) (int, string) {
 		return http.StatusForbidden, `{"code": "permission_denied", "http_response_code": 403, "DATA_TYPE": "result#1.0.0",
 		  "detail": null, "message": "Could not list collections. Insufficient permissions", "data": [], "has_next_page": false}`
 	}
-	_, _, err = runCapture(t, CollectionCmd(), "text", "list", testEndpointID)
-	if err == nil || errors.As(err, &statusErr) {
-		t.Errorf("a plain 403 should be returned as is, got %#v", err)
-	}
-}
-
-func TestWriteSessionUpdateMessage(t *testing.T) {
-	const reauth = "The resource you are trying to access requires you to re-authenticate.\n"
-	for _, tc := range []struct {
-		name   string
-		params map[string]interface{}
-		want   string
-	}{
-		{"identities", map[string]interface{}{"session_required_identities": []interface{}{"id1", "id2"},
-			"session_required_single_domain": []interface{}{"example.edu"}},
-			reauth + "\nPlease run:\n\n    globus session update id1 id2\n\nto re-authenticate with the required identities.\n"},
-		{"domains", map[string]interface{}{"session_required_identities": []interface{}{},
-			"session_required_single_domain": []interface{}{"example.edu", "example.org"}},
-			reauth + "\nPlease run:\n\n    globus session update example.edu example.org\n\nto re-authenticate with the required identities.\n"},
-		{"policy list", map[string]interface{}{"session_required_policies": []interface{}{"p1", "p2"}},
-			reauth + "\nPlease run:\n\n    globus session update --policy 'p1,p2'\n\nto re-authenticate with the required identities.\n"},
-		{"policy string", map[string]interface{}{"session_required_policies": "p1,p2", "session_message": "Policy!"},
-			reauth + "message: Policy!\n\nPlease run:\n\n    globus session update --policy 'p1,p2'\n\nto re-authenticate with the required identities.\n"},
-		{"nothing required", map[string]interface{}{"session_required_mfa": true, "session_message": ""},
-			reauth + "\nPlease use \"globus session update\" to re-authenticate with specific identities.\n"},
-		{"wrong types", map[string]interface{}{"session_required_identities": "id1", "session_message": 7,
-			"session_required_single_domain": []interface{}{"example.edu", 1}},
-			reauth + "\nPlease use \"globus session update\" to re-authenticate with specific identities.\n"},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			var b bytes.Buffer
-			writeSessionUpdateMessage(&b, parseSessionRequirements(tc.params))
-			if b.String() != tc.want {
-				t.Errorf("got  %q\nwant %q", b.String(), tc.want)
-			}
-		})
+	out, errOut, err = runCapture(t, CollectionCmd(), "text", "list", testEndpointID)
+	requireStatus(t, err, 1)
+	wantErr := "Globus CLI Error: A Globus API Error Occurred.\n" +
+		"HTTP status:      403\n" +
+		"code:             permission_denied\n" +
+		"message:          Could not list collections. Insufficient permissions\n"
+	if out != "" || errOut != wantErr {
+		t.Errorf("plain 403: stdout %q, stderr:\n got  %q\n want %q", out, errOut, wantErr)
 	}
 }
 

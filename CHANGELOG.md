@@ -27,10 +27,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   you must re-authenticate, the service's `session_message`, and the
   `globus session update IDENTITY...` (or `--policy '...'`) command for the
   required identities, domains or policies, and exits with status 4 (or the
-  `--map-http-status` code). As in Python, `-F json` and `ConsentRequired`
-  errors are unchanged. `collection create guest` reports a timed-out
+  `--map-http-status` code). `collection create guest` reports a timed-out
   session as `MissingLoginError` with `globus login --gcs ENDPOINT_ID
   --force` (`ENDPOINT_ID:MAPPED_COLLECTION_ID` when data_access applies).
+- **API errors from every service print as in Python** (#104). Python's
+  exception hooks run for every command, in Python's order, not only the GCS
+  trees. `-F json` prints the error document on stderr. A `ConsentRequired`
+  error suggests `globus session consent SCOPE...`, and
+  `authorization_parameters` or a Flows auth requirement `globus session
+  update ...`, on stdout, with exit status 4. Other API errors print
+  Python's `Globus CLI Error: A Transfer API Error Occurred.` block (HTTP
+  status, request_id, code, message; Flows validation details, Search
+  error_data) instead of `Error: Globus API error [...]`; Auth
+  `UNAUTHORIZED` and Transfer `AuthenticationFailed` say to run `globus
+  login`; a failed connection prints a `Globus Error` block. Exit status is
+  1, and `--map-http-status` still wins.
 
 ### Fixed
 - **Text tables line up and use Python's layout** (#102). Tables printed

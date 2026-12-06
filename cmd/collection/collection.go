@@ -53,7 +53,7 @@ cat also accept the owning ENDPOINT_ID before the COLLECTION_ID, and
 		collectionCatCmd(),
 	)
 
-	return withAuthErrorHooks(collectionCmd)
+	return collectionCmd
 }
 
 // collectionListFilters are the --filter choices, as the Python CLI shows them.

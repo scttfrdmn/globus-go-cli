@@ -24,6 +24,10 @@ func Yellow(w io.Writer, s string) string {
 	return ansiYellow + s + ansiReset
 }
 
+// IsTerminal reports whether w is attached to a terminal: click keeps the
+// colours of text it writes to w only then.
+func IsTerminal(w io.Writer) bool { return isTerminal(w) }
+
 // PrintCommandHint writes message to errOut in yellow, as the Python CLI's
 // print_command_hint does. Like it, the hint is shown only in an interactive
 // session (see GLOBUS_CLI_INTERACTIVE) where both out and errOut are
