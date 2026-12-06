@@ -18,15 +18,18 @@ var leaveIdentity string
 var LeaveCmd = &cobra.Command{
 	Use:   "leave GROUP_ID",
 	Short: "Leave a Globus group",
-	Long: `Leave a Globus group where you are currently a member.
+	Long: `Leave a group in which you are a member.
 
-The --identity flag specifies the identity (an identity ID or a username)
-that leaves the group.
+If multiple identities in your identity set are members, all memberships will
+be removed by default. If needed, use the --identity flag (an identity ID or a
+username) to control this behavior.
 
-Note: If you are the last administrator, you may not be able to leave
-the group without first assigning another administrator.
+You may not leave a group in which you are the last remaining admin user.
 
 Examples:
+  # Leave a group with every identity that is a member
+  globus group leave GROUP_ID
+
   # Leave a group as a specific identity
   globus group leave GROUP_ID --identity IDENTITY_ID`,
 	Args: cobra.ExactArgs(1),
@@ -34,8 +37,7 @@ Examples:
 }
 
 func init() {
-	LeaveCmd.Flags().StringVar(&leaveIdentity, "identity", "", "Identity ID or username to leave the group as (required)")
-	_ = LeaveCmd.MarkFlagRequired("identity")
+	LeaveCmd.Flags().StringVar(&leaveIdentity, "identity", "", "Only remove membership for a specific identity (ID or username), not all identities")
 }
 
 func runLeaveGroup(cmd *cobra.Command, args []string) error {
@@ -45,9 +47,24 @@ func runLeaveGroup(cmd *cobra.Command, args []string) error {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
-	identityID, err := resolveIdentity(ctx, leaveIdentity, false, "value")
-	if err != nil {
-		return err
+	// Without --identity, leave with every active membership the caller's
+	// identities have in the group, as the Python CLI does.
+	var ids []string
+	if leaveIdentity != "" {
+		id, err := resolveIdentity(ctx, leaveIdentity, false, "value")
+		if err != nil {
+			return err
+		}
+		ids = []string{id}
+	} else {
+		var err error
+		ids, err = myMembershipIDs(ctx, groupID, "active")
+		if err != nil {
+			return err
+		}
+		if len(ids) == 0 {
+			return fmt.Errorf("You have no memberships in %s", groupID)
+		}
 	}
 
 	// Leave the group via a single batch membership action
@@ -57,7 +74,7 @@ func runLeaveGroup(cmd *cobra.Command, args []string) error {
 		errPrefix: "error leaving group",
 		fallback:  "Could not leave group",
 		text:      printLeave,
-	}.apply(ctx, cmd, groupID, &groups.BatchMembershipActions{Leave: memberIDs(identityID)})
+	}.apply(ctx, cmd, groupID, &groups.BatchMembershipActions{Leave: memberIDs(ids...)})
 }
 
 // printLeave prints a leave response as the Python CLI does: any reported

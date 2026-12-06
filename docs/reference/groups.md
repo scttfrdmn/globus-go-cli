@@ -11,6 +11,8 @@ Every command also takes the [global flags](index.md#global-flags).
 - [`globus group`](#globus-group): Commands for Globus Groups
     - [`globus group create`](#globus-group-create): Create a new Globus group
     - [`globus group delete`](#globus-group-delete): Delete a Globus group
+    - [`globus group get-by-subscription`](#globus-group-get-by-subscription): Show the group for a specific subscription
+    - [`globus group get-subscription-info`](#globus-group-get-subscription-info): Show data about a specific Subscription
     - [`globus group invite`](#globus-group-invite): Manage invitations to a Globus Group
         - [`globus group invite accept`](#globus-group-invite-accept): Accept an invitation
         - [`globus group invite decline`](#globus-group-invite-decline): Decline an invitation
@@ -64,6 +66,8 @@ Usage:
 Available Commands:
   create                          Create a new Globus group
   delete                          Delete a Globus group
+  get-by-subscription             Show the group for a specific subscription
+  get-subscription-info           Show data about a specific Subscription
   invite                          Manage invitations to a Globus Group
   join                            Join a Globus group
   leave                           Leave a Globus group
@@ -130,6 +134,26 @@ Flags:
       --confirm   Skip confirmation prompt
 ```
 
+## globus group get-by-subscription
+
+```text
+Show the group which provides a specific subscription.
+
+If the group is not visible to the current user, only the group ID will be shown.
+
+Usage:
+  globus group get-by-subscription SUBSCRIPTION_ID [flags]
+```
+
+## globus group get-subscription-info
+
+```text
+Show data about a specific Subscription.
+
+Usage:
+  globus group get-subscription-info SUBSCRIPTION_ID [flags]
+```
+
 ## globus group invite
 
 ```text
@@ -180,35 +204,44 @@ Flags:
 ## globus group join
 
 ```text
-Join a Globus group as a member.
+Join a group in which you are not a member.
 
-The --identity flag specifies the identity (an identity ID or a username)
-that joins the group.
+By default you join as your own identity. Use --identity (an identity ID or a
+username) to join as another identity in your identity set.
 
 Examples:
+  # Join a group
+  globus group join GROUP_ID
+
   # Join a group as a specific identity
   globus group join GROUP_ID --identity IDENTITY_ID
+
+  # Ask a group administrator to approve your joining
+  globus group join GROUP_ID --request
 
 Usage:
   globus group join GROUP_ID [flags]
 
 Flags:
-      --identity string   Identity ID or username to join the group as (required)
+      --identity string   Join as a specific identity (ID or username), rather than the default
       --request           Create a join request to be approved by a group administrator instead of joining directly
 ```
 
 ## globus group leave
 
 ```text
-Leave a Globus group where you are currently a member.
+Leave a group in which you are a member.
 
-The --identity flag specifies the identity (an identity ID or a username)
-that leaves the group.
+If multiple identities in your identity set are members, all memberships will
+be removed by default. If needed, use the --identity flag (an identity ID or a
+username) to control this behavior.
 
-Note: If you are the last administrator, you may not be able to leave
-the group without first assigning another administrator.
+You may not leave a group in which you are the last remaining admin user.
 
 Examples:
+  # Leave a group with every identity that is a member
+  globus group leave GROUP_ID
+
   # Leave a group as a specific identity
   globus group leave GROUP_ID --identity IDENTITY_ID
 
@@ -216,7 +249,7 @@ Usage:
   globus group leave GROUP_ID [flags]
 
 Flags:
-      --identity string   Identity ID or username to leave the group as (required)
+      --identity string   Only remove membership for a specific identity (ID or username), not all identities
 ```
 
 ## globus group list

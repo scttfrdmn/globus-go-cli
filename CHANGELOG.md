@@ -13,6 +13,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `DEFAULT`, or clear it with `null` (both case-insensitive). Text output is
   the service's message; `-F json` prints the response document.
 
+- `group get-subscription-info SUBSCRIPTION_ID` (#57): the subscription's
+  group ID, BAA and High Assurance flags. `-F json` prints the document
+  Groups returns.
+- `group get-by-subscription SUBSCRIPTION_ID` (#57): shows the group that
+  provides a subscription with Python's `group show` fields (subscription,
+  session enforcement, signup fields, your roles, terms and conditions). If
+  you can't see the group, it shows the subscription record instead.
+  `-F json` prints the subscription document without looking up the group,
+  as in Python.
+
 ### Changed
 - SDK pinned to **globus-go-sdk v4.10.0-4** (#91), which fixes globus-go-sdk
   #86–#92. GCS booleans the service leaves out now print `None` (or are
@@ -43,6 +53,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   test fails when those pages are stale. The reference gains GCS/GCP, Project
   and CLI pages and drops its outdated nested command paths. It also had the
   default format and the exit codes wrong.
+- `group show` text output gains Python's `Session Enforcement` and
+  `Terms and Conditions` fields (#57).
+- **`group join` and `group leave` no longer require `--identity`** (#86).
+  As in Python, `join` defaults to your own identity (the userinfo `sub`),
+  and `leave` leaves with every identity that has an active membership in the
+  group, failing with `You have no memberships in GROUP_ID` if none does.
+  `--identity` still picks one identity.
 
 ### Fixed
 - `flows create`, `flows update`, `flows start` and `flows run update` help

@@ -90,6 +90,7 @@ func TestCommandParity(t *testing.T) {
 		// Python globus-cli group/gcp subscription commands (#57).
 		"group set-policies", "group set-subscription-admin-verified",
 		"group invite", "group invite accept", "group invite decline",
+		"group get-subscription-info", "group get-by-subscription",
 		"gcp update mapped", "gcp update guest", "gcp set-subscription-admin-verified",
 		// Python globus-cli misc commands (#58).
 		"task generate-submission-id", "search delete-by-query", "cli-profile-list",

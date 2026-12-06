@@ -17,14 +17,9 @@ import (
 	"github.com/spf13/viper"
 
 	"github.com/scttfrdmn/globus-go-cli/pkg/output"
-	"github.com/scttfrdmn/globus-go-sdk/v4/pkg/core"
 	"github.com/scttfrdmn/globus-go-sdk/v4/pkg/services/auth"
 	"github.com/scttfrdmn/globus-go-sdk/v4/pkg/services/groups"
 )
-
-// defaultGroupsBaseURL is the Groups API root, the same default
-// groups.NewClient applies when the config has no BaseURL.
-const defaultGroupsBaseURL = "https://groups.api.globus.org/v2"
 
 // batchMember is one membership record in a batch-action response, e.g. an
 // entry of response["add"].
@@ -61,16 +56,9 @@ type batchResponse struct {
 // BatchMembershipAction decodes the response as a group and so loses both
 // (scttfrdmn/globus-go-sdk#88).
 func batchMembershipAction(ctx context.Context, groupID string, actions *groups.BatchMembershipActions) (*batchResponse, error) {
-	cfg, err := getBatchConfig(ctx)
+	client, err := rawClient(ctx)
 	if err != nil {
 		return nil, err
-	}
-	if cfg.BaseURL == "" {
-		cfg.BaseURL = defaultGroupsBaseURL
-	}
-	client, err := core.NewClient(cfg)
-	if err != nil {
-		return nil, fmt.Errorf("failed to create groups client: %w", err)
 	}
 
 	var raw json.RawMessage

@@ -16,10 +16,10 @@ under `auth`/`transfer` groups. So `globus login`, `globus logout`,
 groups these too); `compute` is a Go-only extension group.
 
 - **Python globus-cli compared:** 3.45.0 (latest as of 2026-12-04). Its
-  `list-commands` lists 168 leaf commands. 3 of them are not yet in the Go
-  CLI, all blocked on the SDK (49 at 4.10.0-1, 62 before it).
+  `list-commands` lists 168 leaf commands, and the Go CLI has all of them
+  (165 at 4.10.0-2).
   See the [Open gaps vs 3.45.0](#open-gaps-vs-python-globus-cli-3450) section below.
-- **Go CLI:** 305 command paths (groups included) across auth, transfer, GCS,
+- **Go CLI:** 308 command paths (groups included) across auth, transfer, GCS,
   search, groups, flows, streams, timer, compute, project and config.
 
 Note the version numbers are independent: the Go CLI tracks the Globus **SDK**,
@@ -63,11 +63,11 @@ device-code flow and `identities lookup` performs a real `GetIdentities` call
 | Endpoint roles | ✅ (create/delete/list/show) | ✅ (`endpoint role list/show/create/delete`) | Covered (Phase 4) |
 | Endpoint permissions (ACLs) | ✅ (5) | ✅ (`endpoint permission list/show/create/update/delete`) | Covered (Phase 4) |
 | Bookmarks | ✅ (5) | ✅ (`bookmark list/show/create/rename/delete`) | Covered (Phase 4) |
-| Collections / GCS management | ✅ (`collection`, `gcs`, `endpoint storage-gateway/user-credential`; 39 cmds) | ✅ — `gcs collection` / `collection` list/show/create guest\|mapped/update/delete/role, `gcs endpoint` show/update/set-subscription-id/role, `gcs`/`endpoint` storage-gateway and user-credential, plus Go-only `gcs info` and `collection cat` | Covered (`gcs endpoint set-subscription-id`: #79) |
+| Collections / GCS management | ✅ (`collection`, `gcs`, `endpoint storage-gateway/user-credential`; 39 cmds) | ✅ — `gcs collection` / `collection` list/show/create guest\|mapped/update/delete/role, `gcs endpoint` show/update/set-subscription-id/role, `gcs`/`endpoint` storage-gateway and user-credential, plus Go-only `gcs info` and `collection cat` | Covered |
 | GCP (Connect Personal) | ✅ (6) | ✅ (`gcp create mapped/guest`, `gcp update mapped/guest`, `gcp set-subscription-id`, `gcp set-subscription-admin-verified`, `endpoint local-id`) | Covered — cloud-API mgmt (not local-agent control, same as Python) |
 | Streams / tunnels | ✅ (8, under `streams`) | ✅ `streams tunnel create/list/show/update/stop/delete/events`, `streams access-point show` (+ Go-only `list`), with the Python argument shapes. The older top-level `tunnel` / `stream-access-point` groups still work but are deprecated | Covered |
 | Search (index/query/ingest/task/role/subject/delete-by-query) | ✅ (15) | ✅ — incl. `index role list/create/delete`, `task list` and `delete-by-query` | Covered |
-| Groups (member/role/policy/invite/join/leave/subscription) | ✅ (19) | ✅ — create/delete/list/show/update, member add/invite/list/remove/approve/reject (+ Go-only accept/decline), `invite accept/decline`, join/leave, `set-policies` (+ `policies show/set`), `set-subscription-admin-verified` | Covered, except `get-by-subscription` / `get-subscription-info` (#57) |
+| Groups (member/role/policy/invite/join/leave/subscription) | ✅ (19) | ✅ — create/delete/list/show/update, member add/invite/list/remove/approve/reject (+ Go-only accept/decline), `invite accept/decline`, join/leave, `set-policies` (+ `policies show/set`), `set-subscription-admin-verified`, `get-by-subscription`, `get-subscription-info` | Covered |
 | Flows (create/run/list/show/update/validate/logs) | ✅ (20) | ✅ comparable — incl. `validate`, `run delete`, `run resume`, `web-input list/show/respond` (3.43), `registered-api list/show` (3.42) | Covered |
 | Timers | ✅ (7) | ✅ (create/list/show/pause/resume/delete) | Covered |
 | `api` raw passthrough | ✅ (7 services) | ✅ (`api auth/transfer/groups/search/flows/timers/gcs`, + Go-only `compute`) | Covered |
@@ -171,11 +171,8 @@ the login token (both live on `auth.globus.org`).
 
 ## Open gaps vs Python globus-cli 3.45.0
 
-From a `globus list-commands` diff against an installed globus-cli 3.45.0.
-Each gap is a GitHub issue, and each is blocked on the Go SDK:
-
-- **`group get-by-subscription`, `group get-subscription-info`**: #57
-  (globus-go-sdk#89).
+None in command coverage: a `globus list-commands` diff against an installed
+globus-cli 3.45.0 finds all 168 of its leaf commands in the Go CLI.
 
 Behavior gaps:
 
