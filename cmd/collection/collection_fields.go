@@ -11,14 +11,12 @@ import (
 
 // collectionRecord builds the Python CLI's standard_collection_fields record
 // (filtered to the fields present), plus its PRIVATE_FIELDS when
-// includePrivate is set.
-//
-// Identities are printed as IDs (the Python CLI resolves them to usernames),
-// and lists are comma-joined.
-func collectionRecord(c *gcs.Collection, includePrivate bool) record {
+// includePrivate is set. The owner is rendered by names (as a username in
+// text output), and lists are comma-joined.
+func collectionRecord(c *gcs.Collection, includePrivate bool, names *identityNames) record {
 	var r record
 	r.addIf("Display Name", c.DisplayName)
-	r.addIf("Owner", c.IdentityID)
+	r.addIf("Owner", names.username(c.IdentityID))
 	r.addIf("ID", c.ID)
 	r.addIf("Collection Type", c.CollectionType)
 	r.addIf("Mapped Collection ID", c.MappedCollectionID)

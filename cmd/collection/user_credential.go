@@ -26,7 +26,7 @@ func UserCredentialCmd() *cobra.Command {
 		userCredentialListCmd(),
 		userCredentialShowCmd(),
 	)
-	return cmd
+	return withAuthErrorHooks(cmd)
 }
 
 // userCredentialListCmd returns "user-credential list ENDPOINT_ID".
@@ -56,8 +56,12 @@ func userCredentialListCmd() *cobra.Command {
 			if err != nil {
 				return fmt.Errorf("failed to list user credentials: %w", err)
 			}
-			// Python CLI fields: ID, Display Name, Globus Identity, Local
-			// Username, Invalid (identities are printed as IDs).
+			// Python CLI fields: ID, Display Name, Globus Identity (a username
+			// in text output), Local Username, Invalid.
+			names := newIdentityNames(ctx, cmd)
+			for _, uc := range resp.Data {
+				names.add(uc.IdentityID)
+			}
 			type row struct {
 				ID             string
 				DisplayName    string
@@ -67,7 +71,10 @@ func userCredentialListCmd() *cobra.Command {
 			}
 			rows := make([]row, 0, len(resp.Data))
 			for _, uc := range resp.Data {
-				rows = append(rows, row{uc.ID, orNone(uc.DisplayName), uc.IdentityID, uc.Username, pyBool(uc.Invalid)})
+				rows = append(rows, row{uc.ID, orNone(uc.DisplayName), names.username(uc.IdentityID), uc.Username, pyBool(uc.Invalid)})
+			}
+			if err := names.Err(); err != nil {
+				return err
 			}
 			return displayTable(cmd, resp, rows, []string{"ID", "DisplayName", "GlobusIdentity", "LocalUsername", "Invalid"})
 		},
@@ -76,12 +83,13 @@ func userCredentialListCmd() *cobra.Command {
 	return cmd
 }
 
-// userCredentialRecord is the Python CLI's user-credential show record.
-func userCredentialRecord(uc *gcs.UserCredential) record {
+// userCredentialRecord is the Python CLI's user-credential show record, with
+// the identity rendered by names (as a username in text output).
+func userCredentialRecord(uc *gcs.UserCredential, names *identityNames) record {
 	return record{
 		{"ID", uc.ID},
 		{"Display Name", orNone(uc.DisplayName)},
-		{"Globus Identity", orNone(uc.IdentityID)},
+		{"Globus Identity", orNone(names.username(uc.IdentityID))},
 		{"Local Username", orNone(uc.Username)},
 		{"Connector", orNone(connectorName(uc.ConnectorID))},
 		{"Invalid", pyBool(uc.Invalid)},
@@ -112,7 +120,12 @@ func userCredentialShowCmd() *cobra.Command {
 			if err != nil {
 				return fmt.Errorf("failed to get user credential: %w", err)
 			}
-			return displayRecord(cmd, uc, userCredentialRecord(uc))
+			names := newIdentityNames(ctx, cmd)
+			rec := userCredentialRecord(uc, names)
+			if err := names.Err(); err != nil {
+				return err
+			}
+			return displayRecord(cmd, uc, rec)
 		},
 	}
 }

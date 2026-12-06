@@ -112,23 +112,34 @@ func wrapRunE(c *cobra.Command) {
 	}
 }
 
-// ExitCode runs the root command and returns the process exit code, honoring
-// --map-http-status: if the command fails with an error carrying an HTTP status
-// that the user mapped, that mapped code is returned. Otherwise a non-nil error
-// yields 1 and success yields 0. The error (if any) is also returned so the
-// caller can inspect it; cobra has already printed it.
+// ExitCode runs the root command and returns the process exit code (see
+// exitCodeFor). The error (if any) is also returned so the caller can inspect
+// it; cobra (or the command) has already printed it.
 func ExitCode() (int, error) {
 	silenceUsageForRunErrors(rootCmd)
 	err := rootCmd.Execute()
+	return exitCodeFor(err, mapHTTPStatus), err
+}
+
+// exitCodeFor returns the process exit code for a command's error, honoring
+// the --map-http-status spec: success yields 0; an error carrying an HTTP
+// status that the user mapped yields the mapped code; an
+// output.ExitStatusError yields its status (e.g. 4 for unmet authentication
+// requirements, as in the Python CLI); any other error yields 1.
+func exitCodeFor(err error, spec string) int {
 	if err == nil {
-		return 0, nil
+		return 0
 	}
-	if statusMap, perr := output.ParseHTTPStatusMap(mapHTTPStatus); perr == nil {
+	if statusMap, perr := output.ParseHTTPStatusMap(spec); perr == nil {
 		if code, ok := output.ExitCodeForError(wrapHTTPStatus(err), statusMap); ok {
-			return code, err
+			return code
 		}
 	}
-	return 1, err
+	var statusErr *output.ExitStatusError
+	if errors.As(err, &statusErr) {
+		return statusErr.Status
+	}
+	return 1
 }
 
 // httpStatusError adapts an SDK error (which exposes its status via a

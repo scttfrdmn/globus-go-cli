@@ -42,6 +42,8 @@ Every command takes these flags:
 
 - `0`: success.
 - `1`: any error, including invalid flags or arguments.
+- `4`: a GCS or collection command needs you to log in or update your
+  session again (e.g. a high-assurance collection's authentication timed out).
 - `--map-http-status "404=50,403=51"` exits with the mapped code when a
   command fails with that HTTP status from a Globus service.
 

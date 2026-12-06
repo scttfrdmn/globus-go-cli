@@ -5,10 +5,14 @@ package cmd
 import (
 	"bytes"
 	"errors"
+	"fmt"
 	"strings"
 	"testing"
 
 	"github.com/spf13/cobra"
+
+	"github.com/scttfrdmn/globus-go-cli/pkg/output"
+	"github.com/scttfrdmn/globus-go-sdk/v4/pkg/core"
 )
 
 // runTree executes a root with one "fail" child (exactly one argument; its
@@ -46,5 +50,29 @@ func TestUsageErrorStillPrintsUsage(t *testing.T) {
 	got := runTree(t, "fail")
 	if !strings.Contains(got, "Usage:") || !strings.Contains(got, "accepts 1 arg(s)") {
 		t.Errorf("argument error should print usage:\n%s", got)
+	}
+}
+
+func TestExitCodeFor(t *testing.T) {
+	forbidden := &core.APIError{StatusCode: 403, Message: "session required"}
+	for _, tc := range []struct {
+		name string
+		err  error
+		spec string
+		want int
+	}{
+		{"success", nil, "403=50", 0},
+		{"error", errors.New("boom"), "", 1},
+		{"mapped API error", fmt.Errorf("failed: %w", forbidden), "403=50", 50},
+		{"unmapped API error", fmt.Errorf("failed: %w", forbidden), "404=50", 1},
+		{"exit status", &output.ExitStatusError{Status: 4, Err: forbidden}, "", 4},
+		// --map-http-status wins over the exit status, as in Python.
+		{"mapped exit status", &output.ExitStatusError{Status: 4, Err: forbidden}, "403=50", 50},
+		{"exit status without HTTP status", &output.ExitStatusError{Status: 4, Err: errors.New("login")}, "403=50", 4},
+		{"invalid spec", &output.ExitStatusError{Status: 4, Err: forbidden}, "nonsense", 4},
+	} {
+		if got := exitCodeFor(tc.err, tc.spec); got != tc.want {
+			t.Errorf("%s: exitCodeFor = %d, want %d", tc.name, got, tc.want)
+		}
 	}
 }

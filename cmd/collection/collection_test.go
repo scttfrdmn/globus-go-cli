@@ -36,7 +36,7 @@ func TestCollectionShowResolvesEndpointFromCollectionID(t *testing.T) {
 	// Credential ID, Contact Info, Collection Info Link, User Message Link).
 	want := recordText(
 		"Display Name", "Happy Fun Collection Name",
-		"Owner", testIdentityID,
+		"Owner", testUsername,
 		"ID", testMappedID,
 		"Collection Type", "mapped",
 		"Storage Gateway ID", testGatewayID,
@@ -195,7 +195,7 @@ func TestCollectionListPaginatesFiltersAndLimits(t *testing.T) {
 		t.Fatal(err)
 	}
 	mustContain(t, out, "ID", "DisplayName", "Owner", "CollectionType", "StorageGatewayID",
-		"Collection 4", testIdentityID, testGatewayID)
+		"Collection 4", testUsername, testGatewayID)
 }
 
 func TestCollectionListRejectsUnknownFilter(t *testing.T) {
@@ -423,10 +423,12 @@ func TestCollectionCreateMappedSelectsOnlyGateway(t *testing.T) {
 	if string(pol) != `{"DATA_TYPE":"posix_collection_policies#1.0.0","sharing_groups_allow":["globus"],"sharing_groups_deny":[]}` {
 		t.Errorf("policies = %s", pol)
 	}
-	if len(m.authReqs) != 1 || m.authReqs[0].Path != "/oauth2/userinfo" {
-		t.Errorf("identity should default to the current user, auth requests %+v", m.authReqs)
+	// The identity defaults to the current user; the created collection's
+	// owner is then shown as a username.
+	if len(m.authReqs) != 2 || m.authReqs[0].Path != "/oauth2/userinfo" || m.authReqs[1].Query.Get("ids") != testIdentityID {
+		t.Errorf("expected userinfo then the owner's lookup, auth requests %+v", m.authReqs)
 	}
-	mustContain(t, out, "Display Name:", "Happy Fun Collection Name", "ID:", testMappedID)
+	mustContain(t, out, "Display Name:", "Happy Fun Collection Name", "ID:", testMappedID, "Owner:", testUsername)
 }
 
 func TestCollectionCreateMappedNeedsGatewayChoice(t *testing.T) {
@@ -509,8 +511,8 @@ func TestCollectionCreateGuestHighAssuranceSkipsDataAccess(t *testing.T) {
 	if len(m.managerCalls) != 1 || m.managerCalls[0].Namespace != manageNamespace {
 		t.Errorf("a high-assurance mapped collection needs only manage_collections, got %+v", m.managerCalls)
 	}
-	if len(m.authReqs) != 0 {
-		t.Errorf("--identity-id should avoid an Auth lookup, got %+v", m.authReqs)
+	if ar := only(t, m.authReqs); ar.Path != "/api/identities" || ar.Query.Get("ids") != testIdentityID {
+		t.Errorf("--identity-id should avoid the userinfo lookup (only the owner is looked up), got %+v", m.authReqs)
 	}
 
 	// -F json prints the created collection as GCS sent it.
@@ -593,8 +595,8 @@ func TestCollectionRoleListShowDelete(t *testing.T) {
 	if q.Get("collection_id") != testMappedID || q.Get("include") != "all_roles" {
 		t.Errorf("unexpected query %v", q)
 	}
-	mustContain(t, out, "ID:        "+testRoleID, "Role:      administrator", "Principal: urn:globus:auth:identity:"+testIdentityID,
-		"\n\nID:", "access_manager")
+	mustContain(t, out, "ID:        "+testRoleID, "Role:      administrator", "Principal: "+testUsername,
+		"\n\nID:", "access_manager", "Principal: Globus Group (fdb38a24-03c1-11e3-86f7-12313809f035)")
 
 	m.gcsReqs = nil
 	out, err = run(t, CollectionCmd(), "text", "role", "show", testMappedID, testRoleID)

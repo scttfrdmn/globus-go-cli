@@ -153,7 +153,7 @@ be used. Otherwise, '--storage-gateway-id' is required.`,
 			if err := setCollectionDatatype(doc); err != nil {
 				return err
 			}
-			return createAndDisplayCollection(ctx, cmd, client, doc)
+			return createAndDisplayCollection(ctx, cmd, client, doc, "")
 		},
 	}
 
@@ -255,16 +255,20 @@ use.`,
 			doc.UserCredentialID = userCredentialID
 
 			// Non-high-assurance mapped collections require a data_access
-			// dependency on the manage_collections consent.
+			// dependency on the manage_collections consent. The Python CLI
+			// names the consent it used in the login command it suggests
+			// when GCS reports a session timeout.
+			loginGCSID := ent.EndpointID
 			if !boolValue(mapped.HighAssurance) {
 				if client, err = dataAccessManagerFor(ctx, ent, mappedID); err != nil {
 					return err
 				}
+				loginGCSID += ":" + mappedID
 			}
 			if err := setCollectionDatatype(doc); err != nil {
 				return err
 			}
-			return createAndDisplayCollection(ctx, cmd, client, doc)
+			return createAndDisplayCollection(ctx, cmd, client, doc, "globus login --gcs "+loginGCSID+" --force")
 		},
 	}
 	cmd.Flags().StringVar(&userCredentialID, "user-credential-id", "", "ID identifying a registered local user to associate with the new collection")
@@ -279,15 +283,27 @@ use.`,
 // createAndDisplayCollection creates the collection and shows it as the Python
 // CLI does: the collection record (fields present only), or for -F json the
 // collection document GCS returned.
-func createAndDisplayCollection(ctx context.Context, cmd *cobra.Command, client *gcs.CollectionClient, doc *gcs.CollectionDocument) error {
+//
+// When timeoutLogin is set (a guest collection), a create GCS refuses because
+// the high-assurance session timed out fails as Python's does: with a
+// missingLoginError that suggests timeoutLogin.
+func createAndDisplayCollection(ctx context.Context, cmd *cobra.Command, client *gcs.CollectionClient, doc *gcs.CollectionDocument, timeoutLogin string) error {
 	col, resp, err := client.CreateCollectionWithResponse(ctx, doc)
 	if err != nil {
+		if timeoutLogin != "" && isSessionTimeoutError(err) {
+			return newMissingLoginError(sessionTimeoutMessage, timeoutLogin)
+		}
 		return fmt.Errorf("failed to create collection: %w", err)
 	}
 	if col == nil {
 		col = &gcs.Collection{}
 	}
-	return displayRecord(cmd, unpackedDoc(resp, "collection"), collectionRecord(col, false))
+	names := newIdentityNames(ctx, cmd)
+	rec := collectionRecord(col, false, names)
+	if err := names.Err(); err != nil {
+		return err
+	}
+	return displayRecord(cmd, unpackedDoc(resp, "collection"), rec)
 }
 
 // identityOrCurrent returns identityID, or the current user's identity when it

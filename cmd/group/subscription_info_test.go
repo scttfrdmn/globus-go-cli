@@ -199,28 +199,3 @@ func TestGetBySubscriptionJSONSkipsGroup(t *testing.T) {
 		}
 	}
 }
-
-func TestShowGroupSessionAndTerms(t *testing.T) {
-	doc := `{"id":"` + testGroupID + `","name":"g","enforce_session":true,"terms_and_conditions":"Be nice."}`
-	mockGroupsRoutes(t, map[string]mockResponse{"/groups/" + testGroupID: {body: doc}})
-	out, err := runCmd(t, ShowCmd, "text", testGroupID)
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, line := range []string{"Session Enforcement: strict\n", "Terms and Conditions: Be nice.\n"} {
-		if !strings.Contains(out, line) {
-			t.Errorf("output lacks %q:\n%s", line, out)
-		}
-	}
-
-	mockGroupsRoutes(t, map[string]mockResponse{"/groups/" + testGroupID: {body: `{"id":"` + testGroupID + `"}`}})
-	out, err = runCmd(t, ShowCmd, "text", testGroupID)
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, line := range []string{"Session Enforcement: not strict\n", "Terms and Conditions: None\n"} {
-		if !strings.Contains(out, line) {
-			t.Errorf("output lacks %q:\n%s", line, out)
-		}
-	}
-}

@@ -13,6 +13,35 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   no longer escaped, and floats print as Python prints them (`1.50` is
   `1.5`, `1e-7` is `1e-07`). The JSON shown in `collection show` and
   `user-credential` text output follows the same rules.
+- **GCS text output shows usernames, as in Python** (#87). `collection list`,
+  `show` and `create` (Owner), `collection role list`/`show` and `gcs
+  endpoint role list`/`show`/`create` (Principal), and `user-credential
+  list`/`show` (Globus Identity) look identities up in Auth, in batches of
+  up to 100 IDs, and print their usernames. An identity Auth doesn't know
+  prints as its ID, and a group principal as `Globus Group (GROUP_ID)`. An
+  Auth error fails the command, as in Python. `-F json` (and `-F unix`)
+  still print the IDs and URNs as returned, without asking Auth.
+- **GCS commands explain session-timeout errors like Python** (#88) instead
+  of printing the raw API error. An error with `authorization_parameters`
+  (e.g. a high-assurance collection's authentication timeout) prints that
+  you must re-authenticate, the service's `session_message`, and the
+  `globus session update IDENTITY...` (or `--policy '...'`) command for the
+  required identities, domains or policies, and exits with status 4 (or the
+  `--map-http-status` code). As in Python, `-F json` and `ConsentRequired`
+  errors are unchanged. `collection create guest` reports a timed-out
+  session as `MissingLoginError` with `globus login --gcs ENDPOINT_ID
+  --force` (`ENDPOINT_ID:MAPPED_COLLECTION_ID` when data_access applies).
+
+### Fixed
+- **`group show` prints Python's group record** (#96) instead of Groups v1
+  fields that v2 doesn't return (Identity ID, Member Count, Is Group Admin,
+  Public Group, timestamps), which printed zero values. Like Python, it asks
+  for your memberships (`include=my_memberships`) and shows Group ID, Name,
+  Description, Type, Visibility, Membership Visibility, Session Enforcement,
+  Join Requests Allowed, Signup Fields, your Roles and Terms and Conditions,
+  plus Subscription ID, BAA and High Assurance for a group with a
+  subscription. `-F json` prints the group document as returned, and an
+  invalid `GROUP_ID` is refused before any request.
 
 ## [4.10.0-3] - 2026-12-06
 

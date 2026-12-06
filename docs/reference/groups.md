@@ -33,7 +33,7 @@ Every command also takes the [global flags](index.md#global-flags).
         - [`globus group policies show`](#globus-group-policies-show): Show a group's policy settings
     - [`globus group set-policies`](#globus-group-set-policies): Update a group's policy settings
     - [`globus group set-subscription-admin-verified`](#globus-group-set-subscription-admin-verified): Mark a group as a subscription-verified resource
-    - [`globus group show`](#globus-group-show): Show details for a specific group
+    - [`globus group show`](#globus-group-show): Show a group definition
     - [`globus group update`](#globus-group-update): Update a Globus group
 
 ## globus group
@@ -76,7 +76,7 @@ Available Commands:
   policies                        Manage group policies
   set-policies                    Update a group's policy settings
   set-subscription-admin-verified Mark a group as a subscription-verified resource
-  show                            Show details for a specific group
+  show                            Show a group definition
   update                          Update a Globus group
 
 Use "globus group [command] --help" for more information about a command.
@@ -590,22 +590,7 @@ Usage:
 ## globus group show
 
 ```text
-Show detailed information about a specific Globus group.
-
-This displays comprehensive information including group metadata, policies,
-membership counts, and administrative settings.
-
-Examples:
-  # Show group details
-  globus group show 12345678-1234-1234-1234-123456789abc
-
-  # Show with JSON output
-  globus group show 12345678-1234-1234-1234-123456789abc --format=json
-
-Output Formats:
-  --format=text    Human-readable output (default)
-  --format=json    JSON format
-  --format=csv     CSV format
+Show a group definition.
 
 Usage:
   globus group show GROUP_ID [flags]

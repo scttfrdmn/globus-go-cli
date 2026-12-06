@@ -61,6 +61,10 @@ var baseGroupFields = []docField{
 	wrapped("Terms and Conditions", "terms_and_conditions"),
 }
 
+// groupFields are the Python CLI's GROUP_FIELDS: a group record without a
+// subscription.
+var groupFields = append([]docField{field("Group ID", "id", pyStr)}, baseGroupFields...)
+
 // groupFieldsWithSubscription are the Python CLI's
 // GROUP_FIELDS_W_SUBSCRIPTION: a group record with its subscription.
 var groupFieldsWithSubscription = append(append([]docField{field("Group ID", "id", pyStr)}, subscriptionFields...), baseGroupFields...)

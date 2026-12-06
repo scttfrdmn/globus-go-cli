@@ -8,6 +8,19 @@ import (
 	"testing"
 )
 
+func TestYellow(t *testing.T) {
+	var term, plain bytes.Buffer
+	origIsTerminal := isTerminal
+	t.Cleanup(func() { isTerminal = origIsTerminal })
+	isTerminal = func(w io.Writer) bool { return w == &term }
+	if got := Yellow(&term, "MissingLoginError: "); got != "\x1b[33mMissingLoginError: \x1b[0m" {
+		t.Errorf("terminal: %q", got)
+	}
+	if got := Yellow(&plain, "MissingLoginError: "); got != "MissingLoginError: " {
+		t.Errorf("not a terminal: %q", got)
+	}
+}
+
 func TestPrintCommandHint(t *testing.T) {
 	var out, errOut bytes.Buffer
 	cases := []struct {
