@@ -38,7 +38,7 @@ paste-code login).`,
 		gcsRoleCmd(),
 	)
 
-	return withAuthErrorHooks(gcsCmd)
+	return gcsCmd
 }
 
 // gcsInfoCmd returns the gcs info command.
@@ -68,7 +68,7 @@ func StorageGatewayCmd() *cobra.Command {
 		storageGatewayShowCmd(),
 	)
 
-	return withAuthErrorHooks(sgCmd)
+	return sgCmd
 }
 
 // storageGatewayListCmd returns the storage-gateway list command.

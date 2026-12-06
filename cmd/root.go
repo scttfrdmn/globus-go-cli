@@ -12,6 +12,7 @@ import (
 	"github.com/spf13/cobra"
 	"github.com/spf13/viper"
 
+	"github.com/scttfrdmn/globus-go-cli/pkg/errhooks"
 	"github.com/scttfrdmn/globus-go-cli/pkg/output"
 	"github.com/scttfrdmn/globus-go-sdk/v4/pkg/core"
 )
@@ -91,20 +92,24 @@ func ExecuteCmd() error {
 var silenceUsageOnce sync.Once
 
 // silenceUsageForRunErrors stops cobra from printing a command's full usage
-// when its RunE fails. Cobra validates flags and arguments before RunE, so
-// usage errors still show usage, as in the Python CLI. Runtime errors (not
+// when its RunE fails, and reports RunE errors as the Python CLI's exception
+// hooks do (see wrapRunE). Cobra validates flags and arguments before RunE,
+// so usage errors still show usage, as in the Python CLI. Runtime errors (not
 // logged in, an API error, ...) print only the error.
 func silenceUsageForRunErrors(root *cobra.Command) {
 	silenceUsageOnce.Do(func() { wrapRunE(root) })
 }
 
 // wrapRunE makes every RunE in the tree under c set SilenceUsage before it
-// runs.
+// runs, and pass its error through errhooks.Handle: API errors from every
+// service, and the CLI's own authentication-requirement errors, print as the
+// Python CLI prints them and exit with its status. Other errors are left for
+// cobra to print.
 func wrapRunE(c *cobra.Command) {
 	if run := c.RunE; run != nil {
 		c.RunE = func(cmd *cobra.Command, args []string) error {
 			cmd.SilenceUsage = true
-			return run(cmd, args)
+			return errhooks.Handle(cmd, run(cmd, args))
 		}
 	}
 	for _, child := range c.Commands() {
@@ -124,8 +129,9 @@ func ExitCode() (int, error) {
 // exitCodeFor returns the process exit code for a command's error, honoring
 // the --map-http-status spec: success yields 0; an error carrying an HTTP
 // status that the user mapped yields the mapped code; an
-// output.ExitStatusError yields its status (e.g. 4 for unmet authentication
-// requirements, as in the Python CLI); any other error yields 1.
+// output.ExitStatusError (an error errhooks.Handle reported) yields its
+// status (e.g. 4 for unmet authentication requirements, as in the Python
+// CLI); any other error yields 1.
 func exitCodeFor(err error, spec string) int {
 	if err == nil {
 		return 0

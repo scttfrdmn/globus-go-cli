@@ -6,11 +6,14 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
+	"net/http"
 	"strings"
 	"testing"
 
 	"github.com/spf13/cobra"
+	"github.com/spf13/viper"
 
+	"github.com/scttfrdmn/globus-go-cli/pkg/errhooks"
 	"github.com/scttfrdmn/globus-go-cli/pkg/output"
 	"github.com/scttfrdmn/globus-go-sdk/v4/pkg/core"
 )
@@ -50,6 +53,72 @@ func TestUsageErrorStillPrintsUsage(t *testing.T) {
 	got := runTree(t, "fail")
 	if !strings.Contains(got, "Usage:") || !strings.Contains(got, "accepts 1 arg(s)") {
 		t.Errorf("argument error should print usage:\n%s", got)
+	}
+}
+
+// sdkAPIError returns the error the SDK builds (core.NewAPIError) for a
+// JSON error response with status and body to a GET of rawURL.
+func sdkAPIError(t *testing.T, rawURL string, status int, body string) error {
+	t.Helper()
+	req, err := http.NewRequest(http.MethodGet, rawURL, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	resp := &http.Response{StatusCode: status, Header: http.Header{"Content-Type": {"application/json"}}, Request: req}
+	return fmt.Errorf("failed to do it: %w", core.NewAPIError(resp, body))
+}
+
+// TestRunErrorsGoThroughTheHooks runs failing commands as ExitCode does
+// (wrapRunE, then exitCodeFor) and checks what they print and exit with.
+func TestRunErrorsGoThroughTheHooks(t *testing.T) {
+	// cobra runs initConfig, which creates ~/.globus-cli.
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home)
+	viper.Set("format", "text")
+	t.Cleanup(func() { viper.Set("format", "") })
+	session := sdkAPIError(t, "https://transfer.api.globus.org/v0.10/endpoint/abc", http.StatusForbidden,
+		`{"code": "AuthorizationRequired", "message": "m", "authorization_parameters": {"session_required_policies": ["p1"]}}`)
+	transferErr := sdkAPIError(t, "https://transfer.api.globus.org/v0.10/transfer", http.StatusBadRequest,
+		`{"code": "ClientError.BadRequest.NoTransferItems", "message": "A transfer requires at least one item", "request_id": "oUAA6Sq2P"}`)
+	login := errhooks.NewMissingLoginError("Missing login for Globus Transfer.", "globus login")
+	for _, tc := range []struct {
+		name           string
+		err            error
+		spec           string
+		stdout, stderr string
+		code           int
+	}{
+		{"session requirement", session, "",
+			errhooks.DefaultSessionReauthMessage + "\n\nPlease run:\n\n    globus session update --policy 'p1'\n\nto re-authenticate with the required identities.\n", "", 4},
+		{"session requirement, mapped", session, "403=50", "", "", 50},
+		{"Transfer error", transferErr, "",
+			"", "Globus CLI Error: A Transfer API Error Occurred.\nHTTP status:      400\nrequest_id:       oUAA6Sq2P\n" +
+				"code:             ClientError.BadRequest.NoTransferItems\nmessage:          A transfer requires at least one item\n", 1},
+		{"Transfer error, mapped", transferErr, "400=51", "", "", 51},
+		// MissingLoginError is not an API error: no HTTP status to map.
+		{"missing login", login, "403=50", "", "MissingLoginError: Missing login for Globus Transfer.\nPlease run:\n\n  globus login\n\n", 4},
+		{"other errors", errors.New("boom"), "", "", "Error: boom\n", 1},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			root := &cobra.Command{Use: "globus"}
+			root.AddCommand(&cobra.Command{Use: "fail", RunE: func(*cobra.Command, []string) error { return tc.err }})
+			wrapRunE(root)
+			var out, errOut bytes.Buffer
+			root.SetOut(&out)
+			root.SetErr(&errOut)
+			root.SetArgs([]string{"fail"})
+			code := exitCodeFor(root.Execute(), tc.spec)
+			if code != tc.code {
+				t.Errorf("exit code %d, want %d", code, tc.code)
+			}
+			if tc.spec != "" {
+				return // the output is the same as unmapped
+			}
+			if out.String() != tc.stdout || errOut.String() != tc.stderr {
+				t.Errorf("stdout:\n got  %q\n want %q\nstderr:\n got  %q\n want %q", out.String(), tc.stdout, errOut.String(), tc.stderr)
+			}
+		})
 	}
 }
 

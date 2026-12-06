@@ -10,6 +10,7 @@ import (
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
 
+	"github.com/scttfrdmn/globus-go-cli/pkg/errhooks"
 	"github.com/scttfrdmn/globus-go-sdk/v4/pkg/services/gcs"
 )
 
@@ -286,12 +287,12 @@ use.`,
 //
 // When timeoutLogin is set (a guest collection), a create GCS refuses because
 // the high-assurance session timed out fails as Python's does: with a
-// missingLoginError that suggests timeoutLogin.
+// MissingLoginError that suggests timeoutLogin.
 func createAndDisplayCollection(ctx context.Context, cmd *cobra.Command, client *gcs.CollectionClient, doc *gcs.CollectionDocument, timeoutLogin string) error {
 	col, resp, err := client.CreateCollectionWithResponse(ctx, doc)
 	if err != nil {
 		if timeoutLogin != "" && isSessionTimeoutError(err) {
-			return newMissingLoginError(sessionTimeoutMessage, timeoutLogin)
+			return errhooks.NewMissingLoginError(sessionTimeoutMessage, timeoutLogin)
 		}
 		return fmt.Errorf("failed to create collection: %w", err)
 	}

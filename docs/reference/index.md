@@ -42,8 +42,10 @@ Every command takes these flags:
 
 - `0`: success.
 - `1`: any error, including invalid flags or arguments.
-- `4`: a GCS or collection command needs you to log in or update your
-  session again (e.g. a high-assurance collection's authentication timed out).
+- `4`: the command needs you to log in, consent, or update your session
+  (a ConsentRequired error, an error with authorization_parameters such as a
+  high-assurance collection's authentication timeout, or a Flows
+  authentication requirement), as in the Python CLI.
 - `--map-http-status "404=50,403=51"` exits with the mapped code when a
   command fails with that HTTP status from a Globus service.
 
