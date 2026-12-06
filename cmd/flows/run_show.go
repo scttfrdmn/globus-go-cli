@@ -4,9 +4,7 @@ package flows
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
-	"os"
 	"time"
 
 	"github.com/scttfrdmn/globus-go-cli/pkg/output"
@@ -53,38 +51,39 @@ func runFlowsRunShow(cmd *cobra.Command, args []string) error {
 
 	// Format output
 	format := viper.GetString("format")
+	out := cmd.OutOrStdout()
 
 	if format == "text" {
 		// Text output - human readable
-		fmt.Printf("Run Details\n")
-		fmt.Printf("===========\n\n")
+		fmt.Fprintf(out, "Run Details\n")
+		fmt.Fprintf(out, "===========\n\n")
 
-		fmt.Printf("Run ID:        %s\n", run.RunID)
-		fmt.Printf("Flow ID:       %s\n", run.FlowID)
+		fmt.Fprintf(out, "Run ID:        %s\n", run.RunID)
+		fmt.Fprintf(out, "Flow ID:       %s\n", run.FlowID)
 		if run.FlowTitle != "" {
-			fmt.Printf("Flow Title:    %s\n", run.FlowTitle)
+			fmt.Fprintf(out, "Flow Title:    %s\n", run.FlowTitle)
 		}
-		fmt.Printf("Status:        %s\n", run.Status)
+		fmt.Fprintf(out, "Status:        %s\n", run.Status)
 		if run.Label != "" {
-			fmt.Printf("Label:         %s\n", run.Label)
+			fmt.Fprintf(out, "Label:         %s\n", run.Label)
 		}
-		fmt.Printf("Owner:         %s\n", run.RunOwner)
+		fmt.Fprintf(out, "Owner:         %s\n", run.RunOwner)
 		if !run.StartTime.IsZero() {
-			fmt.Printf("Started:       %s\n", run.StartTime.Format(time.RFC3339))
+			fmt.Fprintf(out, "Started:       %s\n", run.StartTime.Format(time.RFC3339))
 		}
 		if !run.EndTime.IsZero() {
-			fmt.Printf("Completed:     %s\n", run.EndTime.Format(time.RFC3339))
+			fmt.Fprintf(out, "Completed:     %s\n", run.EndTime.Format(time.RFC3339))
 		}
 
 		// Display details
 		if run.Details != nil {
-			fmt.Printf("\nDetails:\n")
-			detailsJSON, _ := json.MarshalIndent(run.Details, "  ", "  ")
-			fmt.Printf("%s\n", string(detailsJSON))
+			if err := printIndentedJSON(out, "\nDetails:", run.Details); err != nil {
+				return err
+			}
 		}
 	} else {
 		// JSON or CSV output
-		formatter := output.NewFormatter(format, os.Stdout)
+		formatter := output.NewFormatter(format, out)
 		headers := []string{"RunID", "FlowID", "FlowTitle", "Status", "Label", "RunOwner", "StartTime", "EndTime"}
 		if err := formatter.FormatOutput(run, headers); err != nil {
 			return fmt.Errorf("error formatting output: %w", err)

@@ -3,22 +3,27 @@
 package flows
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
+	"io"
+	"net/url"
 	"time"
 
+	"github.com/scttfrdmn/globus-go-cli/pkg/output"
 	"github.com/spf13/cobra"
+	"github.com/spf13/viper"
 )
 
 // RunShowDefinitionCmd represents the flows run show-definition command
 var RunShowDefinitionCmd = &cobra.Command{
 	Use:   "show-definition RUN_ID",
-	Short: "Show flow definition and input schema for a run",
-	Long: `Display the flow definition and input schema that were used for a specific run.
+	Short: "Show a run's flow definition and input schema",
+	Long: `Show the flow definition and input schema used to start a given run.
 
-This shows the exact flow definition and input schema that were in effect
-when the run was started, which is useful for understanding the run's behavior.
+The run's definition document (its flow_id, definition and input_schema) is
+printed as JSON, with keys in the order the service returns them.
 
 Examples:
   # Show flow definition for a run
@@ -30,49 +35,43 @@ Examples:
 func runFlowsRunShowDefinition(cmd *cobra.Command, args []string) error {
 	runID := args[0]
 
-	// Create context with timeout
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
-	// Build a v4 Flows client authorized for the current profile.
-	flowsClient, err := getClient(ctx)
+	client, err := rawClient(ctx)
 	if err != nil {
 		return err
 	}
-
-	// Get run to find the flow ID
-	run, err := flowsClient.GetRun(ctx, runID, nil)
+	raw, err := getRaw(ctx, client, "/runs/"+url.PathEscape(runID)+"/definition", nil)
 	if err != nil {
-		return fmt.Errorf("error getting run: %w", err)
+		return fmt.Errorf("error getting run definition: %w", err)
 	}
+	return printRunDefinition(cmd.OutOrStdout(), raw)
+}
 
-	// Get the flow definition
-	flow, err := flowsClient.GetFlow(ctx, run.FlowID)
-	if err != nil {
-		return fmt.Errorf("error getting flow: %w", err)
+// printRunDefinition prints the run definition document as the Python CLI's
+// display(response, text_mode=display.JSON, sort_json_keys=False) does: in
+// text and JSON output, json.dumps(data, indent=2), keeping the service's key
+// order, which for a flow definition is the order its author wrote. Other
+// formats, and a --jmespath expression, go through the formatter.
+func printRunDefinition(w io.Writer, raw json.RawMessage) error {
+	formatter := output.NewFormatter(viper.GetString("format"), w)
+	if formatter.JMESPath == "" && (formatter.Format == output.FormatText || formatter.Format == output.FormatJSON) {
+		doc, err := output.MarshalPythonOrdered(raw, true)
+		if err != nil {
+			return fmt.Errorf("error formatting output: %w", err)
+		}
+		_, err = fmt.Fprintln(w, string(doc))
+		return err
 	}
-
-	// Display flow definition and schema
-	fmt.Printf("Flow Definition and Input Schema\n")
-	fmt.Printf("================================\n\n")
-
-	fmt.Printf("Run ID:        %s\n", run.RunID)
-	fmt.Printf("Flow ID:       %s\n", flow.ID)
-	fmt.Printf("Flow Title:    %s\n", flow.Title)
-
-	// Display definition
-	if flow.Definition != nil {
-		fmt.Printf("\nFlow Definition:\n")
-		definitionJSON, _ := json.MarshalIndent(flow.Definition, "  ", "  ")
-		fmt.Printf("%s\n", string(definitionJSON))
+	var doc map[string]interface{}
+	dec := json.NewDecoder(bytes.NewReader(raw))
+	dec.UseNumber()
+	if err := dec.Decode(&doc); err != nil {
+		return fmt.Errorf("failed to decode run definition: %w", err)
 	}
-
-	// Display input schema
-	if flow.InputSchema != nil {
-		fmt.Printf("\nInput Schema:\n")
-		schemaJSON, _ := json.MarshalIndent(flow.InputSchema, "  ", "  ")
-		fmt.Printf("%s\n", string(schemaJSON))
+	if err := formatter.FormatOutput(doc, nil); err != nil {
+		return fmt.Errorf("error formatting output: %w", err)
 	}
-
 	return nil
 }

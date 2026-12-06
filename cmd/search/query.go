@@ -53,6 +53,9 @@ The query command searches for documents in a Search index and returns
 matching results. You can use simple keyword searches or advanced query
 syntax for more complex searches.
 
+Text output shows only the subject which identifies each matching document,
+one per line. For more complete output, use --format json.
+
 Examples:
   # Simple keyword search
   globus search query INDEX_ID --query "climate data"
@@ -82,6 +85,14 @@ func runSearchQuery(cmd *cobra.Command, args []string) error {
 
 	if queryString == "" && queryDocument == "" {
 		return fmt.Errorf("at least one of -q/--query or --query-document must be provided")
+	}
+
+	out := cmd.OutOrStdout()
+	formatter := output.NewFormatter(viper.GetString("format"), out)
+	if formatter.Format == output.FormatText {
+		output.PrintCommandHint(out, cmd.ErrOrStderr(),
+			"Text output for queries only shows the 'subject' which identifies each document.\n"+
+				"For more complete output, use `--format JSON`")
 	}
 
 	// Create context with timeout
@@ -134,38 +145,16 @@ func runSearchQuery(cmd *cobra.Command, args []string) error {
 		return fmt.Errorf("error executing search: %w", err)
 	}
 
-	// Format output
-	format := viper.GetString("format")
-
-	if format == "text" {
-		// Text output - human readable
-		if len(response.GMeta) == 0 {
-			fmt.Println("No results found.")
-			return nil
-		}
-
-		fmt.Printf("Search Results (showing %d of %d total)\n", len(response.GMeta), response.Total)
-		fmt.Printf("========================================\n\n")
-
-		for i, result := range response.GMeta {
-			fmt.Printf("Result %d:\n", i+1)
-			fmt.Printf("  Subject: %s\n", result.Subject)
-
-			// Display content
-			if len(result.Content) > 0 {
-				contentJSON, _ := json.MarshalIndent(result.Content, "    ", "  ")
-				fmt.Printf("  Content:\n    %s\n", string(contentJSON))
+	if formatter.Format == output.FormatText {
+		// As the Python CLI does, text output is the subject of each result,
+		// one per line.
+		for _, result := range response.GMeta {
+			if _, err := fmt.Fprintln(out, result.Subject); err != nil {
+				return err
 			}
-			fmt.Println()
-		}
-
-		if response.HasNextPage {
-			nextOffset := queryOffset + queryLimit
-			fmt.Printf("More results available. Use --offset %d to see next page.\n", nextOffset)
 		}
 	} else {
 		// JSON or CSV output
-		formatter := output.NewFormatter(format, os.Stdout)
 		headers := []string{"Subject", "Content", "Entries"}
 		if err := formatter.FormatOutput(response.GMeta, headers); err != nil {
 			return fmt.Errorf("error formatting output: %w", err)

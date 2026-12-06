@@ -6,6 +6,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"io"
 	"math"
 	"sort"
 	"strconv"
@@ -45,6 +46,101 @@ func MarshalPython(v interface{}, indent bool) ([]byte, error) {
 	return e.buf.Bytes(), nil
 }
 
+// MarshalPythonOrdered encodes the JSON document raw as Python's json.dumps
+// writes json.loads(raw) without sort_keys: as MarshalPython does, except that
+// object members keep the order they have in raw, as a Python dict keeps the
+// order they were loaded in. A key repeated within one object keeps its first
+// position and takes its last value, as json.loads does. With indent it
+// matches json.dumps(data, indent=2), the separators=(",", ": ") form;
+// without, the compact json.dumps(data). This is the printer for commands
+// that pass sort_json_keys=False, and for the text output of commands that
+// call json.dumps on a response document themselves. There is no trailing
+// newline.
+func MarshalPythonOrdered(raw json.RawMessage, indent bool) ([]byte, error) {
+	dec := json.NewDecoder(bytes.NewReader(raw))
+	dec.UseNumber()
+	doc, err := decodeOrdered(dec)
+	if err != nil {
+		return nil, err
+	}
+	if _, err := dec.Token(); err != io.EOF {
+		return nil, fmt.Errorf("invalid JSON: data after the top-level value")
+	}
+	e := pyEncoder{indent: indent}
+	if err := e.value(doc, 0); err != nil {
+		return nil, err
+	}
+	return e.buf.Bytes(), nil
+}
+
+// pyObject is a JSON object with its member keys in document order.
+type pyObject struct {
+	keys   []string
+	values map[string]interface{}
+}
+
+// decodeOrdered reads the next JSON value from dec, decoding objects as
+// *pyObject so their key order is kept. Numbers are json.Number (dec has
+// UseNumber set).
+func decodeOrdered(dec *json.Decoder) (interface{}, error) {
+	tok, err := dec.Token()
+	if err == io.EOF {
+		return nil, io.ErrUnexpectedEOF
+	}
+	if err != nil {
+		return nil, err
+	}
+	delim, ok := tok.(json.Delim)
+	if !ok {
+		// A string, json.Number, bool or nil.
+		return tok, nil
+	}
+	switch delim {
+	case '{':
+		obj := &pyObject{values: map[string]interface{}{}}
+		for dec.More() {
+			keyTok, err := dec.Token()
+			if err != nil {
+				return nil, err
+			}
+			key, ok := keyTok.(string)
+			if !ok {
+				return nil, fmt.Errorf("invalid JSON: object key %v is not a string", keyTok)
+			}
+			val, err := decodeOrdered(dec)
+			if err != nil {
+				return nil, err
+			}
+			if _, seen := obj.values[key]; !seen {
+				obj.keys = append(obj.keys, key)
+			}
+			obj.values[key] = val
+		}
+		return obj, closeDelim(dec)
+	case '[':
+		list := []interface{}{}
+		for dec.More() {
+			val, err := decodeOrdered(dec)
+			if err != nil {
+				return nil, err
+			}
+			list = append(list, val)
+		}
+		return list, closeDelim(dec)
+	default:
+		return nil, fmt.Errorf("invalid JSON: unexpected %v", delim)
+	}
+}
+
+// closeDelim consumes the "}" or "]" that ends the object or array dec is in.
+func closeDelim(dec *json.Decoder) error {
+	_, err := dec.Token()
+	if err == io.EOF {
+		return io.ErrUnexpectedEOF
+	}
+	return err
+}
+
 // pyEncoder writes a decoded JSON document the way Python's json.dumps does.
 type pyEncoder struct {
 	buf    bytes.Buffer
@@ -77,30 +173,38 @@ func (e *pyEncoder) value(v interface{}, depth int) error {
 		e.newline(depth)
 		e.buf.WriteByte(']')
 	case map[string]interface{}:
-		if len(v) == 0 {
-			e.buf.WriteString("{}")
-			return nil
-		}
 		keys := make([]string, 0, len(v))
 		for k := range v {
 			keys = append(keys, k)
 		}
 		// Byte order of UTF-8 is code point order, as Python sorts str keys.
 		sort.Strings(keys)
-		e.buf.WriteByte('{')
-		for i, k := range keys {
-			e.separator(i, depth+1)
-			writePyString(&e.buf, k)
-			e.buf.WriteString(": ")
-			if err := e.value(v[k], depth+1); err != nil {
-				return err
-			}
-		}
-		e.newline(depth)
-		e.buf.WriteByte('}')
+		return e.object(keys, v, depth)
+	case *pyObject:
+		return e.object(v.keys, v.values, depth)
 	default:
 		return fmt.Errorf("unexpected JSON value of type %T", v)
 	}
+	return nil
+}
+
+// object writes an object at nesting depth with its members in keys order.
+func (e *pyEncoder) object(keys []string, values map[string]interface{}, depth int) error {
+	if len(keys) == 0 {
+		e.buf.WriteString("{}")
+		return nil
+	}
+	e.buf.WriteByte('{')
+	for i, k := range keys {
+		e.separator(i, depth+1)
+		writePyString(&e.buf, k)
+		e.buf.WriteString(": ")
+		if err := e.value(values[k], depth+1); err != nil {
+			return err
+		}
+	}
+	e.newline(depth)
+	e.buf.WriteByte('}')
 	return nil
 }
 

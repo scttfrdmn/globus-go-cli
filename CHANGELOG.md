@@ -48,6 +48,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   plus Subscription ID, BAA and High Assurance for a group with a
   subscription. `-F json` prints the group document as returned, and an
   invalid `GROUP_ID` is refused before any request.
+- **JSON in flows, search and compute text output matches Python's** (#105).
+  `flows run show-definition` prints the run's `GET /runs/{id}/definition`
+  document (not the flow's current definition) as Python's
+  `sort_json_keys=False` does, in text and `-F json`: indented, keys in the
+  service's order. `search subject show` prints the subject's entry (or its
+  entries) with keys in the service's order, and `-F json` prints the whole
+  document as returned. `search query` text output is the subject of each
+  result, one per line. `flows run show-logs` prints Python's Time, Code,
+  Description table and gains `--details` (one record per entry, details as
+  compact JSON in the service's key order) and `--reverse`; `-F json`
+  prints `{"entries": [...]}`. The JSON blocks of `flows show`, `flows run
+  show`, `flows start --wait` and `compute task show` are written as
+  Python's JSON printer writes JSON.
 
 ## [4.10.0-3] - 2026-12-06
 

@@ -129,35 +129,36 @@ func runFlowsStart(cmd *cobra.Command, args []string) error {
 	}
 
 	// Display initial run information
-	fmt.Fprintf(os.Stdout, "Flow started successfully!\n\n")
-	fmt.Fprintf(os.Stdout, "Run ID:    %s\n", run.RunID)
-	fmt.Fprintf(os.Stdout, "Flow ID:   %s\n", run.FlowID)
-	fmt.Fprintf(os.Stdout, "Status:    %s\n", run.Status)
-	fmt.Fprintf(os.Stdout, "Started:   %s\n", run.StartTime.Format(time.RFC3339))
+	out := cmd.OutOrStdout()
+	fmt.Fprintf(out, "Flow started successfully!\n\n")
+	fmt.Fprintf(out, "Run ID:    %s\n", run.RunID)
+	fmt.Fprintf(out, "Flow ID:   %s\n", run.FlowID)
+	fmt.Fprintf(out, "Status:    %s\n", run.Status)
+	fmt.Fprintf(out, "Started:   %s\n", run.StartTime.Format(time.RFC3339))
 
 	// Wait for completion if requested
 	if startWait {
-		fmt.Fprintf(os.Stdout, "\nWaiting for flow to complete...\n")
+		fmt.Fprintf(out, "\nWaiting for flow to complete...\n")
 
 		finalRun, err := flowsClient.WaitForRun(ctx, run.RunID, 5*time.Second)
 		if err != nil {
 			return fmt.Errorf("error waiting for flow completion: %w", err)
 		}
 
-		fmt.Fprintf(os.Stdout, "\nFlow completed!\n")
-		fmt.Fprintf(os.Stdout, "Final Status:  %s\n", finalRun.Status)
+		fmt.Fprintf(out, "\nFlow completed!\n")
+		fmt.Fprintf(out, "Final Status:  %s\n", finalRun.Status)
 		if !finalRun.EndTime.IsZero() {
-			fmt.Fprintf(os.Stdout, "Completed At:  %s\n", finalRun.EndTime.Format(time.RFC3339))
+			fmt.Fprintf(out, "Completed At:  %s\n", finalRun.EndTime.Format(time.RFC3339))
 		}
 
 		// Display details if available
 		if finalRun.Details != nil {
-			fmt.Fprintf(os.Stdout, "\nDetails:\n")
-			detailsJSON, _ := json.MarshalIndent(finalRun.Details, "  ", "  ")
-			fmt.Fprintf(os.Stdout, "%s\n", string(detailsJSON))
+			if err := printIndentedJSON(out, "\nDetails:", finalRun.Details); err != nil {
+				return err
+			}
 		}
 	} else {
-		fmt.Fprintf(os.Stdout, "\nMonitor run status with: globus flows run show %s\n", run.RunID)
+		fmt.Fprintf(out, "\nMonitor run status with: globus flows run show %s\n", run.RunID)
 	}
 
 	return nil

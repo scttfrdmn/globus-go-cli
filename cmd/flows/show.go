@@ -4,9 +4,9 @@ package flows
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
-	"os"
+	"io"
+	"strings"
 	"time"
 
 	"github.com/scttfrdmn/globus-go-cli/pkg/output"
@@ -53,37 +53,38 @@ func runFlowsShow(cmd *cobra.Command, args []string) error {
 
 	// Format output
 	format := viper.GetString("format")
+	out := cmd.OutOrStdout()
 
 	if format == "text" {
 		// Text output - human readable
-		fmt.Printf("Flow Details\n")
-		fmt.Printf("============\n\n")
+		fmt.Fprintf(out, "Flow Details\n")
+		fmt.Fprintf(out, "============\n\n")
 
-		fmt.Printf("Flow ID:       %s\n", flow.ID)
-		fmt.Printf("Title:         %s\n", flow.Title)
+		fmt.Fprintf(out, "Flow ID:       %s\n", flow.ID)
+		fmt.Fprintf(out, "Title:         %s\n", flow.Title)
 		if flow.Description != "" {
-			fmt.Printf("Description:   %s\n", flow.Description)
+			fmt.Fprintf(out, "Description:   %s\n", flow.Description)
 		}
-		fmt.Printf("Owner:         %s\n", flow.OwnerID)
-		fmt.Printf("Created:       %s\n", flow.Created.Format(time.RFC3339))
-		fmt.Printf("Updated:       %s\n", flow.Updated.Format(time.RFC3339))
+		fmt.Fprintf(out, "Owner:         %s\n", flow.OwnerID)
+		fmt.Fprintf(out, "Created:       %s\n", flow.Created.Format(time.RFC3339))
+		fmt.Fprintf(out, "Updated:       %s\n", flow.Updated.Format(time.RFC3339))
 
 		// Display definition
 		if flow.Definition != nil {
-			fmt.Printf("\nDefinition:\n")
-			definitionJSON, _ := json.MarshalIndent(flow.Definition, "  ", "  ")
-			fmt.Printf("  %s\n", string(definitionJSON))
+			if err := printIndentedJSON(out, "\nDefinition:", flow.Definition); err != nil {
+				return err
+			}
 		}
 
 		// Display input schema
 		if flow.InputSchema != nil {
-			fmt.Printf("\nInput Schema:\n")
-			schemaJSON, _ := json.MarshalIndent(flow.InputSchema, "  ", "  ")
-			fmt.Printf("  %s\n", string(schemaJSON))
+			if err := printIndentedJSON(out, "\nInput Schema:", flow.InputSchema); err != nil {
+				return err
+			}
 		}
 	} else {
 		// JSON or CSV output
-		formatter := output.NewFormatter(format, os.Stdout)
+		formatter := output.NewFormatter(format, out)
 		headers := []string{"ID", "Title", "Description", "OwnerID", "Created", "Updated"}
 		if err := formatter.FormatOutput(flow, headers); err != nil {
 			return fmt.Errorf("error formatting output: %w", err)
@@ -91,4 +92,16 @@ func runFlowsShow(cmd *cobra.Command, args []string) error {
 	}
 
 	return nil
+}
+
+// printIndentedJSON writes the label line, then v as the Python CLI's JSON
+// printer writes it, json.dumps(v, indent=2, sort_keys=True), with every line
+// indented two spaces.
+func printIndentedJSON(w io.Writer, label string, v interface{}) error {
+	doc, err := output.MarshalPython(v, true)
+	if err != nil {
+		return fmt.Errorf("error formatting output: %w", err)
+	}
+	_, err = fmt.Fprintf(w, "%s\n  %s\n", label, strings.ReplaceAll(string(doc), "\n", "\n  "))
+	return err
 }
