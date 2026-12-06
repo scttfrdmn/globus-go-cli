@@ -21,7 +21,7 @@ Every command also takes the [global flags](index.md#global-flags).
         - [`globus flows run list`](#globus-flows-run-list): List flow runs
         - [`globus flows run resume`](#globus-flows-run-resume): Resume a flow run
         - [`globus flows run show`](#globus-flows-run-show): Show details of a flow run
-        - [`globus flows run show-definition`](#globus-flows-run-show-definition): Show flow definition and input schema for a run
+        - [`globus flows run show-definition`](#globus-flows-run-show-definition): Show a run's flow definition and input schema
         - [`globus flows run show-logs`](#globus-flows-run-show-logs): Show logs for a flow run
         - [`globus flows run update`](#globus-flows-run-update): Update a flow run's metadata
     - [`globus flows show`](#globus-flows-show): Show details of a Globus Flow
@@ -232,7 +232,7 @@ Available Commands:
   list            List flow runs
   resume          Resume a flow run
   show            Show details of a flow run
-  show-definition Show flow definition and input schema for a run
+  show-definition Show a run's flow definition and input schema
   show-logs       Show logs for a flow run
   update          Update a flow run's metadata
 
@@ -336,10 +336,10 @@ Usage:
 ## globus flows run show-definition
 
 ```text
-Display the flow definition and input schema that were used for a specific run.
+Show the flow definition and input schema used to start a given run.
 
-This shows the exact flow definition and input schema that were in effect
-when the run was started, which is useful for understanding the run's behavior.
+The run's definition document (its flow_id, definition and input_schema) is
+printed as JSON, with keys in the order the service returns them.
 
 Examples:
   # Show flow definition for a run
@@ -352,17 +352,18 @@ Usage:
 ## globus flows run show-logs
 
 ```text
-Display execution logs for a specific flow run.
+List run logs entries.
 
-Logs include detailed information about each step of the flow execution,
-including timestamps, status changes, and any error messages.
+Enumerates the run log entries for a given run. Text output is a table of
+each entry's time, code and description; --details shows each entry as a
+record that includes its details.
 
 Examples:
-  # Show all logs for a run
+  # Show the first 100 log entries for a run
   globus flows run show-logs RUN_ID
 
-  # Limit number of log entries
-  globus flows run show-logs RUN_ID --limit 50
+  # Show the most recent 10 entries, with their details
+  globus flows run show-logs RUN_ID --reverse --limit 10 --details
 
   # JSON output for scripting
   globus flows run show-logs RUN_ID --format json
@@ -371,8 +372,10 @@ Usage:
   globus flows run show-logs RUN_ID [flags]
 
 Flags:
-      --limit int    Maximum number of log entries to return (default 100)
+      --details      Include log entry details (using a text record format)
+      --limit int    The maximum number of results to return (default 100)
       --offset int   Offset for pagination
+      --reverse      Reverse the order of the results
 ```
 
 ## globus flows run update

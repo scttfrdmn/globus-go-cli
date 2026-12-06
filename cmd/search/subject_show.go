@@ -3,10 +3,12 @@
 package search
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
-	"os"
+	"io"
+	"net/url"
 	"time"
 
 	"github.com/scttfrdmn/globus-go-cli/pkg/output"
@@ -18,10 +20,16 @@ import (
 var SubjectShowCmd = &cobra.Command{
 	Use:   "show INDEX_ID SUBJECT",
 	Short: "Show data for a subject in a Globus Search index",
-	Long: `Display all entries for a specific subject in a Search index.
+	Long: `Show the data for a given subject in an index.
 
-Only entries visible to you will be shown, based on the visible_to
-access control list. If no entries are visible, an error is returned.
+This is subject to the visible_to access control list on the entries for that
+subject. If there are one or more entries visible to the current user, they
+will be displayed: in text output, the subject's entry as JSON (or the list of
+its entries, when there are several), with keys in the order the service
+returns them.
+
+If there are no entries visible to the current user, a NotFound error will be
+raised.
 
 Examples:
   # Show subject details
@@ -41,59 +49,55 @@ func runSubjectShow(cmd *cobra.Command, args []string) error {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
-	// Build a v4 Search client authorized for the current profile.
-	searchClient, err := getClient(ctx)
-	if err != nil {
-		return err
-	}
-
-	// Fetch the subject directly. v4 exposes GET /index/{id}/subject?subject=...
-	// (GetSubject), which returns the visible entries for the subject — a
-	// cleaner match than the previous "subject:<id>" search query.
-	result, err := searchClient.GetSubject(ctx, indexID, subject)
+	// GET /index/{id}/subject?subject=... returns the entries visible to the
+	// caller; the document is kept as returned to print it as Python does.
+	raw, err := getRaw(ctx, "/index/"+url.PathEscape(indexID)+"/subject", url.Values{"subject": {subject}})
 	if err != nil {
 		return fmt.Errorf("error getting subject: %w", err)
 	}
+	return printSubject(cmd.OutOrStdout(), raw)
+}
 
-	// Check if subject was found
-	if len(result.Entries) == 0 && len(result.Content) == 0 {
-		return fmt.Errorf("subject '%s' not found or you don't have permission to view it", subject)
-	}
-
-	// Format output
-	format := viper.GetString("format")
-
-	if format == "text" {
-		// Text output - human readable
-		fmt.Printf("Subject: %s\n", result.Subject)
-		fmt.Printf("========================================\n\n")
-
-		// Display entries and their content
-		if len(result.Entries) > 0 {
-			for i, entry := range result.Entries {
-				fmt.Printf("Entry %d", i+1)
-				if entry.EntryID != "" {
-					fmt.Printf(" (%s)", entry.EntryID)
-				}
-				fmt.Println(":")
-				if entry.Content != nil {
-					contentJSON, _ := json.MarshalIndent(entry.Content, "  ", "  ")
-					fmt.Printf("  %s\n\n", string(contentJSON))
-				}
-			}
-		} else if len(result.Content) > 0 {
-			fmt.Printf("Content:\n")
-			contentJSON, _ := json.MarshalIndent(result.Content, "  ", "  ")
-			fmt.Printf("  %s\n\n", string(contentJSON))
+// printSubject prints a subject document as the Python CLI's search subject
+// show does. Text output is the subject's entry, or its list of entries when
+// it has other than one, as json.dumps(..., indent=2, separators=(",", ": "))
+// writes it: not sorted, so keys keep the service's order. Other formats
+// print the whole document.
+func printSubject(w io.Writer, raw json.RawMessage) error {
+	formatter := output.NewFormatter(viper.GetString("format"), w)
+	if formatter.Format != output.FormatText {
+		var doc map[string]interface{}
+		dec := json.NewDecoder(bytes.NewReader(raw))
+		dec.UseNumber()
+		if err := dec.Decode(&doc); err != nil {
+			return fmt.Errorf("failed to decode subject: %w", err)
 		}
-	} else {
-		// JSON or CSV output
-		formatter := output.NewFormatter(format, os.Stdout)
-		headers := []string{"Subject", "Entries", "Content"}
-		if err := formatter.FormatOutput(result, headers); err != nil {
+		if err := formatter.FormatOutput(doc, []string{"Subject", "Entries", "Content"}); err != nil {
 			return fmt.Errorf("error formatting output: %w", err)
 		}
+		return nil
 	}
 
-	return nil
+	var members map[string]json.RawMessage
+	if err := json.Unmarshal(raw, &members); err != nil {
+		return fmt.Errorf("failed to decode subject: %w", err)
+	}
+	entriesRaw, ok := members["entries"]
+	if !ok {
+		return fmt.Errorf("subject document has no entries")
+	}
+	var entries []json.RawMessage
+	if err := json.Unmarshal(entriesRaw, &entries); err != nil {
+		return fmt.Errorf("failed to decode subject entries: %w", err)
+	}
+	show := entriesRaw
+	if len(entries) == 1 {
+		show = entries[0]
+	}
+	doc, err := output.MarshalPythonOrdered(show, true)
+	if err != nil {
+		return fmt.Errorf("error formatting output: %w", err)
+	}
+	_, err = fmt.Fprintln(w, string(doc))
+	return err
 }

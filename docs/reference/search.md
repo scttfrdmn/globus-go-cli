@@ -396,6 +396,9 @@ The query command searches for documents in a Search index and returns
 matching results. You can use simple keyword searches or advanced query
 syntax for more complex searches.
 
+Text output shows only the subject which identifies each matching document,
+one per line. For more complete output, use --format json.
+
 Examples:
   # Simple keyword search
   globus search query INDEX_ID --query "climate data"
@@ -466,10 +469,16 @@ Usage:
 ## globus search subject show
 
 ```text
-Display all entries for a specific subject in a Search index.
+Show the data for a given subject in an index.
 
-Only entries visible to you will be shown, based on the visible_to
-access control list. If no entries are visible, an error is returned.
+This is subject to the visible_to access control list on the entries for that
+subject. If there are one or more entries visible to the current user, they
+will be displayed: in text output, the subject's entry as JSON (or the list of
+its entries, when there are several), with keys in the order the service
+returns them.
+
+If there are no entries visible to the current user, a NotFound error will be
+raised.
 
 Examples:
   # Show subject details

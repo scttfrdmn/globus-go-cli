@@ -54,3 +54,26 @@ func TestPrintCommandHint(t *testing.T) {
 		})
 	}
 }
+
+// TestPrintCommandNote checks the bright blue hint of
+// print_command_hint(message, color="bright_blue"), shown only when
+// PrintCommandHint would be.
+func TestPrintCommandNote(t *testing.T) {
+	var out, errOut bytes.Buffer
+	origIsTerminal := isTerminal
+	t.Cleanup(func() { isTerminal = origIsTerminal })
+	isTerminal = func(w io.Writer) bool { return w == &out || w == &errOut }
+
+	t.Setenv(interactiveEnvVar, "1")
+	PrintCommandNote(&out, &errOut, "\nNOTE: x")
+	if got, want := errOut.String(), "\x1b[94m\nNOTE: x\x1b[0m\n"; got != want {
+		t.Errorf("stderr %q, want %q", got, want)
+	}
+
+	errOut.Reset()
+	t.Setenv(interactiveEnvVar, "0")
+	PrintCommandNote(&out, &errOut, "\nNOTE: x")
+	if errOut.Len() != 0 || out.Len() != 0 {
+		t.Errorf("not interactive: stdout %q, stderr %q", out.String(), errOut.String())
+	}
+}

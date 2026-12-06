@@ -4,9 +4,8 @@ package compute
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
-	"os"
+	"strings"
 	"time"
 
 	"github.com/scttfrdmn/globus-go-cli/pkg/output"
@@ -54,33 +53,37 @@ func runTaskShow(cmd *cobra.Command, args []string) error {
 
 	// Format output
 	format := viper.GetString("format")
+	out := cmd.OutOrStdout()
 
 	if format == "text" {
 		// Text output - human readable
-		fmt.Printf("Task Details\n")
-		fmt.Printf("============\n\n")
+		fmt.Fprintf(out, "Task Details\n")
+		fmt.Fprintf(out, "============\n\n")
 
 		id := mapStr(taskStatus, "task_id")
 		if id == "" {
 			id = taskID
 		}
-		fmt.Printf("Task ID:       %s\n", id)
-		fmt.Printf("Status:        %s\n", mapStr(taskStatus, "status"))
+		fmt.Fprintf(out, "Task ID:       %s\n", id)
+		fmt.Fprintf(out, "Status:        %s\n", mapStr(taskStatus, "status"))
 
-		// Display result if available
+		// Display result if available, as the JSON printer writes it:
+		// json.dumps(result, indent=2, sort_keys=True), indented two spaces.
 		if result, ok := taskStatus["result"]; ok && result != nil {
-			fmt.Printf("\nResult:\n")
-			resultJSON, _ := json.MarshalIndent(result, "  ", "  ")
-			fmt.Printf("%s\n", string(resultJSON))
+			resultJSON, err := output.MarshalPython(result, true)
+			if err != nil {
+				return fmt.Errorf("error formatting output: %w", err)
+			}
+			fmt.Fprintf(out, "\nResult:\n  %s\n", strings.ReplaceAll(string(resultJSON), "\n", "\n  "))
 		}
 
 		// Display exception if task failed
 		if ex := mapStr(taskStatus, "exception"); ex != "" {
-			fmt.Printf("\nException:\n%s\n", ex)
+			fmt.Fprintf(out, "\nException:\n%s\n", ex)
 		}
 	} else {
 		// JSON or CSV output — emit the raw passthrough document.
-		formatter := output.NewFormatter(format, os.Stdout)
+		formatter := output.NewFormatter(format, out)
 		headers := []string{"task_id", "status", "completion_t"}
 		if err := formatter.FormatOutput(taskStatus, headers); err != nil {
 			return fmt.Errorf("error formatting output: %w", err)

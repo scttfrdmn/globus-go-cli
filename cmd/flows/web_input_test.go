@@ -19,16 +19,20 @@ import (
 	"github.com/scttfrdmn/globus-go-sdk/v4/pkg/services/flows"
 )
 
-// useMockFlows points getClient at handler for the duration of the test.
+// useMockFlows points getClient and the raw-document requests (getRawConfig)
+// at handler for the duration of the test.
 func useMockFlows(t *testing.T, handler http.HandlerFunc) {
 	t.Helper()
 	srv := httptest.NewServer(handler)
 	t.Cleanup(srv.Close)
-	orig := getClient
+	orig, origRaw := getClient, getRawConfig
 	getClient = func(ctx context.Context) (*flows.Client, error) {
 		return flows.NewClient(ctx, &core.Config{BaseURL: srv.URL, AccessToken: "test-token", Scopes: []string{"test"}})
 	}
-	t.Cleanup(func() { getClient = orig })
+	getRawConfig = func(ctx context.Context) (*core.Config, error) {
+		return &core.Config{BaseURL: srv.URL, AccessToken: "test-token", Scopes: []string{"test"}}, nil
+	}
+	t.Cleanup(func() { getClient, getRawConfig = orig, origRaw })
 }
 
 // runCmd executes cmd with args in the given output format and returns stdout.

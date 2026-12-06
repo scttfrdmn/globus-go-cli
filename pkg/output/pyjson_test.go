@@ -122,6 +122,84 @@ func TestMarshalPythonError(t *testing.T) {
 	}
 }
 
+// TestMarshalPythonOrdered checks MarshalPythonOrdered against golden values
+// produced by Python 3 with data = json.loads(in), then json.dumps(data)
+// (compact) and json.dumps(data, indent=2) (indented), which equals
+// json.dumps(data, indent=2, separators=(",", ": ")).
+func TestMarshalPythonOrdered(t *testing.T) {
+	cases := []struct {
+		name, in        string
+		compact, indent string
+	}{
+		{
+			"key order kept at every level",
+			`{"b": [1, {"d": null, "c": true}, []], "a": {"z": [], "y": {}, "x": false}}`,
+			"{\"b\": [1, {\"d\": null, \"c\": true}, []], \"a\": {\"z\": [], \"y\": {}, \"x\": false}}",
+			"{\n  \"b\": [\n    1,\n    {\n      \"d\": null,\n      \"c\": true\n    },\n    []\n  ],\n  \"a\": {\n    \"z\": [],\n    \"y\": {},\n    \"x\": false\n  }\n}",
+		},
+		{
+			"repeated key keeps its first position and last value",
+			`{"b": 1, "a": 2, "b": 3, "c": {"y": 1, "x": 2, "y": [3]}}`,
+			"{\"b\": 3, \"a\": 2, \"c\": {\"y\": [3], \"x\": 2}}",
+			"{\n  \"b\": 3,\n  \"a\": 2,\n  \"c\": {\n    \"y\": [\n      3\n    ],\n    \"x\": 2\n  }\n}",
+		},
+		{
+			// globus-sdk 4.10.0 testing data, flows get_run_definition.
+			"run definition fixture",
+			`{"flow_id": "24bc4997-b483-4c25-a19c-64b0afc00743", "definition": {"States": {"no-op": {"End": true, "Type": "Pass"}}, "StartAt": "no-op"}, "input_schema": {}}`,
+			"{\"flow_id\": \"24bc4997-b483-4c25-a19c-64b0afc00743\", \"definition\": {\"States\": {\"no-op\": {\"End\": true, \"Type\": \"Pass\"}}, \"StartAt\": \"no-op\"}, \"input_schema\": {}}",
+			"{\n  \"flow_id\": \"24bc4997-b483-4c25-a19c-64b0afc00743\",\n  \"definition\": {\n    \"States\": {\n      \"no-op\": {\n        \"End\": true,\n        \"Type\": \"Pass\"\n      }\n    },\n    \"StartAt\": \"no-op\"\n  },\n  \"input_schema\": {}\n}",
+		},
+		{
+			"strings escaped as with ensure_ascii",
+			"{\"z\": \"café <&> \u2028 😀\", \"a\": \"\\u0000\\t\\\"\\\\/\"}",
+			"{\"z\": \"caf\\u00e9 <&> \\u2028 \\ud83d\\ude00\", \"a\": \"\\u0000\\t\\\"\\\\/\"}",
+			"{\n  \"z\": \"caf\\u00e9 <&> \\u2028 \\ud83d\\ude00\",\n  \"a\": \"\\u0000\\t\\\"\\\\/\"\n}",
+		},
+		{
+			"numbers as Python prints them",
+			`[0, -0, 12345678901234567890, 1.0, 1e20, 1.50, 1E+2, 1e400, -1e400, 0.00001]`,
+			"[0, 0, 12345678901234567890, 1.0, 1e+20, 1.5, 100.0, Infinity, -Infinity, 1e-05]",
+			"[\n  0,\n  0,\n  12345678901234567890,\n  1.0,\n  1e+20,\n  1.5,\n  100.0,\n  Infinity,\n  -Infinity,\n  1e-05\n]",
+		},
+		{
+			"input whitespace ignored",
+			`  {"a" : 1 ,"B":[ ] }  `,
+			"{\"a\": 1, \"B\": []}",
+			"{\n  \"a\": 1,\n  \"B\": []\n}",
+		},
+		{"null", `null`, "null", "null"},
+		{"string", `"x"`, "\"x\"", "\"x\""},
+		{"bool", `true`, "true", "true"},
+		{"empty list", `[]`, "[]", "[]"},
+		{"empty object", `{}`, "{}", "{}"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			for _, form := range []struct {
+				indent bool
+				want   string
+			}{{false, tc.compact}, {true, tc.indent}} {
+				got, err := MarshalPythonOrdered(json.RawMessage(tc.in), form.indent)
+				if err != nil {
+					t.Fatalf("MarshalPythonOrdered(indent=%v): %v", form.indent, err)
+				}
+				if string(got) != form.want {
+					t.Errorf("MarshalPythonOrdered(indent=%v):\n%s\nwant:\n%s", form.indent, got, form.want)
+				}
+			}
+		})
+	}
+}
+
+func TestMarshalPythonOrderedError(t *testing.T) {
+	for _, in := range []string{``, `{`, `[1,`, `{"a" 1}`, `{"a": 1}}`, `{} {}`, `]`, `{1: 2}`} {
+		if got, err := MarshalPythonOrdered(json.RawMessage(in), true); err == nil {
+			t.Errorf("MarshalPythonOrdered(%q) = %q, want an error", in, got)
+		}
+	}
+}
+
 // TestFormatJSONMatchesPython checks the -F json printer: the indented form
 // and a trailing newline, as click.echo(json.dumps(data, indent=2,
 // sort_keys=True)) prints.
