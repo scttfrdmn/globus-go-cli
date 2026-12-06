@@ -129,9 +129,10 @@ func applyJMESPath(expr string, data interface{}) (interface{}, error) {
 	return result, nil
 }
 
-// formatJSON formats the data as JSON
+// formatJSON formats the data as JSON, byte for byte as the Python CLI's JSON
+// printer does (see MarshalPython), followed by a newline.
 func (f *Formatter) formatJSON(data interface{}) error {
-	jsonData, err := json.MarshalIndent(data, "", "  ")
+	jsonData, err := MarshalPython(data, true)
 	if err != nil {
 		return fmt.Errorf("failed to format JSON: %w", err)
 	}
@@ -370,10 +371,17 @@ func (f *Formatter) formatUnix(data interface{}, headers []string) error {
 	return nil
 }
 
-// formatValue formats a reflect.Value as a string
+// numberType is the type of a JSON number literal decoded with UseNumber.
+var numberType = reflect.TypeOf(json.Number(""))
+
+// formatValue formats a reflect.Value as a string. A json.Number is printed
+// as Python prints the number json.loads gives for it.
 func formatValue(v reflect.Value) string {
 	if v = deref(v); !v.IsValid() {
 		return ""
+	}
+	if v.Type() == numberType {
+		return pyNumber(json.Number(v.String()))
 	}
 	switch v.Kind() {
 	case reflect.String:

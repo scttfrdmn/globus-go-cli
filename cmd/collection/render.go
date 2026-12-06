@@ -308,62 +308,15 @@ func connectorName(id string) string {
 }
 
 // sortedJSON renders raw JSON like Python's json.dumps(value, sort_keys=True)
-// (the SortedJson formatter). Empty input renders as "None".
+// (the SortedJson formatter). Empty input renders as "None", and input that
+// is not JSON as is.
 func sortedJSON(raw json.RawMessage) string {
 	if len(bytes.TrimSpace(raw)) == 0 {
 		return "None"
 	}
-	dec := json.NewDecoder(bytes.NewReader(raw))
-	dec.UseNumber()
-	var v interface{}
-	if err := dec.Decode(&v); err != nil {
+	b, err := output.MarshalPython(raw, false)
+	if err != nil {
 		return string(raw)
 	}
-	var b strings.Builder
-	writePyJSON(&b, v)
-	return b.String()
-}
-
-// writePyJSON writes v with Python's default json.dumps separators and sorted
-// object keys.
-func writePyJSON(b *strings.Builder, v interface{}) {
-	switch t := v.(type) {
-	case nil:
-		b.WriteString("null")
-	case bool:
-		b.WriteString(strconv.FormatBool(t))
-	case json.Number:
-		b.WriteString(t.String())
-	case string:
-		enc, _ := json.Marshal(t)
-		b.Write(enc)
-	case []interface{}:
-		b.WriteByte('[')
-		for i, e := range t {
-			if i > 0 {
-				b.WriteString(", ")
-			}
-			writePyJSON(b, e)
-		}
-		b.WriteByte(']')
-	case map[string]interface{}:
-		keys := make([]string, 0, len(t))
-		for k := range t {
-			keys = append(keys, k)
-		}
-		sort.Strings(keys)
-		b.WriteByte('{')
-		for i, k := range keys {
-			if i > 0 {
-				b.WriteString(", ")
-			}
-			enc, _ := json.Marshal(k)
-			b.Write(enc)
-			b.WriteString(": ")
-			writePyJSON(b, t[k])
-		}
-		b.WriteByte('}')
-	default:
-		fmt.Fprintf(b, "%v", t)
-	}
+	return string(b)
 }
