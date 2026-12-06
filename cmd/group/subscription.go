@@ -40,19 +40,16 @@ or "null" to mark the group as non-verified.`,
 			if err != nil {
 				return err
 			}
-			if err := client.SetSubscriptionAdminVerified(ctx, groupID, subscriptionID); err != nil {
+			resp, err := client.SetSubscriptionAdminVerified(ctx, groupID, subscriptionID)
+			if err != nil {
 				return fmt.Errorf("error setting group subscription verification: %w", err)
 			}
 
 			formatter := output.NewFormatter(viper.GetString("format"), cmd.OutOrStdout())
 			if formatter.Format == output.FormatJSON {
-				// The SDK method returns no body, so emit the document the
-				// service echoes back: the group and its verifying
-				// subscription (null when cleared).
-				return formatter.FormatOutput(map[string]interface{}{
-					"group_id":                       groupID,
-					"subscription_admin_verified_id": subscriptionID,
-				}, nil)
+				// The service echoes the group and its verifying subscription
+				// (null when cleared).
+				return formatter.FormatOutput(resp, nil)
 			}
 			fmt.Fprintln(cmd.OutOrStdout(), "Group subscription verification updated successfully")
 			return nil

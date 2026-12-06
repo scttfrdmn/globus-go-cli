@@ -257,8 +257,12 @@ func runPoliciesSet(cmd *cobra.Command, groupID string, f *policiesSetFlags, rep
 		policies.AuthenticationAssuranceTimeout = &timeout
 	}
 
-	if err := groupsClient.SetGroupPolicies(ctx, groupID, policies); err != nil {
+	updated, err := groupsClient.SetGroupPolicies(ctx, groupID, policies)
+	if err != nil {
 		return fmt.Errorf("error setting group policies: %w", err)
+	}
+	if updated != nil {
+		policies = updated
 	}
 
 	return report(cmd, groupID, policies)

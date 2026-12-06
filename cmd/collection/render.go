@@ -126,13 +126,30 @@ func displaySuccess(cmd *cobra.Command, text string) error {
 	return err
 }
 
-// pyBool renders a boolean like the Python CLI ("True"/"False").
-func pyBool(b bool) string {
-	if b {
+// pyBool renders a boolean like the Python CLI ("True"/"False"); nil (absent
+// or null) renders as "None".
+func pyBool(b *bool) string {
+	switch {
+	case b == nil:
+		return "None"
+	case *b:
 		return "True"
+	default:
+		return "False"
 	}
-	return "False"
 }
+
+// pyBoolIf is pyBool for record fields the Python CLI hides when absent or
+// null (filter_fields): nil renders as "", which record.addIf skips.
+func pyBoolIf(b *bool) string {
+	if b == nil {
+		return ""
+	}
+	return pyBool(b)
+}
+
+// boolValue is the value of b, false when nil.
+func boolValue(b *bool) bool { return b != nil && *b }
 
 // orNone renders an empty string as "None", like the Python CLI renders null.
 func orNone(s string) string {

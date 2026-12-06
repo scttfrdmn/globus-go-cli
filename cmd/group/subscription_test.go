@@ -71,6 +71,9 @@ func recordRequests(t *testing.T) *[]groupsRequest {
 			_, _ = io.WriteString(w, `{"group_id":"`+testGroupID+`","subscription_admin_verified_id":null}`)
 		case strings.HasSuffix(r.URL.Path, "/policies") && r.Method == http.MethodGet:
 			_, _ = io.WriteString(w, existingPolicies)
+		case strings.HasSuffix(r.URL.Path, "/policies") && r.Method == http.MethodPut:
+			// Groups answers a policy update with the updated policies.
+			_ = json.NewEncoder(w).Encode(rec.body)
 		default:
 			_, _ = io.WriteString(w, `{}`)
 		}
