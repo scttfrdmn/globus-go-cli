@@ -125,11 +125,6 @@ func lookupEntity(ctx context.Context, id string) (*gcsEntity, error) {
 	return ent, nil
 }
 
-// wrongTypeError mirrors the Python CLI's WrongEntityTypeError message.
-func wrongTypeError(id, expected string, actual entityKind) error {
-	return fmt.Errorf("Expected %s to be %s. Instead, found it was of type '%s'.", id, expected, actual.niceName())
-}
-
 // resolveEndpoint resolves endpointID, which must be a GCSv5 endpoint.
 func resolveEndpoint(ctx context.Context, endpointID string) (*gcsEntity, error) {
 	ent, err := lookupEntity(ctx, endpointID)

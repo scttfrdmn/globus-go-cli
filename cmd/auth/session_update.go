@@ -98,11 +98,16 @@ still work but are deprecated: pass identities and domains as arguments.`,
 	return cmd
 }
 
-// sessionUpdate runs `session update` as Python's session_update does:
-// exactly one of IDENTITY values, --all and --policy (or, for this CLI's
-// earlier option, just --mfa); then the user's identity set from userinfo;
-// then the login flow with the session parameters for the mode chosen.
+// sessionUpdate runs `session update` as Python's session_update does: an
+// Auth login (Python's requires_login("auth")); exactly one of IDENTITY
+// values, --all and --policy (or, for this CLI's earlier option, just
+// --mfa); then the user's identity set from userinfo; then the login flow
+// with the session parameters for the mode chosen.
 func sessionUpdate(cmd *cobra.Command, args []string, f *sessionUpdateFlags) error {
+	if err := globusauth.RequireLogin(viper.GetString("profile"), globusauth.ServiceAuth); err != nil {
+		return err
+	}
+
 	identities := make([]parsedIdentity, 0, len(args)+len(f.identities)+1)
 	for _, v := range args {
 		identities = append(identities, parseIdentity(v))

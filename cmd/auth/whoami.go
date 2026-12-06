@@ -26,6 +26,10 @@ const missingIdentitySet = "Your current login does not have the consents requir
 	"to view your full identity set. Please log in again " +
 	"to agree to the required consents."
 
+// userInfoFailed is what Python's whoami prints when userinfo fails with an
+// Auth API error.
+const userInfoFailed = "Unable to get user information. Please try logging in again."
+
 // userInfoConfig returns the Auth client config whoami calls userinfo with. It
 // is a variable so tests can point it at a mock server.
 var userInfoConfig = defaultUserInfoConfig
@@ -92,6 +96,15 @@ func whoami(cmd *cobra.Command, linked bool) error {
 
 	doc, err := fetchUserInfo(ctx)
 	if err != nil {
+		// As in Python, an Auth error (a failed token refresh too) most
+		// likely means the login is stale: a message on stderr, and exit
+		// 1. Other errors go to the error hooks.
+		var apiErr *core.APIError
+		if errors.As(err, &apiErr) {
+			fmt.Fprintln(cmd.ErrOrStderr(), userInfoFailed)
+			cmd.SilenceErrors = true
+			return &output.ExitStatusError{Status: 1, Err: err}
+		}
 		return err
 	}
 
@@ -178,11 +191,6 @@ func fetchUserInfo(ctx context.Context) (map[string]interface{}, error) {
 
 	var doc map[string]interface{}
 	if err := client.DoRequest(ctx, http.MethodGet, "/oauth2/userinfo", nil, nil, &doc); err != nil {
-		var apiErr *core.APIError
-		if errors.As(err, &apiErr) {
-			// An Auth error most likely means the login is stale.
-			return nil, fmt.Errorf("Unable to get user information. Please try logging in again: %w", err)
-		}
 		return nil, fmt.Errorf("failed to get user information: %w", err)
 	}
 	return doc, nil

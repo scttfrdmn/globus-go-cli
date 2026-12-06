@@ -11,6 +11,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 	"unicode"
 
 	"github.com/spf13/cobra"
@@ -38,9 +39,10 @@ type sessionLoginCall struct {
 	params   globusauth.SessionParams
 }
 
-// setupSessionUpdate isolates HOME, answers userinfo with status and body,
-// and stubs the login flow (failing it with loginErr, if set). It returns
-// the userinfo requests and the login flows run.
+// setupSessionUpdate isolates HOME, stores an Auth login, answers userinfo
+// with status and body, and stubs the login flow (failing it with
+// loginErr, if set). It returns the userinfo requests and the login flows
+// run.
 func setupSessionUpdate(t *testing.T, status int, body string, loginErr error) (*[]string, *[]sessionLoginCall) {
 	t.Helper()
 	home := t.TempDir()
@@ -50,6 +52,8 @@ func setupSessionUpdate(t *testing.T, status int, body string, loginErr error) (
 	t.Setenv("GLOBUS_CLIENT_SECRET", "")
 	viper.Set("profile", "")
 	t.Cleanup(func() { viper.Set("profile", "") })
+	authScope, _ := globusauth.Scope(globusauth.ServiceAuth)
+	storeAuthToken(t, authScope)
 
 	paths := useUserinfo(t, status, body)
 	var calls []sessionLoginCall
@@ -64,6 +68,53 @@ func setupSessionUpdate(t *testing.T, status int, body string, loginErr error) (
 	}
 	t.Cleanup(func() { sessionLogin = orig })
 	return paths, &calls
+}
+
+// storeAuthToken stores the default profile's Auth token, granted scope
+// (none stored if scope is empty).
+func storeAuthToken(t *testing.T, scope string) {
+	t.Helper()
+	store, err := globusauth.Store("")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if scope == "" {
+		if err := store.Remove("auth.globus.org"); err != nil {
+			t.Fatal(err)
+		}
+		return
+	}
+	if err := globusauth.StoreTokens("", time.Now(), globusauth.StoredToken{
+		ResourceServer: "auth.globus.org", AccessToken: "auth-token", RefreshToken: "auth-refresh",
+		Scope: scope, ExpiresIn: 3600, TokenType: "Bearer",
+	}); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestSessionUpdateRequiresAuthLogin(t *testing.T) {
+	const want = "MissingLoginError: Missing login for Globus Auth.\nPlease run:\n\n  globus login\n\n"
+	for _, tc := range []struct {
+		name, scope string
+	}{
+		{"no token", ""},
+		// Python's has_login: the token must have every Auth login scope.
+		{"no view_identity_set", "openid profile email"},
+	} {
+		// The login check comes first, as Python's requires_login does,
+		// even before usage errors.
+		for _, args := range [][]string{{"--all"}, nil} {
+			paths, calls := setupSessionUpdate(t, http.StatusOK, userinfoDoc, nil)
+			storeAuthToken(t, tc.scope)
+			out, errOut, err := runSessionUpdate(t, args...)
+			if errOut != want || out != "" || exitStatus(err) != 4 {
+				t.Errorf("%s %q: stdout %q, stderr %q, exit status %d", tc.name, args, out, errOut, exitStatus(err))
+			}
+			if len(*paths) != 0 || len(*calls) != 0 {
+				t.Errorf("%s %q: requests %v, login flows %v", tc.name, args, *paths, *calls)
+			}
+		}
+	}
 }
 
 // runSessionUpdate runs `globus session update args...` as the CLI does,

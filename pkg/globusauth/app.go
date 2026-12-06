@@ -98,10 +98,13 @@ const (
 	ServiceTimers   Service = "timers"
 )
 
-// serviceInfo holds the scope and resource-server identifier for a service.
+// serviceInfo holds the scope and resource-server identifier for a service,
+// and its name in missing-login messages (the Python CLI's
+// nice_server_name).
 type serviceInfo struct {
 	scope          string
 	resourceServer string
+	niceName       string
 }
 
 // registry maps each service to the scope requested at login and the
@@ -114,30 +117,37 @@ var registry = map[Service]serviceInfo{
 	ServiceAuth: {
 		scope:          "openid profile email " + core.Scopes.AuthViewIdentitySet,
 		resourceServer: "auth.globus.org",
+		niceName:       "Globus Auth",
 	},
 	ServiceTransfer: {
 		scope:          "urn:globus:auth:scope:transfer.api.globus.org:all",
 		resourceServer: "transfer.api.globus.org",
+		niceName:       "Globus Transfer",
 	},
 	ServiceGroups: {
 		scope:          "urn:globus:auth:scope:groups.api.globus.org:all",
 		resourceServer: "groups.api.globus.org",
+		niceName:       "Globus Groups",
 	},
 	ServiceSearch: {
 		scope:          "urn:globus:auth:scope:search.api.globus.org:all",
 		resourceServer: "search.api.globus.org",
+		niceName:       "Globus Search",
 	},
 	ServiceFlows: {
 		scope:          "https://auth.globus.org/scopes/eec9b274-0c81-4334-bdc2-54e90e689b9a/all",
 		resourceServer: "flows.globus.org",
+		niceName:       "Globus Flows",
 	},
 	ServiceCompute: {
 		scope:          "https://auth.globus.org/scopes/facd7ccc-c5f4-42aa-916b-a0e270e2c2a9/all",
 		resourceServer: "funcx_service",
+		niceName:       "Globus Compute",
 	},
 	ServiceTimers: {
 		scope:          "https://auth.globus.org/scopes/a1a171d5-48fb-4c77-a7ba-b8c628c20fd5/timers.api",
 		resourceServer: "524230d7-ea86-4a52-8312-86065a9e0417",
+		niceName:       "Globus Timers",
 	},
 }
 
@@ -270,11 +280,15 @@ func NewApp(profile, clientID, clientSecret string, services ...Service) (*app.U
 }
 
 // Authorizer returns an authorizer for a service's resource server from the
-// stored tokens of the given profile. Returns an error advising login if no
-// token is stored.
+// stored tokens of the given profile. If no token is stored, the error is
+// the Python CLI's MissingLoginError (see MissingLogin).
 func Authorizer(ctx context.Context, profile, clientID, clientSecret string, svc Service) (core.Authorizer, error) {
 	userApp, err := NewApp(profile, clientID, clientSecret, svc)
 	if err != nil {
+		return nil, err
+	}
+	// No stored token is Python's MissingLoginError.
+	if _, err := TokenFor(profile, svc); err != nil {
 		return nil, err
 	}
 	info := registry[svc]
@@ -322,8 +336,9 @@ func Store(profile string) (*tokenstorage.JSONTokenStorage, error) {
 	return store, nil
 }
 
-// TokenFor returns the stored token data for a service's resource server, or an
-// error advising login if none is stored.
+// TokenFor returns the stored token data for a service's resource server. If
+// none is stored, the error is the Python CLI's MissingLoginError (see
+// MissingLogin).
 func TokenFor(profile string, svc Service) (*tokenstorage.TokenData, error) {
 	info, ok := registry[svc]
 	if !ok {
@@ -338,7 +353,7 @@ func TokenFor(profile string, svc Service) (*tokenstorage.TokenData, error) {
 		return nil, err
 	}
 	if data == nil {
-		return nil, fmt.Errorf("no stored token for %s (run 'globus login')", svc)
+		return nil, MissingLogin(info.resourceServer)
 	}
 	return data, nil
 }
