@@ -55,6 +55,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   default format and the exit codes wrong.
 - `group show` text output gains Python's `Session Enforcement` and
   `Terms and Conditions` fields (#57).
+- **`group join` and `group leave` no longer require `--identity`** (#86).
+  As in Python, `join` defaults to your own identity (the userinfo `sub`),
+  and `leave` leaves with every identity that has an active membership in the
+  group, failing with `You have no memberships in GROUP_ID` if none does.
+  `--identity` still picks one identity.
 
 ### Fixed
 - `flows create`, `flows update`, `flows start` and `flows run update` help

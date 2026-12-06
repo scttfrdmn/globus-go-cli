@@ -429,3 +429,116 @@ func TestLeavePartialSuccess(t *testing.T) {
 		t.Errorf("output:\n got  %q\n want %q", out, want)
 	}
 }
+
+// useMockUserInfo points getAuthClient at a mock Auth service whose userinfo
+// reports sub, and records each request path.
+func useMockUserInfo(t *testing.T, sub string) *[]string {
+	t.Helper()
+	var paths []string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		paths = append(paths, r.URL.Path)
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(map[string]string{"sub": sub, "preferred_username": testUsername})
+	}))
+	t.Cleanup(srv.Close)
+	orig := getAuthClient
+	getAuthClient = func(ctx context.Context) (*auth.Client, error) {
+		return auth.NewClient(ctx, &core.Config{BaseURL: srv.URL, AccessToken: "test-token", Scopes: []string{"test"}})
+	}
+	t.Cleanup(func() { getAuthClient = orig })
+	return &paths
+}
+
+func TestJoinDefaultsToCurrentIdentity(t *testing.T) {
+	for _, tc := range []struct {
+		args   []string
+		action string
+	}{
+		{[]string{testGroupID}, "join"},
+		{[]string{testGroupID, "--request"}, "request_join"},
+	} {
+		authPaths := useMockUserInfo(t, testIdentityID)
+		reqs := mockBatchGroups(t, "", `{"`+tc.action+`":[`+memberDoc(testIdentityID, testUsername)+`]}`)
+		resetFlags(t, JoinCmd)
+		out, err := runCmd(t, JoinCmd, "text", tc.args...)
+		if err != nil {
+			t.Fatal(err)
+		}
+		want := "Group ID: " + testGroupID + "\nUser ID:  " + testIdentityID + "\nUsername: " + testUsername + "\n"
+		if out != want {
+			t.Errorf("%v output:\n got  %q\n want %q", tc.args, out, want)
+		}
+		if len(*authPaths) != 1 || !strings.HasSuffix((*authPaths)[0], "/oauth2/userinfo") {
+			t.Errorf("%v: expected one userinfo request, got %v", tc.args, *authPaths)
+		}
+		wantBody := map[string]interface{}{tc.action: []interface{}{
+			map[string]interface{}{"identity_id": testIdentityID},
+		}}
+		if len(*reqs) != 1 || !reflect.DeepEqual((*reqs)[0].body, wantBody) {
+			t.Errorf("%v: requests %+v, want one POST of %v", tc.args, *reqs, wantBody)
+		}
+	}
+}
+
+func TestJoinIdentitySkipsUserInfo(t *testing.T) {
+	authPaths := useMockUserInfo(t, testIdentityID2)
+	reqs := mockBatchGroups(t, "", `{"join":[`+memberDoc(testIdentityID, testUsername)+`]}`)
+	resetFlags(t, JoinCmd)
+	if _, err := runCmd(t, JoinCmd, "text", testGroupID, "--identity", testIdentityID); err != nil {
+		t.Fatal(err)
+	}
+	if len(*authPaths) != 0 {
+		t.Errorf("expected no Auth request, got %v", *authPaths)
+	}
+	if got := (*reqs)[0].body["join"].([]interface{})[0].(map[string]interface{})["identity_id"]; got != testIdentityID {
+		t.Errorf("identity_id = %v, want %s", got, testIdentityID)
+	}
+}
+
+func TestLeaveAllActiveMemberships(t *testing.T) {
+	group := fmt.Sprintf(`{"id":%q,"name":"g","my_memberships":[
+		{"identity_id":%q,"username":%q,"role":"member","status":"active"},
+		{"identity_id":%q,"username":%q,"role":"admin","status":"active"},
+		{"identity_id":%q,"username":"third@example.org","role":"member","status":"invited"}]}`,
+		testGroupID, testIdentityID, testUsername, testIdentityID2, testUsername2, testIdentityID3)
+	result := `{"leave":[` + memberDoc(testIdentityID, testUsername) + `,` + memberDoc(testIdentityID2, testUsername2) + `]}`
+	reqs := mockBatchGroups(t, group, result)
+	resetFlags(t, LeaveCmd)
+
+	out, err := runCmd(t, LeaveCmd, "text", testGroupID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := "Left group as\n" +
+		"  " + testIdentityID + " (" + testUsername + ")\n" +
+		"  " + testIdentityID2 + " (" + testUsername2 + ")\n"
+	if out != want {
+		t.Errorf("output:\n got  %q\n want %q", out, want)
+	}
+	if len(*reqs) != 2 || (*reqs)[0].method != http.MethodGet || (*reqs)[1].method != http.MethodPost {
+		t.Fatalf("expected GET then POST, got %+v", *reqs)
+	}
+	if got := (*reqs)[0].query.Get("include"); got != "my_memberships" {
+		t.Errorf("include = %q, want my_memberships", got)
+	}
+	wantBody := map[string]interface{}{"leave": []interface{}{
+		map[string]interface{}{"identity_id": testIdentityID},
+		map[string]interface{}{"identity_id": testIdentityID2},
+	}}
+	if !reflect.DeepEqual((*reqs)[1].body, wantBody) {
+		t.Errorf("body:\n got  %v\n want %v", (*reqs)[1].body, wantBody)
+	}
+}
+
+func TestLeaveNoMemberships(t *testing.T) {
+	group := fmt.Sprintf(`{"id":%q,"my_memberships":[{"identity_id":%q,"status":"invited"}]}`, testGroupID, testIdentityID)
+	reqs := mockBatchGroups(t, group, `{}`)
+	resetFlags(t, LeaveCmd)
+	_, err := runCmd(t, LeaveCmd, "text", testGroupID)
+	if want := "You have no memberships in " + testGroupID; err == nil || err.Error() != want {
+		t.Errorf("error = %v, want %q", err, want)
+	}
+	if len(*reqs) != 1 {
+		t.Errorf("expected only the GET, got %+v", *reqs)
+	}
+}

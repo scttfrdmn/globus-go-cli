@@ -204,35 +204,44 @@ Flags:
 ## globus group join
 
 ```text
-Join a Globus group as a member.
+Join a group in which you are not a member.
 
-The --identity flag specifies the identity (an identity ID or a username)
-that joins the group.
+By default you join as your own identity. Use --identity (an identity ID or a
+username) to join as another identity in your identity set.
 
 Examples:
+  # Join a group
+  globus group join GROUP_ID
+
   # Join a group as a specific identity
   globus group join GROUP_ID --identity IDENTITY_ID
+
+  # Ask a group administrator to approve your joining
+  globus group join GROUP_ID --request
 
 Usage:
   globus group join GROUP_ID [flags]
 
 Flags:
-      --identity string   Identity ID or username to join the group as (required)
+      --identity string   Join as a specific identity (ID or username), rather than the default
       --request           Create a join request to be approved by a group administrator instead of joining directly
 ```
 
 ## globus group leave
 
 ```text
-Leave a Globus group where you are currently a member.
+Leave a group in which you are a member.
 
-The --identity flag specifies the identity (an identity ID or a username)
-that leaves the group.
+If multiple identities in your identity set are members, all memberships will
+be removed by default. If needed, use the --identity flag (an identity ID or a
+username) to control this behavior.
 
-Note: If you are the last administrator, you may not be able to leave
-the group without first assigning another administrator.
+You may not leave a group in which you are the last remaining admin user.
 
 Examples:
+  # Leave a group with every identity that is a member
+  globus group leave GROUP_ID
+
   # Leave a group as a specific identity
   globus group leave GROUP_ID --identity IDENTITY_ID
 
@@ -240,7 +249,7 @@ Usage:
   globus group leave GROUP_ID [flags]
 
 Flags:
-      --identity string   Identity ID or username to leave the group as (required)
+      --identity string   Only remove membership for a specific identity (ID or username), not all identities
 ```
 
 ## globus group list
