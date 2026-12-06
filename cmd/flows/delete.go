@@ -6,6 +6,8 @@ import (
 	"bufio"
 	"context"
 	"fmt"
+	"net/http"
+	"net/url"
 	"os"
 	"strings"
 	"time"
@@ -63,19 +65,17 @@ func runFlowsDelete(cmd *cobra.Command, args []string) error {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
-	// Build a v4 Flows client authorized for the current profile.
-	flowsClient, err := getClient(ctx)
+	client, err := rawClient(ctx)
 	if err != nil {
 		return err
 	}
 
-	// Delete flow
-	err = flowsClient.DeleteFlow(ctx, flowID)
+	// Delete the flow (DELETE /flows/{flow_id}) and print the deleted flow
+	// document the service returns as the Python CLI does: a record of
+	// whether it was deleted, then flow_format_fields.
+	raw, err := doRaw(ctx, client, http.MethodDelete, "/flows/"+url.PathEscape(flowID), nil, nil)
 	if err != nil {
 		return fmt.Errorf("error deleting flow: %w", err)
 	}
-
-	fmt.Fprintf(os.Stdout, "Flow %s deleted successfully.\n", flowID)
-
-	return nil
+	return displayRecord(ctx, cmd, raw, deletedFlowFields)
 }

@@ -13,7 +13,9 @@ import (
 
 	"github.com/scttfrdmn/globus-go-cli/pkg/config"
 	"github.com/scttfrdmn/globus-go-cli/pkg/globusauth"
+	"github.com/scttfrdmn/globus-go-cli/pkg/identity"
 	"github.com/scttfrdmn/globus-go-sdk/v4/pkg/core"
+	"github.com/scttfrdmn/globus-go-sdk/v4/pkg/services/auth"
 	"github.com/scttfrdmn/globus-go-sdk/v4/pkg/services/flows"
 )
 
@@ -87,9 +89,39 @@ func rawClient(ctx context.Context) (*core.Client, error) {
 // getRaw GETs path from the Flows API with client and returns the response
 // document as returned.
 func getRaw(ctx context.Context, client *core.Client, path string, query url.Values) (json.RawMessage, error) {
+	return doRaw(ctx, client, http.MethodGet, path, query, nil)
+}
+
+// doRaw sends a method request for path to the Flows API with client, with
+// body (if not nil) as its JSON body, and returns the response document as
+// returned.
+func doRaw(ctx context.Context, client *core.Client, method, path string, query url.Values, body interface{}) (json.RawMessage, error) {
 	var raw json.RawMessage
-	if err := client.DoRequest(ctx, http.MethodGet, path, query, nil, &raw); err != nil {
+	if err := client.DoRequest(ctx, method, path, query, body, &raw); err != nil {
 		return nil, err
 	}
 	return raw, nil
+}
+
+// getAuthClient builds the Auth client that record output resolves principal
+// URNs to usernames with. It is a variable so tests can point it at a mock
+// server.
+var getAuthClient identity.ClientFunc = defaultAuthClient
+
+// defaultAuthClient is the production getAuthClient.
+func defaultAuthClient(ctx context.Context) (*auth.Client, error) {
+	profile := viper.GetString("profile")
+	clientCfg, err := config.LoadClientConfig()
+	if err != nil {
+		return nil, fmt.Errorf("failed to load client configuration: %w", err)
+	}
+	cfg, err := globusauth.AuthClientConfig(ctx, profile, clientCfg.ClientID, clientCfg.ClientSecret)
+	if err != nil {
+		return nil, fmt.Errorf("not logged in: %w", err)
+	}
+	ac, err := auth.NewClient(ctx, cfg)
+	if err != nil {
+		return nil, fmt.Errorf("failed to create auth client: %w", err)
+	}
+	return ac, nil
 }

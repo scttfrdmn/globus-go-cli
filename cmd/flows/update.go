@@ -6,6 +6,8 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"net/http"
+	"net/url"
 	"os"
 	"time"
 
@@ -173,23 +175,16 @@ func runFlowsUpdate(cmd *cobra.Command, args []string) error {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
-	// Build a v4 Flows client authorized for the current profile.
-	flowsClient, err := getClient(ctx)
+	client, err := rawClient(ctx)
 	if err != nil {
 		return err
 	}
 
-	// Update flow
-	flow, err := flowsClient.UpdateFlow(ctx, flowID, request)
+	// Update the flow (PUT /flows/{flow_id}) and print the flow document the
+	// service returns as the Python CLI does: a record of flow_format_fields.
+	raw, err := doRaw(ctx, client, http.MethodPut, "/flows/"+url.PathEscape(flowID), nil, request)
 	if err != nil {
 		return fmt.Errorf("error updating flow: %w", err)
 	}
-
-	// Display success message
-	fmt.Fprintf(os.Stdout, "Flow updated successfully!\n\n")
-	fmt.Fprintf(os.Stdout, "Flow ID:   %s\n", flow.ID)
-	fmt.Fprintf(os.Stdout, "Title:     %s\n", flow.Title)
-	fmt.Fprintf(os.Stdout, "Updated:   %s\n", flow.Updated.Format(time.RFC3339))
-
-	return nil
+	return displayRecord(ctx, cmd, raw, flowFields)
 }

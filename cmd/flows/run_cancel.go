@@ -5,7 +5,8 @@ package flows
 import (
 	"context"
 	"fmt"
-	"os"
+	"net/http"
+	"net/url"
 	"time"
 
 	"github.com/spf13/cobra"
@@ -34,20 +35,17 @@ func runFlowsRunCancel(cmd *cobra.Command, args []string) error {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
-	// Build a v4 Flows client authorized for the current profile.
-	flowsClient, err := getClient(ctx)
+	client, err := rawClient(ctx)
 	if err != nil {
 		return err
 	}
 
-	// Cancel run
-	err = flowsClient.CancelRun(ctx, runID)
+	// Cancel the run (POST /runs/{run_id}/cancel) and print the run document
+	// the service returns as the Python CLI does: a record of
+	// flow_run_format_fields.
+	raw, err := doRaw(ctx, client, http.MethodPost, "/runs/"+url.PathEscape(runID)+"/cancel", nil, nil)
 	if err != nil {
 		return fmt.Errorf("error canceling run: %w", err)
 	}
-
-	fmt.Fprintf(os.Stdout, "Run %s canceled successfully.\n", runID)
-	fmt.Fprintf(os.Stdout, "\nCheck status with: globus flows run show %s\n", runID)
-
-	return nil
+	return displayRecord(ctx, cmd, raw, runFields)
 }

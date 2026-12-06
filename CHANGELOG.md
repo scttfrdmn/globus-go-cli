@@ -69,9 +69,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   result, one per line. `flows run show-logs` prints Python's Time, Code,
   Description table and gains `--details` (one record per entry, details as
   compact JSON in the service's key order) and `--reverse`; `-F json`
-  prints `{"entries": [...]}`. The JSON blocks of `flows show`, `flows run
-  show`, `flows start --wait` and `compute task show` are written as
-  Python's JSON printer writes JSON.
+  prints `{"entries": [...]}`. The JSON block of `compute task show` is
+  written as Python's JSON printer writes JSON.
 - **`search query` sends and prints what Python does** (#110).
   `--query-document` is POSTed as given, so fields the SDK doesn't model are
   no longer dropped, with `--limit`, `--advanced` and the new
@@ -79,9 +78,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   document's values. `-q` sends Python's query parameters (`limit=10` unless
   `--limit`, `advanced=True|False`), and `--offset` is sent only when
   given. `-q` and `--query-document` are mutually exclusive, and
-  `--query-document -` reads stdin (in `delete-by-query` too). `-F json` and `--jmespath` work on the
-  whole response document (facets, totals, paging) instead of the `gmeta`
-  list.
+  `--query-document -` reads stdin (in `delete-by-query` too). `-F json`
+  and `--jmespath` work on the whole response document (facets, totals,
+  paging) instead of the `gmeta` list.
+- **Flows commands print Python's flow and run records** (#109). `flows
+  show`, `create`, `update` and `delete` print the fields of Python's
+  `flow_format_fields` (`delete` adds Deleted), and `flows start`, `run
+  show`, `run update`, `run cancel`, `run resume` and `run delete` those of
+  `flow_run_format_fields`, in Python's order, instead of their own layouts.
+  Principals (owner, administrators, viewers, starters, run owner, managers
+  and monitors) are usernames looked up in Auth in batches (an identity Auth
+  doesn't know prints as its ID, a group as `Globus Group (GROUP_ID)`), dates
+  are in local time as `YYYY-MM-DD HH:MM:SS`, and missing values print
+  `None`. As in Python, text output no longer includes the flow's definition
+  and input schema or the run's details. `-F json` prints the response
+  document as returned, without asking Auth (`flows start` ignored `-F
+  json`). `run show` gains `--include-flow-description`, `start --wait`
+  prints the run once it has ended, and `create` sends an empty input schema
+  when no `--schema-file` is given, as Python does, instead of failing.
 
 ## [4.10.0-3] - 2026-12-06
 

@@ -6,11 +6,16 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"net/http"
+	"net/url"
 	"os"
 	"time"
 
-	"github.com/scttfrdmn/globus-go-sdk/v4/pkg/services/flows"
 	"github.com/spf13/cobra"
+
+	"github.com/scttfrdmn/globus-go-cli/pkg/output"
+	"github.com/scttfrdmn/globus-go-sdk/v4/pkg/core"
+	"github.com/scttfrdmn/globus-go-sdk/v4/pkg/services/flows"
 )
 
 var (
@@ -32,6 +37,10 @@ var StartCmd = &cobra.Command{
 
 The input must conform to the flow's input schema. You can provide input
 from a JSON file or as a JSON string on the command line.
+
+Text output is a record of the new run, with principals shown as usernames;
+JSON output is the run document as the service returns it. With --wait, the
+run is printed once it has ended.
 
 Examples:
   # Start a flow from an input file
@@ -59,7 +68,7 @@ func init() {
 	StartCmd.Flags().StringArrayVar(&startManagers, "manager", nil, "A principal that may manage the execution of the run (repeatable)")
 	StartCmd.Flags().StringArrayVar(&startMonitors, "monitor", nil, "A principal that may monitor the execution of the run (repeatable)")
 	StartCmd.Flags().StringSliceVar(&startNotify, "activity-notification-policy", nil, "Comma-separated run statuses that trigger notifications (INACTIVE, SUCCEEDED, FAILED)")
-	StartCmd.Flags().BoolVar(&startWait, "wait", false, "Wait for flow to complete")
+	StartCmd.Flags().BoolVar(&startWait, "wait", false, "Wait for the run to end, then print it")
 }
 
 func runFlowsStart(cmd *cobra.Command, args []string) error {
@@ -103,8 +112,7 @@ func runFlowsStart(cmd *cobra.Command, args []string) error {
 	}
 	defer cancel()
 
-	// Build a v4 Flows client authorized for the current profile.
-	flowsClient, err := getClient(ctx)
+	client, err := rawClient(ctx)
 	if err != nil {
 		return err
 	}
@@ -122,44 +130,63 @@ func runFlowsStart(cmd *cobra.Command, args []string) error {
 		runInput.ActivityNotificationPolicy = &flows.RunActivityNotificationPolicy{Status: startNotify}
 	}
 
-	// Start the flow (v4 RunFlow replaces the v3 RunFlow(request) form).
-	run, err := flowsClient.RunFlow(ctx, flowID, runInput)
+	// Start the flow (POST /flows/{flow_id}/run) and print the run document
+	// the service returns as the Python CLI does: a record of
+	// flow_run_format_fields.
+	raw, err := doRaw(ctx, client, http.MethodPost, "/flows/"+url.PathEscape(flowID)+"/run", nil, runInput)
 	if err != nil {
 		return fmt.Errorf("error starting flow: %w", err)
 	}
 
-	// Display initial run information
-	out := cmd.OutOrStdout()
-	fmt.Fprintf(out, "Flow started successfully!\n\n")
-	fmt.Fprintf(out, "Run ID:    %s\n", run.RunID)
-	fmt.Fprintf(out, "Flow ID:   %s\n", run.FlowID)
-	fmt.Fprintf(out, "Status:    %s\n", run.Status)
-	fmt.Fprintf(out, "Started:   %s\n", run.StartTime.Format(time.RFC3339))
-
-	// Wait for completion if requested
+	// --wait (not in the Python CLI) prints the run once it has ended
+	// instead.
 	if startWait {
-		fmt.Fprintf(out, "\nWaiting for flow to complete...\n")
-
-		finalRun, err := flowsClient.WaitForRun(ctx, run.RunID, 5*time.Second)
+		raw, err = waitForRun(ctx, cmd, client, raw)
 		if err != nil {
-			return fmt.Errorf("error waiting for flow completion: %w", err)
+			return err
 		}
-
-		fmt.Fprintf(out, "\nFlow completed!\n")
-		fmt.Fprintf(out, "Final Status:  %s\n", finalRun.Status)
-		if !finalRun.EndTime.IsZero() {
-			fmt.Fprintf(out, "Completed At:  %s\n", finalRun.EndTime.Format(time.RFC3339))
-		}
-
-		// Display details if available
-		if finalRun.Details != nil {
-			if err := printIndentedJSON(out, "\nDetails:", finalRun.Details); err != nil {
-				return err
-			}
-		}
-	} else {
-		fmt.Fprintf(out, "\nMonitor run status with: globus flows run show %s\n", run.RunID)
 	}
+	return displayRecord(ctx, cmd, raw, runFields)
+}
 
-	return nil
+// startPollInterval is how often start --wait polls the run. It is a
+// variable so tests can shorten it.
+var startPollInterval = 5 * time.Second
+
+// endedRunStatuses are the statuses of a run that has ended.
+var endedRunStatuses = map[string]bool{"SUCCEEDED": true, "FAILED": true, "ENDED": true}
+
+// runStatus is the part of a run document waitForRun reads.
+type runStatus struct {
+	RunID  string `json:"run_id"`
+	Status string `json:"status"`
+}
+
+// waitForRun polls GET /runs/{run_id} for the run of the run document raw
+// until the run has ended, and returns the last run document.
+func waitForRun(ctx context.Context, cmd *cobra.Command, client *core.Client, raw json.RawMessage) (json.RawMessage, error) {
+	var run runStatus
+	if err := json.Unmarshal(raw, &run); err != nil {
+		return nil, fmt.Errorf("failed to decode run: %w", err)
+	}
+	if run.RunID == "" {
+		return nil, fmt.Errorf("the started run has no run_id")
+	}
+	output.PrintCommandHint(cmd.OutOrStdout(), cmd.ErrOrStderr(), fmt.Sprintf("Waiting for run %s to complete...", run.RunID))
+	for !endedRunStatuses[run.Status] {
+		select {
+		case <-ctx.Done():
+			return nil, fmt.Errorf("error waiting for flow completion: %w", ctx.Err())
+		case <-time.After(startPollInterval):
+		}
+		var err error
+		raw, err = getRaw(ctx, client, "/runs/"+url.PathEscape(run.RunID), nil)
+		if err != nil {
+			return nil, fmt.Errorf("error waiting for flow completion: %w", err)
+		}
+		if err := json.Unmarshal(raw, &run); err != nil {
+			return nil, fmt.Errorf("failed to decode run: %w", err)
+		}
+	}
+	return raw, nil
 }

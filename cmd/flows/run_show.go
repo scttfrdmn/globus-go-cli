@@ -5,12 +5,13 @@ package flows
 import (
 	"context"
 	"fmt"
+	"net/url"
 	"time"
 
-	"github.com/scttfrdmn/globus-go-cli/pkg/output"
 	"github.com/spf13/cobra"
-	"github.com/spf13/viper"
 )
+
+var runShowIncludeFlowDescription bool
 
 // RunShowCmd represents the flows run show command
 var RunShowCmd = &cobra.Command{
@@ -18,7 +19,11 @@ var RunShowCmd = &cobra.Command{
 	Short: "Show details of a flow run",
 	Long: `Display detailed information about a specific flow run.
 
-This includes the run's status, input, output, timestamps, and metadata.
+Text output is a record of the run's ID, label, tags, status, timestamps,
+flow and roles, with principals shown as usernames; with
+--include-flow-description it includes the flow's subtitle, description and
+keywords. JSON output is the run document as the service returns it,
+including its details.
 
 Examples:
   # Show run details
@@ -30,65 +35,31 @@ Examples:
 	RunE: runFlowsRunShow,
 }
 
+func init() {
+	RunShowCmd.Flags().BoolVar(&runShowIncludeFlowDescription, "include-flow-description", false, "Include the flow's subtitle, description and keywords")
+}
+
+// runFlowsRunShow shows a run as the Python CLI's flows run show does: GET
+// /runs/{run_id}, printed as a record of flow_run_format_fields.
 func runFlowsRunShow(cmd *cobra.Command, args []string) error {
 	runID := args[0]
 
-	// Create context with timeout
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
-	// Build a v4 Flows client authorized for the current profile.
-	flowsClient, err := getClient(ctx)
+	client, err := rawClient(ctx)
 	if err != nil {
 		return err
 	}
-
-	// Get run
-	run, err := flowsClient.GetRun(ctx, runID, nil)
+	// The Python SDK sends the flag only when it is given, as Python's
+	// str(True).
+	var query url.Values
+	if runShowIncludeFlowDescription {
+		query = url.Values{"include_flow_description": {"True"}}
+	}
+	raw, err := getRaw(ctx, client, "/runs/"+url.PathEscape(runID), query)
 	if err != nil {
 		return fmt.Errorf("error getting run: %w", err)
 	}
-
-	// Format output
-	format := viper.GetString("format")
-	out := cmd.OutOrStdout()
-
-	if format == "text" {
-		// Text output - human readable
-		fmt.Fprintf(out, "Run Details\n")
-		fmt.Fprintf(out, "===========\n\n")
-
-		fmt.Fprintf(out, "Run ID:        %s\n", run.RunID)
-		fmt.Fprintf(out, "Flow ID:       %s\n", run.FlowID)
-		if run.FlowTitle != "" {
-			fmt.Fprintf(out, "Flow Title:    %s\n", run.FlowTitle)
-		}
-		fmt.Fprintf(out, "Status:        %s\n", run.Status)
-		if run.Label != "" {
-			fmt.Fprintf(out, "Label:         %s\n", run.Label)
-		}
-		fmt.Fprintf(out, "Owner:         %s\n", run.RunOwner)
-		if !run.StartTime.IsZero() {
-			fmt.Fprintf(out, "Started:       %s\n", run.StartTime.Format(time.RFC3339))
-		}
-		if !run.EndTime.IsZero() {
-			fmt.Fprintf(out, "Completed:     %s\n", run.EndTime.Format(time.RFC3339))
-		}
-
-		// Display details
-		if run.Details != nil {
-			if err := printIndentedJSON(out, "\nDetails:", run.Details); err != nil {
-				return err
-			}
-		}
-	} else {
-		// JSON or CSV output
-		formatter := output.NewFormatter(format, out)
-		headers := []string{"RunID", "FlowID", "FlowTitle", "Status", "Label", "RunOwner", "StartTime", "EndTime"}
-		if err := formatter.FormatOutput(run, headers); err != nil {
-			return fmt.Errorf("error formatting output: %w", err)
-		}
-	}
-
-	return nil
+	return displayRecord(ctx, cmd, raw, runFields)
 }

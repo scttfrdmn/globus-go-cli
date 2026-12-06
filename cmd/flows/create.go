@@ -6,6 +6,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"net/http"
 	"os"
 	"time"
 
@@ -101,9 +102,13 @@ func runFlowsCreate(cmd *cobra.Command, args []string) error {
 	if err := json.Unmarshal(definitionData, &definition); err != nil {
 		return fmt.Errorf("failed to parse definition JSON: %w", err)
 	}
+	if definition == nil {
+		return fmt.Errorf("Flow definition must be a JSON object")
+	}
 
-	// Read schema file if provided
-	var inputSchema map[string]interface{}
+	// Read schema file if provided; without one the input schema is an
+	// empty object, as in the Python CLI.
+	inputSchema := map[string]interface{}{}
 	if createSchemaFile != "" {
 		schemaData, err := os.ReadFile(createSchemaFile)
 		if err != nil {
@@ -119,8 +124,7 @@ func runFlowsCreate(cmd *cobra.Command, args []string) error {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
-	// Build a v4 Flows client authorized for the current profile.
-	flowsClient, err := getClient(ctx)
+	client, err := rawClient(ctx)
 	if err != nil {
 		return err
 	}
@@ -142,18 +146,11 @@ func runFlowsCreate(cmd *cobra.Command, args []string) error {
 		AuthenticationPolicyID: createAuthPolicyID,
 	}
 
-	// Create flow
-	flow, err := flowsClient.CreateFlow(ctx, request)
+	// Create the flow (POST /flows) and print the flow document the service
+	// returns as the Python CLI does: a record of flow_format_fields.
+	raw, err := doRaw(ctx, client, http.MethodPost, "/flows", nil, request)
 	if err != nil {
 		return fmt.Errorf("error creating flow: %w", err)
 	}
-
-	// Display success message
-	fmt.Fprintf(os.Stdout, "Flow created successfully!\n\n")
-	fmt.Fprintf(os.Stdout, "Flow ID:   %s\n", flow.ID)
-	fmt.Fprintf(os.Stdout, "Title:     %s\n", flow.Title)
-	fmt.Fprintf(os.Stdout, "Owner:     %s\n", flow.OwnerID)
-	fmt.Fprintf(os.Stdout, "Created:   %s\n", flow.Created.Format(time.RFC3339))
-
-	return nil
+	return displayRecord(ctx, cmd, raw, flowFields)
 }

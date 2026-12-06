@@ -320,7 +320,11 @@ Usage:
 ```text
 Display detailed information about a specific flow run.
 
-This includes the run's status, input, output, timestamps, and metadata.
+Text output is a record of the run's ID, label, tags, status, timestamps,
+flow and roles, with principals shown as usernames; with
+--include-flow-description it includes the flow's subtitle, description and
+keywords. JSON output is the run document as the service returns it,
+including its details.
 
 Examples:
   # Show run details
@@ -331,6 +335,9 @@ Examples:
 
 Usage:
   globus flows run show RUN_ID [flags]
+
+Flags:
+      --include-flow-description   Include the flow's subtitle, description and keywords
 ```
 
 ## globus flows run show-definition
@@ -413,13 +420,16 @@ Flags:
 ```text
 Display detailed information about a specific flow.
 
-This includes the flow's metadata, definition, input schema, and run statistics.
+Text output is a record of the flow's ID, title, subtitle, description,
+keywords, owner, authentication policy, subscription, timestamps and roles,
+with principals shown as usernames. JSON output is the flow document as the
+service returns it, including its definition and input schema.
 
 Examples:
   # Show flow details
   globus flows show FLOW_ID
 
-  # Show flow with JSON output
+  # Show the flow document, with its definition and input schema
   globus flows show FLOW_ID --format json
 
 Usage:
@@ -433,6 +443,10 @@ Start a new execution (run) of a flow with the specified input.
 
 The input must conform to the flow's input schema. You can provide input
 from a JSON file or as a JSON string on the command line.
+
+Text output is a record of the new run, with principals shown as usernames;
+JSON output is the run document as the service returns it. With --wait, the
+run is printed once it has ended.
 
 Examples:
   # Start a flow from an input file
@@ -460,7 +474,7 @@ Flags:
       --manager stringArray                    A principal that may manage the execution of the run (repeatable)
       --monitor stringArray                    A principal that may monitor the execution of the run (repeatable)
       --tags strings                           Comma-separated tags
-      --wait                                   Wait for flow to complete
+      --wait                                   Wait for the run to end, then print it
 ```
 
 ## globus flows update
