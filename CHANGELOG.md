@@ -70,6 +70,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   that the operation isn't supported, with exit status 3.
   `collection create guest` checks that the ID is a collection before
   checking that it is a mapped one, as Python does.
+- SDK pinned to **globus-go-sdk v4.10.0-6** (#119), whose API errors keep
+  the response body as sent and which reports a refused token refresh, and
+  a 429 or 5xx that outlasts its retries, as the API error the service
+  returned.
 
 ### Fixed
 - **Text tables line up and use Python's layout** (#102). Tables printed
@@ -137,6 +141,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Python's "You have successfully updated your CLI session." `--identity`,
   `--domain` and `--mfa` still work but are deprecated, and `--policy`
   given twice uses the last value, as in Python.
+- **API errors print through Python's hooks in more cases** (#119). `-F
+  json` prints the error document with the service's key order for every
+  service; Transfer, GCS and Search documents with a `message` printed
+  sorted. A token refresh that Globus Auth refuses is Python's
+  `AuthAPIError`: `MissingLoginError: No Authentication provided.` when its
+  message is `invalid_grant`, otherwise an `Auth API Error` block, instead
+  of an `Error: ... network error during get_auth_header ...` line. A 429
+  or 5xx that persists through the retries prints that response's API
+  error block (e.g. `A Transfer API Error Occurred.`) instead of an
+  `Error: ... retry attempts exhausted ...` line. `--map-http-status` maps
+  both.
 
 ## [4.10.0-3] - 2026-12-06
 

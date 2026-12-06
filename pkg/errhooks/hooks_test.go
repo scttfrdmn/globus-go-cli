@@ -88,18 +88,25 @@ func TestJSONOutputHook(t *testing.T) {
 			"}\n",
 		status: 1,
 	})
-	// core.APIError keeps only the parsed document of a body with a
-	// "message", so its keys print sorted.
-	r = run(t, "json", sdkError(t, transferHost, "/v0.10/transfer", jsonResponse(http.StatusBadRequest, transferNoTransferItems)))
-	check(t, r, want{
-		stderr: "{\n" +
-			"  \"code\": \"ClientError.BadRequest.NoTransferItems\",\n" +
-			"  \"message\": \"A transfer requires at least one item\",\n" +
-			"  \"request_id\": \"oUAA6Sq2P\",\n" +
-			"  \"resource\": \"/v0.10/transfer\"\n" +
-			"}\n",
-		status: 1,
-	})
+	// A document with a "message" (which core.APIError takes as its Message)
+	// keeps its key order too, for every service.
+	unsorted := `{"resource": "/x", "request_id": "r", "message": "m", "code": "C"}`
+	for _, tc := range []struct{ host, path string }{
+		{transferHost, "/v0.10/transfer"},
+		{searchHost, "/v1/index/x/search"},
+		{"g-abc.data.globus.org", "/api/collections"},
+	} {
+		r = run(t, "json", sdkError(t, tc.host, tc.path, jsonResponse(http.StatusBadRequest, unsorted)))
+		check(t, r, want{
+			stderr: "{\n" +
+				"  \"resource\": \"/x\",\n" +
+				"  \"request_id\": \"r\",\n" +
+				"  \"message\": \"m\",\n" +
+				"  \"code\": \"C\"\n" +
+				"}\n",
+			status: 1,
+		})
+	}
 	// A document that is not an object prints too.
 	r = run(t, "json", sdkError(t, transferHost, "/v0.10/x", jsonResponse(http.StatusBadRequest, `[1, "a"]`)))
 	check(t, r, want{stderr: "[\n  1,\n  \"a\"\n]\n", status: 1})

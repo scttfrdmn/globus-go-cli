@@ -139,10 +139,13 @@ type subject struct {
 }
 
 // newSubject finds the outermost error in err's chain that stands for one
-// of the Python exceptions the hooks handle. An API error that did not come
-// from a response (the SDK builds some, e.g. for a failed token refresh) and
-// a network error that is not a failed request stop the search: the hooks
-// leave those to the default error message.
+// of the Python exceptions the hooks handle. A network error that wraps an
+// API error stands for the API error: core.Client reports an authorizer's
+// failure, such as a token refresh the token endpoint refused, as a
+// NetworkError wrapping the token endpoint's error, which Python raises
+// as is. An API error that did not come from a response and a network error
+// that is not a failed request stop the search: the hooks leave those to the
+// default error message.
 func newSubject(err error) *subject {
 	s := &subject{err: err}
 	walk(err, func(e error) bool {
@@ -156,7 +159,12 @@ func newSubject(err error) *subject {
 		case *core.APIError:
 			s.api = newAPIError(e)
 		case *core.NetworkError:
-			s.network = newNetworkError(e)
+			var apiErr *core.APIError
+			if errors.As(e.Err, &apiErr) {
+				s.api = newAPIError(apiErr)
+			} else {
+				s.network = newNetworkError(e)
+			}
 		default:
 			return false
 		}

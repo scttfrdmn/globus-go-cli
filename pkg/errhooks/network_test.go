@@ -47,7 +47,6 @@ func TestNetworkErrorClasses(t *testing.T) {
 	for _, err := range []*core.NetworkError{
 		{Operation: "check_context", Err: context.Canceled},
 		failed(context.Canceled),
-		{Operation: "http_request", Err: errors.New("retryable HTTP status: 503")},
 	} {
 		if got := newNetworkError(err); got != nil {
 			t.Errorf("%v: got %#v, want nil", err, got)

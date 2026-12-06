@@ -24,9 +24,7 @@ type networkError struct {
 // response, as convert_request_exception classifies the requests exception:
 // a timeout while connecting, another timeout, a connection error (refused,
 // reset, DNS, TLS), or another request error. It returns nil for a
-// NetworkError that is not a failed request (e.g. a cancelled context, or
-// retries exhausted on an error status, which Python reports as the API
-// error).
+// NetworkError that is not a failed request (e.g. a cancelled context).
 func newNetworkError(e *core.NetworkError) *networkError {
 	var urlErr *url.Error
 	if !errors.As(e.Err, &urlErr) || errors.Is(urlErr, context.Canceled) {
