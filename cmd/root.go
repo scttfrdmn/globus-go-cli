@@ -14,6 +14,7 @@ import (
 
 	"github.com/scttfrdmn/globus-go-cli/pkg/errhooks"
 	"github.com/scttfrdmn/globus-go-cli/pkg/output"
+	"github.com/scttfrdmn/globus-go-cli/pkg/usage"
 	"github.com/scttfrdmn/globus-go-sdk/v4/pkg/core"
 )
 
@@ -85,19 +86,24 @@ func Execute() *cobra.Command {
 
 // ExecuteCmd executes the root command.
 func ExecuteCmd() error {
-	silenceUsageForRunErrors(rootCmd)
+	prepareTree(rootCmd)
 	return rootCmd.Execute()
 }
 
-var silenceUsageOnce sync.Once
+var prepareOnce sync.Once
 
-// silenceUsageForRunErrors stops cobra from printing a command's full usage
-// when its RunE fails, and reports RunE errors as the Python CLI's exception
-// hooks do (see wrapRunE). Cobra validates flags and arguments before RunE,
-// so usage errors still show usage, as in the Python CLI. Runtime errors (not
-// logged in, an API error, ...) print only the error.
-func silenceUsageForRunErrors(root *cobra.Command) {
-	silenceUsageOnce.Do(func() { wrapRunE(root) })
+// prepareTree prepares the tree under root, once (see prepare).
+func prepareTree(root *cobra.Command) {
+	prepareOnce.Do(func() { prepare(root) })
+}
+
+// prepare makes the tree under root report errors as the Python CLI does:
+// RunE errors through its exception hooks (see wrapRunE), and usage errors
+// (bad options and arguments, an unknown command) as click reports them
+// (see reportUsageErrors). Neither prints cobra's usage block.
+func prepare(root *cobra.Command) {
+	wrapRunE(root)
+	reportUsageErrors(root)
 }
 
 // wrapRunE makes every RunE in the tree under c set SilenceUsage before it
@@ -126,11 +132,61 @@ func wrapRunE(c *cobra.Command) {
 	}
 }
 
+// groupAnnotation marks a group that reportUsageErrors gave a RunE.
+const groupAnnotation = "globus-go-cli/click-group"
+
+// reportUsageErrors makes the tree under root report usage errors as
+// click 8.4 does in the Python CLI (see package usage), with exit status
+// 2 and no cobra usage block: bad options (usage.FlagError) and arguments
+// (usage.Validate), a required option not given, and, through
+// usage.Group, an unknown command or a group run without one.
+//
+// A group's RunE only stands in for click's Group.invoke: its help keeps
+// the layout of a command that can't run (no "globus endpoint [flags]"
+// line).
+func reportUsageErrors(root *cobra.Command) {
+	root.SilenceUsage = true
+	root.SetFlagErrorFunc(usage.FlagError)
+	usageFunc := root.UsageFunc()
+	root.SetUsageFunc(func(c *cobra.Command) error {
+		if c.Annotations[groupAnnotation] == "true" {
+			run := c.RunE
+			c.RunE = nil
+			defer func() { c.RunE = run }()
+		}
+		return usageFunc(c)
+	})
+	validateUsage(root)
+}
+
+// validateUsage wraps the Args of every command in the tree under c in
+// usage.Validate, and makes usage.Group the RunE of every group (and, with
+// no Args, lets it take any arguments, so cobra leaves an unknown command
+// to usage.Group).
+func validateUsage(c *cobra.Command) {
+	switch {
+	case c.Runnable():
+		c.Args = usage.Validate(c.Args)
+	case c.HasSubCommands():
+		if c.Args == nil {
+			c.Args = cobra.ArbitraryArgs
+		}
+		c.RunE = usage.Group
+		if c.Annotations == nil {
+			c.Annotations = map[string]string{}
+		}
+		c.Annotations[groupAnnotation] = "true"
+	}
+	for _, child := range c.Commands() {
+		validateUsage(child)
+	}
+}
+
 // ExitCode runs the root command and returns the process exit code (see
 // exitCodeFor). The error (if any) is also returned so the caller can inspect
 // it; cobra (or the command) has already printed it.
 func ExitCode() (int, error) {
-	silenceUsageForRunErrors(rootCmd)
+	prepareTree(rootCmd)
 	err := rootCmd.Execute()
 	return exitCodeFor(err, mapHTTPStatus), err
 }
@@ -138,9 +194,10 @@ func ExitCode() (int, error) {
 // exitCodeFor returns the process exit code for a command's error, honoring
 // the --map-http-status spec: success yields 0; an error carrying an HTTP
 // status that the user mapped yields the mapped code; an
-// output.ExitStatusError (an error errhooks.Handle reported) yields its
-// status (e.g. 4 for unmet authentication requirements, as in the Python
-// CLI); any other error yields 1.
+// output.ExitStatusError (an error errhooks.Handle or package usage
+// reported) yields its status (e.g. 4 for unmet authentication
+// requirements, 2 for a usage error, as in the Python CLI); any other
+// error yields 1.
 func exitCodeFor(err error, spec string) int {
 	if err == nil {
 		return 0

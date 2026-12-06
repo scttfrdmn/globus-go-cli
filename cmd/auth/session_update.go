@@ -16,6 +16,7 @@ import (
 
 	"github.com/scttfrdmn/globus-go-cli/pkg/globusauth"
 	"github.com/scttfrdmn/globus-go-cli/pkg/output"
+	"github.com/scttfrdmn/globus-go-cli/pkg/usage"
 )
 
 // sessionLogin runs the login flow behind `session update`. It is a
@@ -30,11 +31,6 @@ const (
 	// sessionUpdateEpilog is what Python prints after a successful update.
 	sessionUpdateEpilog = "\nYou have successfully updated your CLI session.\n" +
 		"Use 'globus session show' to see the updated session."
-	// sessionUpdateArgs is the command's arguments as Python's usage line
-	// shows them.
-	sessionUpdateArgs = "[IDENTITY_OR_DOMAIN]..."
-	// usageErrorStatus is the exit status of a click.UsageError.
-	usageErrorStatus = 2
 )
 
 // sessionUpdateFlags are the options of `session update`.
@@ -127,10 +123,10 @@ func sessionUpdate(cmd *cobra.Command, args []string, f *sessionUpdateFlags) err
 		}
 	}
 	if modes > 1 {
-		return usageError(cmd, sessionUpdateArgs, "IDENTITY values, --all, and --policy are all mutually exclusive")
+		return usage.Error(cmd, "IDENTITY values, --all, and --policy are all mutually exclusive")
 	}
 	if modes < 1 && !f.mfa {
-		return usageError(cmd, sessionUpdateArgs, "Either provide IDENTITY values or use the --all or --policy options")
+		return usage.Error(cmd, "Either provide IDENTITY values or use the --all or --policy options")
 	}
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
@@ -198,7 +194,7 @@ func identitySessionParams(cmd *cobra.Command, identitySet []interface{}, identi
 		}
 	}
 	if len(domains) > 0 && (len(ids) > 0 || len(usernames) > 0) {
-		return usageError(cmd, sessionUpdateArgs, "domain-type identities and user-type identities are mutually exclusive")
+		return usage.Error(cmd, "domain-type identities and user-type identities are mutually exclusive")
 	}
 
 	inSet := make(map[string]bool, len(identitySet))
@@ -245,17 +241,6 @@ func identityField(entry interface{}, key string) string {
 	m, _ := entry.(map[string]interface{})
 	s, _ := m[key].(string)
 	return s
-}
-
-// usageError reports msg as click reports a UsageError a command raises,
-// on stderr: the usage line (the command path, [OPTIONS] and args), a
-// blank line, and "Error: msg". The Python CLI declares its own -h/--help
-// option, so click prints no "Try ... for help." hint. The command exits
-// with status 2.
-func usageError(cmd *cobra.Command, args, msg string) error {
-	fmt.Fprintf(cmd.ErrOrStderr(), "Usage: %s [OPTIONS] %s\n\nError: %s\n", cmd.CommandPath(), args, msg)
-	cmd.SilenceErrors = true
-	return &output.ExitStatusError{Status: usageErrorStatus, Err: errors.New(msg)}
 }
 
 // commaDelimited splits an option value on commas, as Python's

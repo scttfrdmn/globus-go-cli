@@ -21,6 +21,7 @@ import (
 
 	"github.com/scttfrdmn/globus-go-cli/pkg/config"
 	"github.com/scttfrdmn/globus-go-cli/pkg/globusauth"
+	"github.com/scttfrdmn/globus-go-cli/pkg/usage"
 	"github.com/scttfrdmn/globus-go-sdk/v4/pkg/core"
 	"github.com/scttfrdmn/globus-go-sdk/v4/pkg/services/gcs"
 	"github.com/scttfrdmn/globus-go-sdk/v4/pkg/services/transfer"
@@ -192,6 +193,9 @@ Examples:
   globus api flows POST /flows --body '{"title": "my flow"}'
   globus api search POST /v1/index/INDEX_ID/search --body-file query.json
   globus api gcs ENDPOINT_ID GET /storage_gateways -F json`,
+		// Python's api group registers its commands up front, so click
+		// suggests close names for an unknown one.
+		Annotations: map[string]string{usage.SuggestCommandsAnnotation: "true"},
 	}
 
 	for _, spec := range specs {
