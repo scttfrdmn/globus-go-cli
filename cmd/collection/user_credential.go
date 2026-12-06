@@ -26,7 +26,7 @@ func UserCredentialCmd() *cobra.Command {
 		userCredentialListCmd(),
 		userCredentialShowCmd(),
 	)
-	return cmd
+	return withAuthErrorHooks(cmd)
 }
 
 // userCredentialListCmd returns "user-credential list ENDPOINT_ID".

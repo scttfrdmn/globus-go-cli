@@ -21,6 +21,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   prints as its ID, and a group principal as `Globus Group (GROUP_ID)`. An
   Auth error fails the command, as in Python. `-F json` (and `-F unix`)
   still print the IDs and URNs as returned, without asking Auth.
+- **GCS commands explain session-timeout errors like Python** (#88) instead
+  of printing the raw API error. An error with `authorization_parameters`
+  (e.g. a high-assurance collection's authentication timeout) prints that
+  you must re-authenticate, the service's `session_message`, and the
+  `globus session update IDENTITY...` (or `--policy '...'`) command for the
+  required identities, domains or policies, and exits with status 4 (or the
+  `--map-http-status` code). As in Python, `-F json` and `ConsentRequired`
+  errors are unchanged. `collection create guest` reports a timed-out
+  session as `MissingLoginError` with `globus login --gcs ENDPOINT_ID
+  --force` (`ENDPOINT_ID:MAPPED_COLLECTION_ID` when data_access applies).
 
 ### Fixed
 - **`group show` prints Python's group record** (#96) instead of Groups v1

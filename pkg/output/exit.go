@@ -8,6 +8,25 @@ import (
 	"strings"
 )
 
+// AuthRequirementsExitStatus is the exit status for a command that failed
+// because authentication or authorization requirements are not met (e.g. a
+// session that must be updated), as in the Python CLI.
+const AuthRequirementsExitStatus = 4
+
+// ExitStatusError is an error that ends the process with Status instead of
+// 1, as the Python CLI's error hooks do (e.g. AuthRequirementsExitStatus).
+// A --map-http-status entry for an HTTP status that Err carries still wins.
+type ExitStatusError struct {
+	Status int
+	Err    error
+}
+
+// Error returns the message of the wrapped error.
+func (e *ExitStatusError) Error() string { return e.Err.Error() }
+
+// Unwrap returns the wrapped error.
+func (e *ExitStatusError) Unwrap() error { return e.Err }
+
 // HTTPStatusError is implemented by errors that carry an HTTP status code, so
 // --map-http-status can map them to process exit codes. The SDK's API errors
 // expose their status via a StatusCode field rather than a method, so the CLI
