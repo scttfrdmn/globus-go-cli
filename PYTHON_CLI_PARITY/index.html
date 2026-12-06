@@ -1422,10 +1422,10 @@ under <code>auth</code>/<code>transfer</code> groups. So <code>globus login</cod
 groups these too); <code>compute</code> is a Go-only extension group.</p>
 <ul>
 <li><strong>Python globus-cli compared:</strong> 3.45.0 (latest as of 2026-12-04). Its
-  <code>list-commands</code> lists 168 leaf commands. 3 of them are not yet in the Go
-  CLI, all blocked on the SDK (49 at 4.10.0-1, 62 before it).
+  <code>list-commands</code> lists 168 leaf commands, and the Go CLI has all of them
+  (165 at 4.10.0-2).
   See the <a href="#open-gaps-vs-python-globus-cli-3450">Open gaps vs 3.45.0</a> section below.</li>
-<li><strong>Go CLI:</strong> 305 command paths (groups included) across auth, transfer, GCS,
+<li><strong>Go CLI:</strong> 308 command paths (groups included) across auth, transfer, GCS,
   search, groups, flows, streams, timer, compute, project and config.</li>
 </ul>
 <p>Note the version numbers are independent: the Go CLI tracks the Globus <strong>SDK</strong>,
@@ -1516,7 +1516,7 @@ device-code flow and <code>identities lookup</code> performs a real <code>GetIde
 <td>Collections / GCS management</td>
 <td>✅ (<code>collection</code>, <code>gcs</code>, <code>endpoint storage-gateway/user-credential</code>; 39 cmds)</td>
 <td>✅ — <code>gcs collection</code> / <code>collection</code> list/show/create guest|mapped/update/delete/role, <code>gcs endpoint</code> show/update/set-subscription-id/role, <code>gcs</code>/<code>endpoint</code> storage-gateway and user-credential, plus Go-only <code>gcs info</code> and <code>collection cat</code></td>
-<td>Covered (<code>gcs endpoint set-subscription-id</code>: #79)</td>
+<td>Covered</td>
 </tr>
 <tr>
 <td>GCP (Connect Personal)</td>
@@ -1539,8 +1539,8 @@ device-code flow and <code>identities lookup</code> performs a real <code>GetIde
 <tr>
 <td>Groups (member/role/policy/invite/join/leave/subscription)</td>
 <td>✅ (19)</td>
-<td>✅ — create/delete/list/show/update, member add/invite/list/remove/approve/reject (+ Go-only accept/decline), <code>invite accept/decline</code>, join/leave, <code>set-policies</code> (+ <code>policies show/set</code>), <code>set-subscription-admin-verified</code></td>
-<td>Covered, except <code>get-by-subscription</code> / <code>get-subscription-info</code> (#57)</td>
+<td>✅ — create/delete/list/show/update, member add/invite/list/remove/approve/reject (+ Go-only accept/decline), <code>invite accept/decline</code>, join/leave, <code>set-policies</code> (+ <code>policies show/set</code>), <code>set-subscription-admin-verified</code>, <code>get-by-subscription</code>, <code>get-subscription-info</code></td>
+<td>Covered</td>
 </tr>
 <tr>
 <td>Flows (create/run/list/show/update/validate/logs)</td>
@@ -1679,12 +1679,8 @@ login</code> scope set omits; the CLI obtains it via a one-time consent (escalat
 first use), stored under a dedicated token namespace so it never collides with
 the login token (both live on <code>auth.globus.org</code>).</p>
 <h2 id="open-gaps-vs-python-globus-cli-3450">Open gaps vs Python globus-cli 3.45.0<a class="headerlink" href="#open-gaps-vs-python-globus-cli-3450" title="Permanent link">&para;</a></h2>
-<p>From a <code>globus list-commands</code> diff against an installed globus-cli 3.45.0.
-Each gap is a GitHub issue, and each is blocked on the Go SDK:</p>
-<ul>
-<li><strong><code>group get-by-subscription</code>, <code>group get-subscription-info</code></strong>: #57
-  (globus-go-sdk#89).</li>
-</ul>
+<p>None in command coverage: a <code>globus list-commands</code> diff against an installed
+globus-cli 3.45.0 finds all 168 of its leaf commands in the Go CLI.</p>
 <p>Behavior gaps:</p>
 <ul>
 <li><strong><code>session show</code> with the default native client.</strong> Python creates a
@@ -1767,7 +1763,7 @@ addable if/when the SDK grows the corresponding field.</p>
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 6, 2026 17:32:09 UTC">December 6, 2026</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 6, 2026 17:37:39 UTC">December 6, 2026</span>
   </span>
 
     
