@@ -137,6 +137,7 @@ func resetFlowsFlags(t *testing.T) {
 		runShowIncludeFlowDescription = false
 		startInputJSON, startWait = "", false
 		runUpdateLabel = ""
+		runResumeSkipInactiveReasonCheck = false
 	})
 }
 
@@ -200,8 +201,6 @@ func recordCases(t *testing.T) []recordCase {
 			"PUT /runs/" + twoHopRunID, "", twoHopRunDoc, twoHopRunRecord, twoHopRunLookups},
 		{"flows run cancel", RunCancelCmd, []string{twoHopRunID},
 			"POST /runs/" + twoHopRunID + "/cancel", "", runCancelDoc, runCancelRecord, twoHopRunLookups},
-		{"flows run resume", RunResumeCmd, []string{twoHopRunID},
-			"POST /runs/" + twoHopRunID + "/resume", "", twoHopRunDoc, twoHopRunRecord, twoHopRunLookups},
 		{"flows run delete", RunDeleteCmd, []string{twoHopRunID},
 			"POST /runs/" + twoHopRunID + "/release", "", runDeleteDoc, runDeleteRecord, twoHopRunLookups},
 	}

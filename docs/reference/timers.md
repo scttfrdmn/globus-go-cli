@@ -274,19 +274,31 @@ Usage:
 ## globus timer resume
 
 ```text
-Resume a previously paused timer to restart execution.
+Resume a timer.
 
-The timer will begin running again according to its schedule.
+Before resuming a timer that is inactive because it needs a consent or other
+authentication, the timer's "inactive reason" is checked, as in the Python
+CLI. If you have not granted the consent it needs, or it needs a session
+update, the command prints the "globus session" command to run and exits with
+status 4 without resuming the timer. After a session update, resume the timer
+with --skip-inactive-reason-check. A timer that was inactive for such a reason
+is resumed with your current credentials replacing its own.
+
+Text output is the message the service returns; JSON output is its response
+document.
 
 Examples:
   # Resume a paused timer
   globus timer resume TIMER_ID
 
-  # Resume and verify
-  globus timer resume TIMER_ID && globus timer show TIMER_ID
+  # Resume a timer without checking its inactive reason
+  globus timer resume --skip-inactive-reason-check TIMER_ID
 
 Usage:
   globus timer resume TIMER_ID [flags]
+
+Flags:
+      --skip-inactive-reason-check   Skip the check of the timer's "inactive reason", which is used to determine if additional steps are required to successfully resume the timer.
 ```
 
 ## globus timer show

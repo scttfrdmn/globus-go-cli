@@ -307,12 +307,28 @@ Flags:
 ```text
 Resume a paused or inactive flow run.
 
+Before resuming a run that is inactive because it needs a consent or other
+authentication (its details are a Globus Auth requirements error), the run's
+"inactive reason" is checked, as in the Python CLI. If you have not granted
+the consent it needs, or it needs a session update, the command prints the
+"globus session" command to run and exits with status 4 without resuming the
+run. After a session update, resume the run with --skip-inactive-reason-check.
+
+Text output is a record of the resumed run, with principals shown as
+usernames; JSON output is the run document as the service returns it.
+
 Examples:
   # Resume a run
   globus flows run resume RUN_ID
 
+  # Resume a run without checking its inactive reason
+  globus flows run resume --skip-inactive-reason-check RUN_ID
+
 Usage:
   globus flows run resume RUN_ID [flags]
+
+Flags:
+      --skip-inactive-reason-check   Skip the check of the run's "inactive reason", which is used to determine what action is required to resume the run.
 ```
 
 ## globus flows run show

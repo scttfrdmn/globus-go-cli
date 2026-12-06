@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **`flows run resume` and `timer resume` check the inactive reason, and
+  take `--skip-inactive-reason-check`** (#115). As in Python, they get the
+  run or timer first. When it is inactive for Globus Auth requirements, a
+  consent you haven't granted (checked against your Auth consents) or a
+  session requirement prints the `globus session consent`/`update` command
+  to run (and, for a session requirement, how to resume afterwards) and
+  exits with status 4 without resuming. `--skip-inactive-reason-check`
+  skips the check. `timer resume` now sends `update_credentials` (true for a
+  timer inactive for auth requirements) and prints the service's message,
+  or with `-F json` its response, instead of a "Timer resumed successfully!"
+  summary.
+
 ### Changed
 - **`-F json` output matches Python's** (#98): keys are sorted (struct
   fields too), non-ASCII text is escaped as `\uXXXX`, `&`, `<` and `>` are
