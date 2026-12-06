@@ -70,6 +70,13 @@ func defaultClient(ctx context.Context) (*search.Client, error) {
 // which drops unknown fields and loses the key order the Python CLI prints
 // when it calls json.dumps without sort_keys.
 func getRaw(ctx context.Context, path string, query url.Values) (json.RawMessage, error) {
+	return doRaw(ctx, http.MethodGet, path, query, nil)
+}
+
+// doRaw sends a request to the Search API and returns the response document
+// as returned. A non-nil body is sent as the JSON request body as given, so
+// fields the SDK's request types don't model reach the service.
+func doRaw(ctx context.Context, method, path string, query url.Values, body json.RawMessage) (json.RawMessage, error) {
 	cfg, err := getRawConfig(ctx)
 	if err != nil {
 		return nil, err
@@ -81,8 +88,14 @@ func getRaw(ctx context.Context, path string, query url.Values) (json.RawMessage
 	if err != nil {
 		return nil, fmt.Errorf("failed to create search client: %w", err)
 	}
+	// A nil json.RawMessage in an interface{} is not nil, and would be sent
+	// as the body "null".
+	var reqBody interface{}
+	if body != nil {
+		reqBody = body
+	}
 	var raw json.RawMessage
-	if err := client.DoRequest(ctx, http.MethodGet, path, query, nil, &raw); err != nil {
+	if err := client.DoRequest(ctx, method, path, query, reqBody, &raw); err != nil {
 		return nil, err
 	}
 	return raw, nil

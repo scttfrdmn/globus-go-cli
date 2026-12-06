@@ -46,7 +46,7 @@ Examples:
 			case q != "":
 				doc = map[string]interface{}{"q": q}
 			case queryDocument != "":
-				raw, err := readJSONArg(queryDocument)
+				raw, err := readJSONArg(queryDocument, cmd.InOrStdin())
 				if err != nil {
 					return fmt.Errorf("failed to read query document: %w", err)
 				}

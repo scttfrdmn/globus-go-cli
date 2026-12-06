@@ -390,37 +390,49 @@ Flags:
 ## globus search query
 
 ```text
-Query a Globus Search index by ID using a search query string.
+Query a Globus Search index by ID using either a simple query string, or a
+complex query document. Exactly one of -q or --query-document must be
+provided.
 
-The query command searches for documents in a Search index and returns
-matching results. You can use simple keyword searches or advanced query
-syntax for more complex searches.
+With -q, the query is a GET of /v1/index/INDEX_ID/search with the query string
+and options as query parameters (limit 10 unless --limit is given). With
+--query-document, the document is POSTed to /v1/index/INDEX_ID/search as given,
+including fields this CLI doesn't know about.
+
+If a query document and command-line options are provided, the options used
+will override any options which were present on the query document.
 
 Text output shows only the subject which identifies each matching document,
-one per line. For more complete output, use --format json.
+one per line. For more complete output, use --format json, which prints the
+whole response document.
 
 Examples:
   # Simple keyword search
-  globus search query INDEX_ID --query "climate data"
+  globus search query INDEX_ID -q "climate data"
 
   # Limit results
-  globus search query INDEX_ID --query "research" --limit 10
+  globus search query INDEX_ID -q "research" --limit 20
 
-  # Advanced query with offset
-  globus search query INDEX_ID --query "subject:biology" --limit 20 --offset 40
+  # Advanced query syntax
+  globus search query INDEX_ID -q 'subject:biology' --advanced
+
+  # A query document (from a file, or - for stdin), with a CLI limit
+  globus search query INDEX_ID --query-document query.json --limit 5
 
   # JSON output for scripting
-  globus search query INDEX_ID --query "data" --format json
+  globus search query INDEX_ID -q "data" --format json
 
 Usage:
   globus search query INDEX_ID [flags]
 
 Flags:
-      --advanced                Use advanced query syntax
-      --limit int               Maximum number of results to return (default 10)
-      --offset int              Offset for pagination
-  -q, --query string            Search query string
-      --query-document string   A complete query document (inline JSON, a path, or file:PATH). At least one of -q or --query-document is required
+      --advanced                       Perform the search using the advanced query syntax
+      --bypass-visible-to              Bypass the visible_to restriction on searches. This option is only available to the admins of an index
+      --filter-principal-sets string   A principal-sets filter to apply to the results, allowing filtering by predefined sets of identities or groups. Supplied as a comma-delimited list
+      --limit int                      Limit the number of results to return (with -q, 10 if not given)
+      --offset int                     Offset into the results, for pagination (not in the Python CLI)
+  -q, --query string                   The query-string to use to search the index
+      --query-document string          A complete query document to use to search the index (inline JSON, a path, or file:PATH). Use the special value '-' to read from stdin instead of a file
 ```
 
 ## globus search subject

@@ -233,8 +233,10 @@ timer, auth/session). Flags that the v4 SDK cannot express are intentionally
   scope isn't requestable by a generic client — see #40).
 - **`timer create transfer --notify/--skip-source-errors/--fail-on-quota-errors`**
   — transfer-body extras not modeled by the timers schedule/body types.
-- **`search query --bypass-visible-to/--filter-principal-sets`** and granular
-  `task list --filter-task-id/type/label/date` — absent from the SDK options.
+- **Granular `task list --filter-task-id/type/label/date`** — absent from the
+  SDK options. (`search query --bypass-visible-to/--filter-principal-sets`
+  are no longer blocked: `search query` sends its request and query document
+  as given, without the SDK's typed options.)
 - **`flows run resume --skip-inactive-reason-check`** and `flows list --limit`
   (marker-paginated).
 
