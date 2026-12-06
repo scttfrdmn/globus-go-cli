@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- `gcs endpoint set-subscription-id ENDPOINT_ID {SUBSCRIPTION_ID|DEFAULT|null}`
+  (#79): set an endpoint's subscription, let GCS assign your only one with
+  `DEFAULT`, or clear it with `null` (both case-insensitive). Text output is
+  the service's message; `-F json` prints the response document.
+
 ### Changed
 - SDK pinned to **globus-go-sdk v4.10.0-4** (#91), which fixes globus-go-sdk
   #86–#92. GCS booleans the service leaves out now print `None` (or are

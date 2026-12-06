@@ -28,6 +28,7 @@ Every command also takes the [global flags](index.md#global-flags).
             - [`globus gcs endpoint role delete`](#globus-gcs-endpoint-role-delete): Delete a role from a GCS Endpoint
             - [`globus gcs endpoint role list`](#globus-gcs-endpoint-role-list): List all roles on a GCS Endpoint associated with you
             - [`globus gcs endpoint role show`](#globus-gcs-endpoint-role-show): Describe a particular role on a GCS Endpoint
+        - [`globus gcs endpoint set-subscription-id`](#globus-gcs-endpoint-set-subscription-id): Set a GCS Endpoint's subscription
         - [`globus gcs endpoint show`](#globus-gcs-endpoint-show): Display information about a particular GCS Endpoint
         - [`globus gcs endpoint update`](#globus-gcs-endpoint-update): Update a GCS Endpoint
     - [`globus gcs info`](#globus-gcs-info): Show GCS Manager info
@@ -412,9 +413,10 @@ Usage:
   globus gcs endpoint [command]
 
 Available Commands:
-  role        Manage Globus Connect Server (GCS) roles
-  show        Display information about a particular GCS Endpoint
-  update      Update a GCS Endpoint
+  role                Manage Globus Connect Server (GCS) roles
+  set-subscription-id Set a GCS Endpoint's subscription
+  show                Display information about a particular GCS Endpoint
+  update              Update a GCS Endpoint
 
 Use "globus gcs endpoint [command] --help" for more information about a command.
 ```
@@ -482,6 +484,27 @@ Describe a particular role on a GCS Endpoint
 
 Usage:
   globus gcs endpoint role show ENDPOINT_ID ROLE_ID [flags]
+```
+
+## globus gcs endpoint set-subscription-id
+
+```text
+Update an endpoint's subscription.
+
+SUBSCRIPTION_ID must be one of: (1) A valid subscription ID (UUID), (2) the
+value "DEFAULT" (requires that you manage exactly one subscription & assigns
+the endpoint to that subscription), or (3) the value "null" (clears the
+endpoint's subscription).
+
+Setting a subscription requires that you are a subscription manager for the
+subscription being assigned.
+
+Removing a subscription requires that you are either (1) a subscription
+manager for the current assigned subscription group or (2) an admin of the
+endpoint.
+
+Usage:
+  globus gcs endpoint set-subscription-id ENDPOINT_ID {SUBSCRIPTION_ID|DEFAULT|null} [flags]
 ```
 
 ## globus gcs endpoint show

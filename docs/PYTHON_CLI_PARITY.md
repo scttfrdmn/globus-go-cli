@@ -63,7 +63,7 @@ device-code flow and `identities lookup` performs a real `GetIdentities` call
 | Endpoint roles | ✅ (create/delete/list/show) | ✅ (`endpoint role list/show/create/delete`) | Covered (Phase 4) |
 | Endpoint permissions (ACLs) | ✅ (5) | ✅ (`endpoint permission list/show/create/update/delete`) | Covered (Phase 4) |
 | Bookmarks | ✅ (5) | ✅ (`bookmark list/show/create/rename/delete`) | Covered (Phase 4) |
-| Collections / GCS management | ✅ (`collection`, `gcs`, `endpoint storage-gateway/user-credential`; 39 cmds) | ✅ — `gcs collection` / `collection` list/show/create guest\|mapped/update/delete/role, `gcs endpoint` show/update/role, `gcs`/`endpoint` storage-gateway and user-credential, plus Go-only `gcs info` and `collection cat` | Covered, except `gcs endpoint set-subscription-id` (#79) |
+| Collections / GCS management | ✅ (`collection`, `gcs`, `endpoint storage-gateway/user-credential`; 39 cmds) | ✅ — `gcs collection` / `collection` list/show/create guest\|mapped/update/delete/role, `gcs endpoint` show/update/set-subscription-id/role, `gcs`/`endpoint` storage-gateway and user-credential, plus Go-only `gcs info` and `collection cat` | Covered (`gcs endpoint set-subscription-id`: #79) |
 | GCP (Connect Personal) | ✅ (6) | ✅ (`gcp create mapped/guest`, `gcp update mapped/guest`, `gcp set-subscription-id`, `gcp set-subscription-admin-verified`, `endpoint local-id`) | Covered — cloud-API mgmt (not local-agent control, same as Python) |
 | Streams / tunnels | ✅ (8, under `streams`) | ✅ `streams tunnel create/list/show/update/stop/delete/events`, `streams access-point show` (+ Go-only `list`), with the Python argument shapes. The older top-level `tunnel` / `stream-access-point` groups still work but are deprecated | Covered |
 | Search (index/query/ingest/task/role/subject/delete-by-query) | ✅ (15) | ✅ — incl. `index role list/create/delete`, `task list` and `delete-by-query` | Covered |
@@ -121,7 +121,9 @@ Endpoint `set-subscription-id`, `my-shared-endpoint-list` and the
      login on first use. Management uses the endpoint's `manage_collections`
      scope (`gcs.EndpointManageCollectionsScope`, SDK v4.8.1-3).
   The `gcs collection` / `collection`, `gcs endpoint`, storage-gateway and
-  user-credential trees follow Python 3.45.0's shape (#55, #56). Collection
+  user-credential trees follow Python 3.45.0's shape (#55, #56), and
+  `gcs endpoint set-subscription-id` (#79) completes them on SDK v4.10.0-4,
+  which also lets updates send explicit nulls and empty lists. Collection
   commands take a COLLECTION_ID and find the owning endpoint and GCS Manager
   through Transfer; the older `ENDPOINT_ID COLLECTION_ID` forms still work.
   `collection cat ENDPOINT_ID COLLECTION_ID PATH` (Go-only) reads a file over
@@ -172,7 +174,6 @@ the login token (both live on `auth.globus.org`).
 From a `globus list-commands` diff against an installed globus-cli 3.45.0.
 Each gap is a GitHub issue, and each is blocked on the Go SDK:
 
-- **`gcs endpoint set-subscription-id`**: #79 (globus-go-sdk#92).
 - **`group get-by-subscription`, `group get-subscription-info`**: #57
   (globus-go-sdk#89).
 

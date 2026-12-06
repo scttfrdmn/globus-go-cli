@@ -13,14 +13,14 @@ import (
 	"github.com/scttfrdmn/globus-go-sdk/v4/pkg/services/gcs"
 )
 
-// gcsEndpointCmd returns "gcs endpoint {show,update,role}", matching the
-// Python CLI.
+// gcsEndpointCmd returns "gcs endpoint {show,update,set-subscription-id,role}",
+// matching the Python CLI.
 func gcsEndpointCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "endpoint",
 		Short: "Manage Globus Connect Server (GCS) endpoints",
 	}
-	cmd.AddCommand(gcsEndpointShowCmd(), gcsEndpointUpdateCmd(), gcsEndpointRoleCmd())
+	cmd.AddCommand(gcsEndpointShowCmd(), gcsEndpointUpdateCmd(), gcsEndpointSetSubscriptionIDCmd(), gcsEndpointRoleCmd())
 	return cmd
 }
 
@@ -45,6 +45,65 @@ func endpointRecord(ep *gcs.Endpoint) record {
 		{"Organization", orNone(ep.Organization)},
 		{"Public", fuzzyBool(ep.Public)},
 		{"Subscription ID", orNone(ep.SubscriptionID)},
+	}
+}
+
+// parseSubscriptionID parses a {SUBSCRIPTION_ID|DEFAULT|null} value
+// (case-insensitive DEFAULT and null). It returns nil for null, and
+// gcs.DefaultSubscriptionID or the UUID (canonicalized) otherwise; ok is false
+// when value is none of these.
+func parseSubscriptionID(value string) (id *string, ok bool) {
+	switch {
+	case strings.EqualFold(value, "null"):
+		return nil, true
+	case strings.EqualFold(value, gcs.DefaultSubscriptionID):
+		return strPtr(gcs.DefaultSubscriptionID), true
+	case isUUID(value):
+		return strPtr(canonicalUUID(value)), true
+	}
+	return nil, false
+}
+
+// gcsEndpointSetSubscriptionIDCmd returns "gcs endpoint set-subscription-id
+// ENDPOINT_ID {SUBSCRIPTION_ID|DEFAULT|null}".
+func gcsEndpointSetSubscriptionIDCmd() *cobra.Command {
+	return &cobra.Command{
+		Use:   "set-subscription-id ENDPOINT_ID {SUBSCRIPTION_ID|DEFAULT|null}",
+		Short: "Set a GCS Endpoint's subscription",
+		Long: `Update an endpoint's subscription.
+
+SUBSCRIPTION_ID must be one of: (1) A valid subscription ID (UUID), (2) the
+value "DEFAULT" (requires that you manage exactly one subscription & assigns
+the endpoint to that subscription), or (3) the value "null" (clears the
+endpoint's subscription).
+
+Setting a subscription requires that you are a subscription manager for the
+subscription being assigned.
+
+Removing a subscription requires that you are either (1) a subscription
+manager for the current assigned subscription group or (2) an admin of the
+endpoint.`,
+		Args: cobra.ExactArgs(2),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			if err := requireUUID("ENDPOINT_ID", args[0]); err != nil {
+				return err
+			}
+			subscriptionID, ok := parseSubscriptionID(args[1])
+			if !ok {
+				return fmt.Errorf(`Invalid value for 'SUBSCRIPTION_ID': %s is invalid. Expected either a UUID or the special values "DEFAULT" or "null"`, args[1])
+			}
+			ctx, cancel := context.WithTimeout(context.Background(), commandTimeout)
+			defer cancel()
+			client, err := getManagerClient(ctx, args[0])
+			if err != nil {
+				return err
+			}
+			resp, err := client.SetEndpointSubscriptionID(ctx, subscriptionID)
+			if err != nil {
+				return fmt.Errorf("failed to set endpoint subscription: %w", err)
+			}
+			return displayResult(cmd, resp, resp.Message)
+		},
 	}
 }
 

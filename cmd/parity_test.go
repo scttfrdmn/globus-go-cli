@@ -108,7 +108,7 @@ func TestCommandParity(t *testing.T) {
 		"gcs collection list", "gcs collection show", "gcs collection create guest",
 		"gcs collection create mapped", "gcs collection update", "gcs collection delete",
 		"gcs collection role list", "gcs collection role show", "gcs collection role delete",
-		"gcs endpoint show", "gcs endpoint update",
+		"gcs endpoint show", "gcs endpoint update", "gcs endpoint set-subscription-id",
 		"gcs endpoint role list", "gcs endpoint role show", "gcs endpoint role create", "gcs endpoint role delete",
 		"endpoint storage-gateway list",
 		"gcs user-credential list", "gcs user-credential show", "gcs user-credential delete",

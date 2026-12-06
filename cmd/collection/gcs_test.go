@@ -263,6 +263,73 @@ func TestGCSEndpointUpdateValidation(t *testing.T) {
 	}
 }
 
+func TestGCSEndpointSetSubscriptionID(t *testing.T) {
+	const sub = "1c2e3f4a-5b6d-4e7f-8a9b-0c1d2e3f4a5b"
+	m := newMockServices(t)
+	m.gcs = func(r recorded) (int, string) {
+		if r.Method != http.MethodPut || r.Path != "/api/endpoint/subscription_id" {
+			t.Errorf("unexpected GCS request %s %s", r.Method, r.Path)
+		}
+		return http.StatusOK, fmt.Sprintf(`{"DATA_TYPE": "result#1.0.0", "code": "success", "data": [],
+		  "detail": "success", "has_next_page": false, "http_response_code": 200,
+		  "message": "Updated subscription for endpoint %s"}`, testEndpointID)
+	}
+
+	for _, tc := range []struct {
+		arg  string
+		want interface{}
+	}{
+		{sub, sub},
+		{"{" + strings.ToUpper(strings.ReplaceAll(sub, "-", "")) + "}", sub}, // canonicalized, as Python's uuid.UUID
+		{"DEFAULT", "DEFAULT"},
+		{"default", "DEFAULT"},
+		{"null", nil},
+		{"NULL", nil},
+	} {
+		m.gcsReqs = nil
+		out, err := run(t, GCSCmd(), "text", "endpoint", "set-subscription-id", testEndpointID, tc.arg)
+		if err != nil {
+			t.Fatalf("%s: %v", tc.arg, err)
+		}
+		body := only(t, m.gcsReqs).Body
+		if v, ok := body["subscription_id"]; !ok || v != tc.want || body["DATA_TYPE"] != "endpoint_subscription#1.0.0" {
+			t.Errorf("%s: body %v, want subscription_id %v", tc.arg, body, tc.want)
+		}
+		if out != "Updated subscription for endpoint "+testEndpointID+"\n" {
+			t.Errorf("%s: text output should be the response message, got %q", tc.arg, out)
+		}
+	}
+
+	out, err := run(t, GCSCmd(), "json", "endpoint", "set-subscription-id", testEndpointID, "null")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var doc map[string]interface{}
+	if err := json.Unmarshal([]byte(out), &doc); err != nil || doc["code"] != "success" || doc["http_response_code"] != float64(200) {
+		t.Errorf("-F json should print the response document: %v\n%s", err, out)
+	}
+}
+
+func TestGCSEndpointSetSubscriptionIDValidation(t *testing.T) {
+	m := newMockServices(t)
+	_, err := run(t, GCSCmd(), "text", "endpoint", "set-subscription-id", testEndpointID, "mine")
+	want := `Invalid value for 'SUBSCRIPTION_ID': mine is invalid. Expected either a UUID or the special values "DEFAULT" or "null"`
+	if err == nil || err.Error() != want {
+		t.Errorf("got %v, want %q", err, want)
+	}
+	if _, err := run(t, GCSCmd(), "text", "endpoint", "set-subscription-id", "nope", "null"); err == nil ||
+		!strings.Contains(err.Error(), "Invalid value for 'ENDPOINT_ID'") {
+		t.Errorf("ENDPOINT_ID must be a UUID, got %v", err)
+	}
+	if _, err := run(t, GCSCmd(), "text", "endpoint", "set-subscription-id", testMappedID, "null"); err == nil ||
+		!strings.Contains(err.Error(), "to be a Globus Connect Server v5 Endpoint") {
+		t.Errorf("a collection ID must be refused, got %v", err)
+	}
+	if len(m.gcsReqs) != 0 {
+		t.Errorf("invalid arguments must not reach GCS: %+v", m.gcsReqs)
+	}
+}
+
 func TestGCSEndpointRoleCreateResolvesPrincipal(t *testing.T) {
 	m := newMockServices(t)
 	m.gcs = func(r recorded) (int, string) {

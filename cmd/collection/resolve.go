@@ -180,6 +180,17 @@ var uuidPattern = regexp.MustCompile(`^[0-9a-fA-F]{8}-?[0-9a-fA-F]{4}-?[0-9a-fA-
 
 // isUUID reports whether s parses as a UUID.
 func isUUID(s string) bool { return uuidPattern.MatchString(strings.Trim(s, "{}")) }
+
+// canonicalUUID returns a UUID accepted by isUUID in its canonical form
+// (lowercase, hyphenated), as Python's str(uuid.UUID(s)) does.
+func canonicalUUID(s string) string {
+	h := strings.ToLower(strings.ReplaceAll(strings.Trim(s, "{}"), "-", ""))
+	if len(h) != 32 {
+		return s
+	}
+	return h[:8] + "-" + h[8:12] + "-" + h[12:16] + "-" + h[16:20] + "-" + h[20:]
+}
+
 // requireUUID validates a UUID-typed argument or option, matching click.UUID.
 func requireUUID(name, value string) error {
 	if !isUUID(value) {
