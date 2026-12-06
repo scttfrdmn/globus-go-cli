@@ -23,7 +23,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `-F json` prints the subscription document without looking up the group,
   as in Python.
 
+- **`globus api` takes Python globus-cli 3.45.0's request options** (#91):
+  `-H/--header`, `--body-file` (`-` reads stdin), `--content-type
+  json|form|text|none|auto` (the default, `auto`, detects JSON and form
+  bodies), `--allow-errors`, `-L/--allow-redirects` (or `--location`),
+  `--no-retry` and `-Q/--query-param` (`--query` still works).
+  `--scope-string` is accepted but, as in Python without a client-credentials
+  login (which the Go CLI does not have), always rejected. Python has no
+  `-i/--include-response-headers`; `-v` prints the headers instead.
+
 ### Changed
+- **`globus api` requests and output follow Python** (#91). `--body` is sent
+  as given instead of being re-encoded, so it no longer has to be JSON. Text
+  output is the raw response body; `-F json` pretty-prints it (`null` when it
+  is not JSON), and `-v` first prints the HTTP status line and the response
+  headers. Redirects are no longer followed unless `-L` is given, and `HEAD`
+  prints an empty line. Auth, Groups and Search paths that already start with
+  their API version (`/v2/...`, `/v1/...`, as Python CLI paths do) are no
+  longer prefixed twice.
 - SDK pinned to **globus-go-sdk v4.10.0-4** (#91), which fixes globus-go-sdk
   #86–#92. GCS booleans the service leaves out now print `None` (or are
   hidden, as in Python, on `collection show`) instead of `False`.
