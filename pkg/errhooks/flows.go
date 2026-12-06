@@ -286,7 +286,7 @@ func splitWrapChunks(text []rune) [][]rune {
 	// emDashAt reports whether text[i:] is two or more hyphens and then a
 	// word character, after a word_punct character.
 	emDashAt := func(i int) (int, bool) {
-		if !isWordPunct(at(i-1)) {
+		if !isWordPunct(at(i - 1)) {
 			return 0, false
 		}
 		j := i

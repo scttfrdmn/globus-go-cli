@@ -68,4 +68,3 @@ func TestPrintTableFoldsOnNarrowTerminal(t *testing.T) {
 		t.Errorf("expected a folded table, got:\n%s", got)
 	}
 }
-
