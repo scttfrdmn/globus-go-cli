@@ -15,6 +15,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -104,10 +105,14 @@ type serviceInfo struct {
 }
 
 // registry maps each service to the scope requested at login and the
-// resource-server key its tokens are stored/retrieved under.
+// resource-server key its tokens are stored/retrieved under. A scope may hold
+// several space-separated scopes.
 var registry = map[Service]serviceInfo{
+	// As in Python globus-cli, the Auth login also requests view_identity_set,
+	// which makes userinfo return the linked identities (identity_set) that
+	// `whoami --linked-identities` shows.
 	ServiceAuth: {
-		scope:          "openid profile email",
+		scope:          "openid profile email " + core.Scopes.AuthViewIdentitySet,
 		resourceServer: "auth.globus.org",
 	},
 	ServiceTransfer: {
@@ -336,6 +341,26 @@ func TokenFor(profile string, svc Service) (*tokenstorage.TokenData, error) {
 		return nil, fmt.Errorf("no stored token for %s (run 'globus login')", svc)
 	}
 	return data, nil
+}
+
+// HasLogin reports whether the profile has a stored token for every service
+// and each token was granted all of that service's login scopes, as the Python
+// CLI's LoginManager.has_login checks. A token from before a login scope was
+// added (such as view_identity_set) does not count, so `login` runs again.
+func HasLogin(profile string, services ...Service) bool {
+	for _, svc := range services {
+		td, err := TokenFor(profile, svc)
+		if err != nil {
+			return false
+		}
+		granted := strings.Fields(td.Scope)
+		for _, scope := range strings.Fields(registry[svc].scope) {
+			if !slices.Contains(granted, scope) {
+				return false
+			}
+		}
+	}
+	return true
 }
 
 // AllTokens returns every stored token (one per resource server) for a profile.

@@ -41,6 +41,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   prints an empty line. Auth, Groups and Search paths that already start with
   their API version (`/v2/...`, `/v1/...`, as Python CLI paths do) are no
   longer prefixed twice.
+- **`whoami --linked-identities` works with the default native client**
+  (#69). Like Python, it reads userinfo's `identity_set` instead of
+  introspecting the token, so it no longer needs
+  `GLOBUS_CLIENT_ID`/`GLOBUS_CLIENT_SECRET`. The Auth login now also
+  requests `view_identity_set`, which Auth needs to return `identity_set`.
+  **Log in again** to get it: `globus login` now notices a stored login that
+  lacks one of its scopes and runs again (`globus device` needs `--force`).
+  Until then, `whoami --linked-identities` prints Python's message asking you
+  to log in again.
+- **`whoami` output matches Python** (#69): the preferred username alone; with
+  `-v` a Username/Name/ID/Email record (with `--linked-identities`, a table);
+  with `-F json` the userinfo document (with `--linked-identities`, the
+  identity set). The "Using profile" and token-expiry lines are gone.
 - SDK pinned to **globus-go-sdk v4.10.0-4** (#91), which fixes globus-go-sdk
   #86–#92. GCS booleans the service leaves out now print `None` (or are
   hidden, as in Python, on `collection show`) instead of `False`.

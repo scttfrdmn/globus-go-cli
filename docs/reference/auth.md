@@ -10,7 +10,7 @@ Every command also takes the [global flags](index.md#global-flags).
 
 - [`globus login`](#globus-login): Login to Globus
 - [`globus logout`](#globus-logout): Logout of the Globus CLI
-- [`globus whoami`](#globus-whoami): Display the current user
+- [`globus whoami`](#globus-whoami): Show the currently logged-in identity
 - [`globus get-identities`](#globus-get-identities): Look up Globus Auth identities
 - [`globus session`](#globus-session): Commands for managing your Globus Auth session
     - [`globus session consent`](#globus-session-consent): Add specific consents to your session
@@ -69,16 +69,32 @@ Flags:
 ## globus whoami
 
 ```text
-Display information about the current logged-in user.
+Display information for the currently logged-in user.
 
-This command shows details about your Globus identity based on your
-current tokens.
+Note: this output is not affected by sessions in any way. For information on
+which of your identities are in session use 'globus session show'.
+
+If no options are given the default output is just the preferred username of
+the logged in identity.
+
+If --linked-identities is given the output will be each username in the
+logged-in user's identity set. The identity set comes from Globus Auth's
+userinfo, which includes it only if you consented to view it when you logged
+in; log in again if whoami says the consent is missing.
+
+If --verbose is given, the Username, Name, ID and Email fields are output,
+either in a record format or a table format if --linked-identities is also
+given.
+
+Examples:
+  globus whoami -v
+  globus whoami --linked-identities
 
 Usage:
   globus whoami [flags]
 
 Flags:
-      --linked-identities   Also show identities linked to the currently logged-in primary identity
+      --linked-identities   Also show identities linked to the currently logged-in primary identity.
 ```
 
 ## globus get-identities
