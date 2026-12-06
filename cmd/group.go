@@ -47,6 +47,8 @@ Examples:
 	// Python globus-cli paths (3.45.0).
 	groupCmd.AddCommand(group.SetPoliciesCmd())
 	groupCmd.AddCommand(group.SetSubscriptionAdminVerifiedCmd())
+	groupCmd.AddCommand(group.GetSubscriptionInfoCmd())
+	groupCmd.AddCommand(group.GetBySubscriptionCmd())
 	groupCmd.AddCommand(group.InviteCmd())
 
 	return groupCmd

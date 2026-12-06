@@ -5,7 +5,6 @@ package group
 import (
 	"context"
 	"fmt"
-	"os"
 	"time"
 
 	"github.com/scttfrdmn/globus-go-cli/pkg/output"
@@ -59,37 +58,49 @@ func runShowGroup(cmd *cobra.Command, args []string) error {
 
 	// Format output
 	format := viper.GetString("format")
+	w := cmd.OutOrStdout()
 
 	if format == "text" {
 		// Text output - human readable
-		fmt.Printf("Group Information\n")
-		fmt.Printf("=================\n\n")
-		fmt.Printf("ID:              %s\n", group.ID)
-		fmt.Printf("Name:            %s\n", group.Name)
-		fmt.Printf("Description:     %s\n", group.Description)
-		fmt.Printf("Identity ID:     %s\n", group.IdentityID)
-		fmt.Printf("Member Count:    %d\n", group.MemberCount)
-		fmt.Printf("\nPermissions\n")
-		fmt.Printf("-----------\n")
-		fmt.Printf("Is Group Admin:  %v\n", group.IsGroupAdmin)
-		fmt.Printf("Is Member:       %v\n", group.IsMember)
-		fmt.Printf("\nSettings\n")
-		fmt.Printf("--------\n")
-		fmt.Printf("Public Group:    %v\n", group.PublicGroup)
-		fmt.Printf("Requires Agreement: %v\n", group.RequiresSignAgreement)
+		fmt.Fprintf(w, "Group Information\n")
+		fmt.Fprintf(w, "=================\n\n")
+		fmt.Fprintf(w, "ID:              %s\n", group.ID)
+		fmt.Fprintf(w, "Name:            %s\n", group.Name)
+		fmt.Fprintf(w, "Description:     %s\n", group.Description)
+		fmt.Fprintf(w, "Identity ID:     %s\n", group.IdentityID)
+		fmt.Fprintf(w, "Member Count:    %d\n", group.MemberCount)
+		fmt.Fprintf(w, "\nPermissions\n")
+		fmt.Fprintf(w, "-----------\n")
+		fmt.Fprintf(w, "Is Group Admin:  %v\n", group.IsGroupAdmin)
+		fmt.Fprintf(w, "Is Member:       %v\n", group.IsMember)
+		fmt.Fprintf(w, "\nSettings\n")
+		fmt.Fprintf(w, "--------\n")
+		fmt.Fprintf(w, "Public Group:    %v\n", group.PublicGroup)
+		fmt.Fprintf(w, "Requires Agreement: %v\n", group.RequiresSignAgreement)
 		if group.RequiresSignAgreement && group.SignAgreementMessage != "" {
-			fmt.Printf("Agreement Message: %s\n", group.SignAgreementMessage)
+			fmt.Fprintf(w, "Agreement Message: %s\n", group.SignAgreementMessage)
 		}
+		// Shown as by the Python CLI's group show.
+		sessionEnforcement := "not strict"
+		if group.EnforceSession {
+			sessionEnforcement = "strict"
+		}
+		fmt.Fprintf(w, "Session Enforcement: %s\n", sessionEnforcement)
+		terms := group.TermsAndConditions
+		if terms == "" {
+			terms = "None"
+		}
+		fmt.Fprintf(w, "Terms and Conditions: %s\n", terms)
 		if group.ParentID != "" {
-			fmt.Printf("Parent Group ID: %s\n", group.ParentID)
+			fmt.Fprintf(w, "Parent Group ID: %s\n", group.ParentID)
 		}
-		fmt.Printf("\nTimestamps\n")
-		fmt.Printf("----------\n")
-		fmt.Printf("Created:         %s\n", group.Created.Format(time.RFC3339))
-		fmt.Printf("Last Updated:    %s\n", group.LastUpdated.Format(time.RFC3339))
+		fmt.Fprintf(w, "\nTimestamps\n")
+		fmt.Fprintf(w, "----------\n")
+		fmt.Fprintf(w, "Created:         %s\n", group.Created.Format(time.RFC3339))
+		fmt.Fprintf(w, "Last Updated:    %s\n", group.LastUpdated.Format(time.RFC3339))
 	} else {
 		// JSON or CSV output
-		formatter := output.NewFormatter(format, os.Stdout)
+		formatter := output.NewFormatter(format, w)
 		headers := []string{"ID", "Name", "Description", "IdentityID", "MemberCount", "IsGroupAdmin", "IsMember", "PublicGroup"}
 		if err := formatter.FormatOutput(group, headers); err != nil {
 			return fmt.Errorf("error formatting output: %w", err)

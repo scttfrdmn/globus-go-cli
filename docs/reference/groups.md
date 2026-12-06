@@ -11,6 +11,8 @@ Every command also takes the [global flags](index.md#global-flags).
 - [`globus group`](#globus-group): Commands for Globus Groups
     - [`globus group create`](#globus-group-create): Create a new Globus group
     - [`globus group delete`](#globus-group-delete): Delete a Globus group
+    - [`globus group get-by-subscription`](#globus-group-get-by-subscription): Show the group for a specific subscription
+    - [`globus group get-subscription-info`](#globus-group-get-subscription-info): Show data about a specific Subscription
     - [`globus group invite`](#globus-group-invite): Manage invitations to a Globus Group
         - [`globus group invite accept`](#globus-group-invite-accept): Accept an invitation
         - [`globus group invite decline`](#globus-group-invite-decline): Decline an invitation
@@ -64,6 +66,8 @@ Usage:
 Available Commands:
   create                          Create a new Globus group
   delete                          Delete a Globus group
+  get-by-subscription             Show the group for a specific subscription
+  get-subscription-info           Show data about a specific Subscription
   invite                          Manage invitations to a Globus Group
   join                            Join a Globus group
   leave                           Leave a Globus group
@@ -128,6 +132,26 @@ Usage:
 
 Flags:
       --confirm   Skip confirmation prompt
+```
+
+## globus group get-by-subscription
+
+```text
+Show the group which provides a specific subscription.
+
+If the group is not visible to the current user, only the group ID will be shown.
+
+Usage:
+  globus group get-by-subscription SUBSCRIPTION_ID [flags]
+```
+
+## globus group get-subscription-info
+
+```text
+Show data about a specific Subscription.
+
+Usage:
+  globus group get-subscription-info SUBSCRIPTION_ID [flags]
 ```
 
 ## globus group invite
