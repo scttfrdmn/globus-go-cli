@@ -4,14 +4,41 @@ package errhooks
 
 import "strings"
 
-// AuthorizationParameters are the authorization_parameters of a GARE that
-// the hooks act on (globus-sdk-python's GlobusAuthorizationParameters).
+// AuthorizationParameters are the authorization_parameters of a GARE
+// (globus-sdk-python's GlobusAuthorizationParameters). A nil list, and a nil
+// SessionRequiredMFA or Prompt, is a parameter that is absent or null.
 type AuthorizationParameters struct {
 	SessionMessage              string
 	SessionRequiredIdentities   []string
 	SessionRequiredPolicies     []string
 	SessionRequiredSingleDomain []string
+	SessionRequiredMFA          *bool
 	RequiredScopes              []string
+	Prompt                      *string
+}
+
+// OtherRequirements returns the names of the parameters that are set (not
+// null) other than required_scopes and session_message, which is not a
+// requirement: the keys of GlobusAuthorizationParameters.to_dict() less
+// those two, in its field order. The Python CLI's resume commands call
+// these a GARE's unhandled requirements.
+func (p AuthorizationParameters) OtherRequirements() []string {
+	var names []string
+	for _, f := range []struct {
+		name string
+		set  bool
+	}{
+		{"session_required_identities", p.SessionRequiredIdentities != nil},
+		{"session_required_policies", p.SessionRequiredPolicies != nil},
+		{"session_required_single_domain", p.SessionRequiredSingleDomain != nil},
+		{"session_required_mfa", p.SessionRequiredMFA != nil},
+		{"prompt", p.Prompt != nil},
+	} {
+		if f.set {
+			names = append(names, f.name)
+		}
+	}
+	return names
 }
 
 // GARE is a Globus Auth Requirements Error: an error code and the
@@ -57,14 +84,15 @@ func parseGARE(doc map[string]interface{}) (*GARE, bool) {
 		return nil, false
 	}
 	var p AuthorizationParameters
-	var okMsg, okIDs, okPolicies, okDomains, okScopes bool
+	var okMsg, okIDs, okPolicies, okDomains, okMFA, okScopes, okPrompt bool
 	p.SessionMessage, okMsg = optString(params["session_message"])
 	p.SessionRequiredIdentities, okIDs = optStringList(params["session_required_identities"])
 	p.SessionRequiredPolicies, okPolicies = optStringList(params["session_required_policies"])
 	p.SessionRequiredSingleDomain, okDomains = optStringList(params["session_required_single_domain"])
+	p.SessionRequiredMFA, okMFA = optBool(params["session_required_mfa"])
 	p.RequiredScopes, okScopes = optStringList(params["required_scopes"])
-	_, okPrompt := optString(params["prompt"])
-	if !okMsg || !okIDs || !okPolicies || !okDomains || !okScopes || !optBool(params["session_required_mfa"]) || !okPrompt {
+	p.Prompt, okPrompt = optStringPtr(params["prompt"])
+	if !okMsg || !okIDs || !okPolicies || !okDomains || !okMFA || !okScopes || !okPrompt {
 		return nil, false
 	}
 	return &GARE{Code: code, AuthorizationParameters: p}, true
@@ -88,14 +116,18 @@ func parseLegacyAuthorizationParameters(doc map[string]interface{}) (*GARE, bool
 		return nil, false
 	}
 	var p AuthorizationParameters
-	var okMsg, okIDs, okPolicies, okDomains bool
+	var okMsg, okIDs, okPolicies, okDomains, okMFA bool
 	p.SessionMessage, okMsg = optString(params["session_message"])
 	p.SessionRequiredIdentities, okIDs = optStringList(params["session_required_identities"])
 	p.SessionRequiredPolicies, okPolicies = optStringListOrCommaSeparated(params["session_required_policies"])
 	p.SessionRequiredSingleDomain, okDomains = optStringListOrCommaSeparated(params["session_required_single_domain"])
-	prompt, present := params["prompt"]
-	okPrompt := !present || prompt == nil || prompt == "login"
-	if !okMsg || !okIDs || !okPolicies || !okDomains || !optBool(params["session_required_mfa"]) || !okPrompt {
+	p.SessionRequiredMFA, okMFA = optBool(params["session_required_mfa"])
+	okPrompt := params["prompt"] == nil
+	if prompt := params["prompt"]; prompt == "login" {
+		login := "login"
+		p.Prompt, okPrompt = &login, true
+	}
+	if !okMsg || !okIDs || !okPolicies || !okDomains || !okMFA || !okPrompt {
 		return nil, false
 	}
 	return &GARE{Code: code, AuthorizationParameters: p}, true
@@ -175,6 +207,18 @@ func optString(v interface{}) (string, bool) {
 	return s, ok
 }
 
+// optStringPtr is validators.opt_str, keeping null (nil) apart from "".
+func optStringPtr(v interface{}) (*string, bool) {
+	if v == nil {
+		return nil, true
+	}
+	s, ok := v.(string)
+	if !ok {
+		return nil, false
+	}
+	return &s, true
+}
+
 // optStringList is validators.opt_str_list: v must be a list of strings or
 // null.
 func optStringList(v interface{}) ([]string, bool) {
@@ -193,13 +237,16 @@ func optStringListOrCommaSeparated(v interface{}) ([]string, bool) {
 	return optStringList(v)
 }
 
-// optBool is validators.opt_bool: v must be a boolean or null.
-func optBool(v interface{}) bool {
+// optBool is validators.opt_bool: v must be a boolean or null (nil).
+func optBool(v interface{}) (*bool, bool) {
 	if v == nil {
-		return true
+		return nil, true
 	}
-	_, ok := v.(bool)
-	return ok
+	b, ok := v.(bool)
+	if !ok {
+		return nil, false
+	}
+	return &b, true
 }
 
 // pyTruthy is Python's bool() of a json.loads value.

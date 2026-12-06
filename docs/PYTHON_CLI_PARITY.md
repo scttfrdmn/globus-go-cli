@@ -237,8 +237,7 @@ timer, auth/session). Flags that the v4 SDK cannot express are intentionally
   SDK options. (`search query --bypass-visible-to/--filter-principal-sets`
   are no longer blocked: `search query` sends its request and query document
   as given, without the SDK's typed options.)
-- **`flows run resume --skip-inactive-reason-check`** and `flows list --limit`
-  (marker-paginated).
+- **`flows list --limit`** (marker-paginated).
 
 These are tracked so the absence is intentional and discoverable; each becomes
 addable if/when the SDK grows the corresponding field.
