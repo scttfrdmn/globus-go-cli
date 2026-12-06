@@ -1899,7 +1899,7 @@
 <li><a href="#globus-flows-run-list"><code>globus flows run list</code></a>: List flow runs</li>
 <li><a href="#globus-flows-run-resume"><code>globus flows run resume</code></a>: Resume a flow run</li>
 <li><a href="#globus-flows-run-show"><code>globus flows run show</code></a>: Show details of a flow run</li>
-<li><a href="#globus-flows-run-show-definition"><code>globus flows run show-definition</code></a>: Show flow definition and input schema for a run</li>
+<li><a href="#globus-flows-run-show-definition"><code>globus flows run show-definition</code></a>: Show a run's flow definition and input schema</li>
 <li><a href="#globus-flows-run-show-logs"><code>globus flows run show-logs</code></a>: Show logs for a flow run</li>
 <li><a href="#globus-flows-run-update"><code>globus flows run update</code></a>: Update a flow run's metadata</li>
 </ul>
@@ -2093,7 +2093,7 @@
 <a id="__codelineno-7-12" name="__codelineno-7-12" href="#__codelineno-7-12"></a>  list            List flow runs
 <a id="__codelineno-7-13" name="__codelineno-7-13" href="#__codelineno-7-13"></a>  resume          Resume a flow run
 <a id="__codelineno-7-14" name="__codelineno-7-14" href="#__codelineno-7-14"></a>  show            Show details of a flow run
-<a id="__codelineno-7-15" name="__codelineno-7-15" href="#__codelineno-7-15"></a>  show-definition Show flow definition and input schema for a run
+<a id="__codelineno-7-15" name="__codelineno-7-15" href="#__codelineno-7-15"></a>  show-definition Show a run's flow definition and input schema
 <a id="__codelineno-7-16" name="__codelineno-7-16" href="#__codelineno-7-16"></a>  show-logs       Show logs for a flow run
 <a id="__codelineno-7-17" name="__codelineno-7-17" href="#__codelineno-7-17"></a>  update          Update a flow run's metadata
 <a id="__codelineno-7-18" name="__codelineno-7-18" href="#__codelineno-7-18"></a>
@@ -2179,10 +2179,10 @@
 <a id="__codelineno-12-13" name="__codelineno-12-13" href="#__codelineno-12-13"></a>  globus flows run show RUN_ID [flags]
 </code></pre></div>
 <h2 id="globus-flows-run-show-definition">globus flows run show-definition<a class="headerlink" href="#globus-flows-run-show-definition" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a>Display the flow definition and input schema that were used for a specific run.
+<div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a>Show the flow definition and input schema used to start a given run.
 <a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a>
-<a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a>This shows the exact flow definition and input schema that were in effect
-<a id="__codelineno-13-4" name="__codelineno-13-4" href="#__codelineno-13-4"></a>when the run was started, which is useful for understanding the run's behavior.
+<a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a>The run's definition document (its flow_id, definition and input_schema) is
+<a id="__codelineno-13-4" name="__codelineno-13-4" href="#__codelineno-13-4"></a>printed as JSON, with keys in the order the service returns them.
 <a id="__codelineno-13-5" name="__codelineno-13-5" href="#__codelineno-13-5"></a>
 <a id="__codelineno-13-6" name="__codelineno-13-6" href="#__codelineno-13-6"></a>Examples:
 <a id="__codelineno-13-7" name="__codelineno-13-7" href="#__codelineno-13-7"></a>  # Show flow definition for a run
@@ -2192,27 +2192,30 @@
 <a id="__codelineno-13-11" name="__codelineno-13-11" href="#__codelineno-13-11"></a>  globus flows run show-definition RUN_ID [flags]
 </code></pre></div>
 <h2 id="globus-flows-run-show-logs">globus flows run show-logs<a class="headerlink" href="#globus-flows-run-show-logs" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a>Display execution logs for a specific flow run.
+<div class="highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a>List run logs entries.
 <a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a>
-<a id="__codelineno-14-3" name="__codelineno-14-3" href="#__codelineno-14-3"></a>Logs include detailed information about each step of the flow execution,
-<a id="__codelineno-14-4" name="__codelineno-14-4" href="#__codelineno-14-4"></a>including timestamps, status changes, and any error messages.
-<a id="__codelineno-14-5" name="__codelineno-14-5" href="#__codelineno-14-5"></a>
-<a id="__codelineno-14-6" name="__codelineno-14-6" href="#__codelineno-14-6"></a>Examples:
-<a id="__codelineno-14-7" name="__codelineno-14-7" href="#__codelineno-14-7"></a>  # Show all logs for a run
-<a id="__codelineno-14-8" name="__codelineno-14-8" href="#__codelineno-14-8"></a>  globus flows run show-logs RUN_ID
-<a id="__codelineno-14-9" name="__codelineno-14-9" href="#__codelineno-14-9"></a>
-<a id="__codelineno-14-10" name="__codelineno-14-10" href="#__codelineno-14-10"></a>  # Limit number of log entries
-<a id="__codelineno-14-11" name="__codelineno-14-11" href="#__codelineno-14-11"></a>  globus flows run show-logs RUN_ID --limit 50
-<a id="__codelineno-14-12" name="__codelineno-14-12" href="#__codelineno-14-12"></a>
-<a id="__codelineno-14-13" name="__codelineno-14-13" href="#__codelineno-14-13"></a>  # JSON output for scripting
-<a id="__codelineno-14-14" name="__codelineno-14-14" href="#__codelineno-14-14"></a>  globus flows run show-logs RUN_ID --format json
-<a id="__codelineno-14-15" name="__codelineno-14-15" href="#__codelineno-14-15"></a>
-<a id="__codelineno-14-16" name="__codelineno-14-16" href="#__codelineno-14-16"></a>Usage:
-<a id="__codelineno-14-17" name="__codelineno-14-17" href="#__codelineno-14-17"></a>  globus flows run show-logs RUN_ID [flags]
-<a id="__codelineno-14-18" name="__codelineno-14-18" href="#__codelineno-14-18"></a>
-<a id="__codelineno-14-19" name="__codelineno-14-19" href="#__codelineno-14-19"></a>Flags:
-<a id="__codelineno-14-20" name="__codelineno-14-20" href="#__codelineno-14-20"></a>      --limit int    Maximum number of log entries to return (default 100)
-<a id="__codelineno-14-21" name="__codelineno-14-21" href="#__codelineno-14-21"></a>      --offset int   Offset for pagination
+<a id="__codelineno-14-3" name="__codelineno-14-3" href="#__codelineno-14-3"></a>Enumerates the run log entries for a given run. Text output is a table of
+<a id="__codelineno-14-4" name="__codelineno-14-4" href="#__codelineno-14-4"></a>each entry's time, code and description; --details shows each entry as a
+<a id="__codelineno-14-5" name="__codelineno-14-5" href="#__codelineno-14-5"></a>record that includes its details.
+<a id="__codelineno-14-6" name="__codelineno-14-6" href="#__codelineno-14-6"></a>
+<a id="__codelineno-14-7" name="__codelineno-14-7" href="#__codelineno-14-7"></a>Examples:
+<a id="__codelineno-14-8" name="__codelineno-14-8" href="#__codelineno-14-8"></a>  # Show the first 100 log entries for a run
+<a id="__codelineno-14-9" name="__codelineno-14-9" href="#__codelineno-14-9"></a>  globus flows run show-logs RUN_ID
+<a id="__codelineno-14-10" name="__codelineno-14-10" href="#__codelineno-14-10"></a>
+<a id="__codelineno-14-11" name="__codelineno-14-11" href="#__codelineno-14-11"></a>  # Show the most recent 10 entries, with their details
+<a id="__codelineno-14-12" name="__codelineno-14-12" href="#__codelineno-14-12"></a>  globus flows run show-logs RUN_ID --reverse --limit 10 --details
+<a id="__codelineno-14-13" name="__codelineno-14-13" href="#__codelineno-14-13"></a>
+<a id="__codelineno-14-14" name="__codelineno-14-14" href="#__codelineno-14-14"></a>  # JSON output for scripting
+<a id="__codelineno-14-15" name="__codelineno-14-15" href="#__codelineno-14-15"></a>  globus flows run show-logs RUN_ID --format json
+<a id="__codelineno-14-16" name="__codelineno-14-16" href="#__codelineno-14-16"></a>
+<a id="__codelineno-14-17" name="__codelineno-14-17" href="#__codelineno-14-17"></a>Usage:
+<a id="__codelineno-14-18" name="__codelineno-14-18" href="#__codelineno-14-18"></a>  globus flows run show-logs RUN_ID [flags]
+<a id="__codelineno-14-19" name="__codelineno-14-19" href="#__codelineno-14-19"></a>
+<a id="__codelineno-14-20" name="__codelineno-14-20" href="#__codelineno-14-20"></a>Flags:
+<a id="__codelineno-14-21" name="__codelineno-14-21" href="#__codelineno-14-21"></a>      --details      Include log entry details (using a text record format)
+<a id="__codelineno-14-22" name="__codelineno-14-22" href="#__codelineno-14-22"></a>      --limit int    The maximum number of results to return (default 100)
+<a id="__codelineno-14-23" name="__codelineno-14-23" href="#__codelineno-14-23"></a>      --offset int   Offset for pagination
+<a id="__codelineno-14-24" name="__codelineno-14-24" href="#__codelineno-14-24"></a>      --reverse      Reverse the order of the results
 </code></pre></div>
 <h2 id="globus-flows-run-update">globus flows run update<a class="headerlink" href="#globus-flows-run-update" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a>Update a run's label and tags.
@@ -2419,7 +2422,7 @@
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 5, 2026 21:15:53 UTC">December 5, 2026</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 6, 2026 21:11:46 UTC">December 6, 2026</span>
   </span>
 
     

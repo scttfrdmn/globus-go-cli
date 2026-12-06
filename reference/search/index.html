@@ -2172,28 +2172,31 @@
 <a id="__codelineno-14-4" name="__codelineno-14-4" href="#__codelineno-14-4"></a>matching results. You can use simple keyword searches or advanced query
 <a id="__codelineno-14-5" name="__codelineno-14-5" href="#__codelineno-14-5"></a>syntax for more complex searches.
 <a id="__codelineno-14-6" name="__codelineno-14-6" href="#__codelineno-14-6"></a>
-<a id="__codelineno-14-7" name="__codelineno-14-7" href="#__codelineno-14-7"></a>Examples:
-<a id="__codelineno-14-8" name="__codelineno-14-8" href="#__codelineno-14-8"></a>  # Simple keyword search
-<a id="__codelineno-14-9" name="__codelineno-14-9" href="#__codelineno-14-9"></a>  globus search query INDEX_ID --query "climate data"
-<a id="__codelineno-14-10" name="__codelineno-14-10" href="#__codelineno-14-10"></a>
-<a id="__codelineno-14-11" name="__codelineno-14-11" href="#__codelineno-14-11"></a>  # Limit results
-<a id="__codelineno-14-12" name="__codelineno-14-12" href="#__codelineno-14-12"></a>  globus search query INDEX_ID --query "research" --limit 10
+<a id="__codelineno-14-7" name="__codelineno-14-7" href="#__codelineno-14-7"></a>Text output shows only the subject which identifies each matching document,
+<a id="__codelineno-14-8" name="__codelineno-14-8" href="#__codelineno-14-8"></a>one per line. For more complete output, use --format json.
+<a id="__codelineno-14-9" name="__codelineno-14-9" href="#__codelineno-14-9"></a>
+<a id="__codelineno-14-10" name="__codelineno-14-10" href="#__codelineno-14-10"></a>Examples:
+<a id="__codelineno-14-11" name="__codelineno-14-11" href="#__codelineno-14-11"></a>  # Simple keyword search
+<a id="__codelineno-14-12" name="__codelineno-14-12" href="#__codelineno-14-12"></a>  globus search query INDEX_ID --query "climate data"
 <a id="__codelineno-14-13" name="__codelineno-14-13" href="#__codelineno-14-13"></a>
-<a id="__codelineno-14-14" name="__codelineno-14-14" href="#__codelineno-14-14"></a>  # Advanced query with offset
-<a id="__codelineno-14-15" name="__codelineno-14-15" href="#__codelineno-14-15"></a>  globus search query INDEX_ID --query "subject:biology" --limit 20 --offset 40
+<a id="__codelineno-14-14" name="__codelineno-14-14" href="#__codelineno-14-14"></a>  # Limit results
+<a id="__codelineno-14-15" name="__codelineno-14-15" href="#__codelineno-14-15"></a>  globus search query INDEX_ID --query "research" --limit 10
 <a id="__codelineno-14-16" name="__codelineno-14-16" href="#__codelineno-14-16"></a>
-<a id="__codelineno-14-17" name="__codelineno-14-17" href="#__codelineno-14-17"></a>  # JSON output for scripting
-<a id="__codelineno-14-18" name="__codelineno-14-18" href="#__codelineno-14-18"></a>  globus search query INDEX_ID --query "data" --format json
+<a id="__codelineno-14-17" name="__codelineno-14-17" href="#__codelineno-14-17"></a>  # Advanced query with offset
+<a id="__codelineno-14-18" name="__codelineno-14-18" href="#__codelineno-14-18"></a>  globus search query INDEX_ID --query "subject:biology" --limit 20 --offset 40
 <a id="__codelineno-14-19" name="__codelineno-14-19" href="#__codelineno-14-19"></a>
-<a id="__codelineno-14-20" name="__codelineno-14-20" href="#__codelineno-14-20"></a>Usage:
-<a id="__codelineno-14-21" name="__codelineno-14-21" href="#__codelineno-14-21"></a>  globus search query INDEX_ID [flags]
+<a id="__codelineno-14-20" name="__codelineno-14-20" href="#__codelineno-14-20"></a>  # JSON output for scripting
+<a id="__codelineno-14-21" name="__codelineno-14-21" href="#__codelineno-14-21"></a>  globus search query INDEX_ID --query "data" --format json
 <a id="__codelineno-14-22" name="__codelineno-14-22" href="#__codelineno-14-22"></a>
-<a id="__codelineno-14-23" name="__codelineno-14-23" href="#__codelineno-14-23"></a>Flags:
-<a id="__codelineno-14-24" name="__codelineno-14-24" href="#__codelineno-14-24"></a>      --advanced                Use advanced query syntax
-<a id="__codelineno-14-25" name="__codelineno-14-25" href="#__codelineno-14-25"></a>      --limit int               Maximum number of results to return (default 10)
-<a id="__codelineno-14-26" name="__codelineno-14-26" href="#__codelineno-14-26"></a>      --offset int              Offset for pagination
-<a id="__codelineno-14-27" name="__codelineno-14-27" href="#__codelineno-14-27"></a>  -q, --query string            Search query string
-<a id="__codelineno-14-28" name="__codelineno-14-28" href="#__codelineno-14-28"></a>      --query-document string   A complete query document (inline JSON, a path, or file:PATH). At least one of -q or --query-document is required
+<a id="__codelineno-14-23" name="__codelineno-14-23" href="#__codelineno-14-23"></a>Usage:
+<a id="__codelineno-14-24" name="__codelineno-14-24" href="#__codelineno-14-24"></a>  globus search query INDEX_ID [flags]
+<a id="__codelineno-14-25" name="__codelineno-14-25" href="#__codelineno-14-25"></a>
+<a id="__codelineno-14-26" name="__codelineno-14-26" href="#__codelineno-14-26"></a>Flags:
+<a id="__codelineno-14-27" name="__codelineno-14-27" href="#__codelineno-14-27"></a>      --advanced                Use advanced query syntax
+<a id="__codelineno-14-28" name="__codelineno-14-28" href="#__codelineno-14-28"></a>      --limit int               Maximum number of results to return (default 10)
+<a id="__codelineno-14-29" name="__codelineno-14-29" href="#__codelineno-14-29"></a>      --offset int              Offset for pagination
+<a id="__codelineno-14-30" name="__codelineno-14-30" href="#__codelineno-14-30"></a>  -q, --query string            Search query string
+<a id="__codelineno-14-31" name="__codelineno-14-31" href="#__codelineno-14-31"></a>      --query-document string   A complete query document (inline JSON, a path, or file:PATH). At least one of -q or --query-document is required
 </code></pre></div>
 <h2 id="globus-search-subject">globus search subject<a class="headerlink" href="#globus-search-subject" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a>Commands for working with specific subjects (documents) in Search indices.
@@ -2233,20 +2236,26 @@
 <a id="__codelineno-16-14" name="__codelineno-16-14" href="#__codelineno-16-14"></a>  globus search subject delete INDEX_ID SUBJECT [flags]
 </code></pre></div>
 <h2 id="globus-search-subject-show">globus search subject show<a class="headerlink" href="#globus-search-subject-show" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a>Display all entries for a specific subject in a Search index.
+<div class="highlight"><pre><span></span><code><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a>Show the data for a given subject in an index.
 <a id="__codelineno-17-2" name="__codelineno-17-2" href="#__codelineno-17-2"></a>
-<a id="__codelineno-17-3" name="__codelineno-17-3" href="#__codelineno-17-3"></a>Only entries visible to you will be shown, based on the visible_to
-<a id="__codelineno-17-4" name="__codelineno-17-4" href="#__codelineno-17-4"></a>access control list. If no entries are visible, an error is returned.
-<a id="__codelineno-17-5" name="__codelineno-17-5" href="#__codelineno-17-5"></a>
-<a id="__codelineno-17-6" name="__codelineno-17-6" href="#__codelineno-17-6"></a>Examples:
-<a id="__codelineno-17-7" name="__codelineno-17-7" href="#__codelineno-17-7"></a>  # Show subject details
-<a id="__codelineno-17-8" name="__codelineno-17-8" href="#__codelineno-17-8"></a>  globus search subject show INDEX_ID my-document-id
-<a id="__codelineno-17-9" name="__codelineno-17-9" href="#__codelineno-17-9"></a>
-<a id="__codelineno-17-10" name="__codelineno-17-10" href="#__codelineno-17-10"></a>  # Show with JSON output
-<a id="__codelineno-17-11" name="__codelineno-17-11" href="#__codelineno-17-11"></a>  globus search subject show INDEX_ID doc123 --format json
-<a id="__codelineno-17-12" name="__codelineno-17-12" href="#__codelineno-17-12"></a>
-<a id="__codelineno-17-13" name="__codelineno-17-13" href="#__codelineno-17-13"></a>Usage:
-<a id="__codelineno-17-14" name="__codelineno-17-14" href="#__codelineno-17-14"></a>  globus search subject show INDEX_ID SUBJECT [flags]
+<a id="__codelineno-17-3" name="__codelineno-17-3" href="#__codelineno-17-3"></a>This is subject to the visible_to access control list on the entries for that
+<a id="__codelineno-17-4" name="__codelineno-17-4" href="#__codelineno-17-4"></a>subject. If there are one or more entries visible to the current user, they
+<a id="__codelineno-17-5" name="__codelineno-17-5" href="#__codelineno-17-5"></a>will be displayed: in text output, the subject's entry as JSON (or the list of
+<a id="__codelineno-17-6" name="__codelineno-17-6" href="#__codelineno-17-6"></a>its entries, when there are several), with keys in the order the service
+<a id="__codelineno-17-7" name="__codelineno-17-7" href="#__codelineno-17-7"></a>returns them.
+<a id="__codelineno-17-8" name="__codelineno-17-8" href="#__codelineno-17-8"></a>
+<a id="__codelineno-17-9" name="__codelineno-17-9" href="#__codelineno-17-9"></a>If there are no entries visible to the current user, a NotFound error will be
+<a id="__codelineno-17-10" name="__codelineno-17-10" href="#__codelineno-17-10"></a>raised.
+<a id="__codelineno-17-11" name="__codelineno-17-11" href="#__codelineno-17-11"></a>
+<a id="__codelineno-17-12" name="__codelineno-17-12" href="#__codelineno-17-12"></a>Examples:
+<a id="__codelineno-17-13" name="__codelineno-17-13" href="#__codelineno-17-13"></a>  # Show subject details
+<a id="__codelineno-17-14" name="__codelineno-17-14" href="#__codelineno-17-14"></a>  globus search subject show INDEX_ID my-document-id
+<a id="__codelineno-17-15" name="__codelineno-17-15" href="#__codelineno-17-15"></a>
+<a id="__codelineno-17-16" name="__codelineno-17-16" href="#__codelineno-17-16"></a>  # Show with JSON output
+<a id="__codelineno-17-17" name="__codelineno-17-17" href="#__codelineno-17-17"></a>  globus search subject show INDEX_ID doc123 --format json
+<a id="__codelineno-17-18" name="__codelineno-17-18" href="#__codelineno-17-18"></a>
+<a id="__codelineno-17-19" name="__codelineno-17-19" href="#__codelineno-17-19"></a>Usage:
+<a id="__codelineno-17-20" name="__codelineno-17-20" href="#__codelineno-17-20"></a>  globus search subject show INDEX_ID SUBJECT [flags]
 </code></pre></div>
 <h2 id="globus-search-task">globus search task<a class="headerlink" href="#globus-search-task" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a>Commands for monitoring the status of indexing and deletion tasks.
@@ -2321,7 +2330,7 @@
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 5, 2026 21:15:53 UTC">December 5, 2026</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 6, 2026 21:11:46 UTC">December 6, 2026</span>
   </span>
 
     
