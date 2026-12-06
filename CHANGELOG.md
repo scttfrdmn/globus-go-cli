@@ -70,6 +70,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   that the operation isn't supported, with exit status 3.
   `collection create guest` checks that the ID is a collection before
   checking that it is a mapped one, as Python does.
+- **Commands check their logins first, as Python's `requires_login` does**
+  (#119). Each command checks the services Python declares for it (e.g.
+  Auth and Transfer for `endpoint permission list`) before running, and
+  names every missing one together: `MissingLoginError: Missing logins for
+  Globus Auth and Globus Transfer.`, exit status 4. A stored token that
+  wasn't granted every login scope of its service (such as an Auth login
+  from before `view_identity_set`) counts as no login there and when a
+  command builds its client. The check reads only the token store; unlike
+  Python, it doesn't ask Globus Auth whether the refresh token still works.
 - SDK pinned to **globus-go-sdk v4.10.0-6** (#119), whose API errors keep
   the response body as sent and which reports a refused token refresh, and
   a 429 or 5xx that outlasts its retries, as the API error the service
