@@ -1616,7 +1616,8 @@ Python CLI, rather than a bare array. (Groups list is a bare array in both CLIs.
 <code>endpoint-manager</code> admin surface followed in Phase 6.</p>
 <p><code>session show/update/consent</code> is now DONE (Phase 8): <code>show</code> reads
 <code>include=session_info</code>; <code>update</code> re-runs the login flow with
-<code>session_required_*</code> params (SDK v4.8.1-4); <code>consent</code> runs a scoped login.</p>
+<code>session_required_*</code> params (SDK v4.8.1-4), taking Python's IDENTITY
+arguments, <code>--all</code> and <code>--policy</code>; <code>consent</code> runs a scoped login.</p>
 <h3 id="b-gaps-with-no-v3-sdk-support-need-sdk-work-first-or-are-out-of-scope">B. Gaps with no v3 SDK support (need SDK work first, or are out of scope)<a class="headerlink" href="#b-gaps-with-no-v3-sdk-support-need-sdk-work-first-or-are-out-of-scope" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong><code>api</code> raw passthrough</strong> — DONE (Phase 5). <code>globus api &lt;service&gt; METHOD PATH</code>
@@ -1726,8 +1727,10 @@ timer, auth/session). Flags that the v4 SDK cannot express are intentionally
   (needs Auth identity provisioning, not in the Transfer SDK).</li>
 <li><strong><code>endpoint update --managed</code></strong> — requires resolving the caller's subscription
   ID; use <code>--subscription-id</code>.</li>
-<li><strong><code>session update --all</code></strong> and <code>session/login --no-local-server</code> — no
-  "add every identity" primitive, and the login flow is paste-code only.</li>
+<li><strong>The local-server login flow</strong> — <code>login</code> and <code>session update</code> always use
+  the paste-code flow, which Python's <code>--no-local-server</code> selects; both
+  accept <code>--no-local-server</code>. (<code>session update --all</code> is no longer blocked:
+  like Python, it reads the identity set from userinfo.)</li>
 <li><strong><code>login --gcs/--flow</code></strong> and <code>session consent --timer-data-access</code> —
   build dynamic dependent scopes the fixed service registry doesn't model
   (the <code>project</code>/<code>collection</code> trees use scoped consent instead). Timers is now
@@ -1765,7 +1768,7 @@ addable if/when the SDK grows the corresponding field.</p>
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 6, 2026 21:53:57 UTC">December 6, 2026</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 6, 2026 22:13:17 UTC">December 6, 2026</span>
   </span>
 
     
