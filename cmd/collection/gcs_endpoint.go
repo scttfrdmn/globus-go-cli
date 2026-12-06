@@ -203,8 +203,9 @@ func gcsEndpointUpdateCmd() *cobra.Command {
 				doc.AllowUDT = &v
 			}
 			if changed(cmd, "gridftp-control-channel-port") {
-				// "null" (or "") sends an explicit null: the default port.
-				if v := strings.TrimSpace(gridftpPort); v == "null" || v == "" {
+				// "null" sends an explicit null: the default port. Like Python,
+				// an empty value is rejected.
+				if v := strings.TrimSpace(gridftpPort); v == "null" {
 					setAdditional(&doc.AdditionalFields, "gridftp_control_channel_port", nil)
 				} else {
 					port, err := strconv.Atoi(v)

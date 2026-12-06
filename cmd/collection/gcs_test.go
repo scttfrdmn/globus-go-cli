@@ -196,7 +196,7 @@ func TestGCSEndpointUpdateSendsNullsAndEmpties(t *testing.T) {
 	m := newMockServices(t)
 	m.gcs = routes(t, map[string]string{"PATCH /api/endpoint": gcsUpdateEndpointResult(m.gcsURL, true)})
 
-	for _, port := range []string{"null", ""} {
+	for _, port := range []string{"null"} {
 		m.gcsReqs = nil
 		_, err := run(t, GCSCmd(), "text", "endpoint", "update", testEndpointID,
 			"--subscription-id", "NULL", "--gridftp-control-channel-port", port,
@@ -222,6 +222,18 @@ func TestGCSEndpointUpdateSendsNullsAndEmpties(t *testing.T) {
 		if body["info_link"] != "https://example.org" {
 			t.Errorf("info_link = %v", body["info_link"])
 		}
+	}
+}
+
+func TestGCSEndpointUpdateRejectsEmptyPort(t *testing.T) {
+	m := newMockServices(t)
+	m.gcs = routes(t, map[string]string{"PATCH /api/endpoint": gcsUpdateEndpointResult(m.gcsURL, true)})
+	_, err := run(t, GCSCmd(), "text", "endpoint", "update", testEndpointID, "--gridftp-control-channel-port", "")
+	if err == nil || !strings.Contains(err.Error(), `not a valid integer or the string "null"`) {
+		t.Fatalf("an empty port should be rejected like Python, got %v", err)
+	}
+	if len(m.gcsReqs) != 0 {
+		t.Errorf("nothing should be sent, got %d request(s)", len(m.gcsReqs))
 	}
 }
 
