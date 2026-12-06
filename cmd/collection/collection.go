@@ -122,8 +122,12 @@ func collectionListCmd() *cobra.Command {
 				opts.Marker = page.Marker
 			}
 
-			// Python CLI fields: ID, Display Name, Owner, Collection Type,
-			// Storage Gateway ID.
+			// Python CLI fields: ID, Display Name, Owner (a username in text
+			// output), Collection Type, Storage Gateway ID.
+			names := newIdentityNames(ctx, cmd)
+			for _, c := range items {
+				names.add(c.IdentityID)
+			}
 			type row struct {
 				ID               string
 				DisplayName      string
@@ -133,7 +137,10 @@ func collectionListCmd() *cobra.Command {
 			}
 			rows := make([]row, 0, len(items))
 			for _, c := range items {
-				rows = append(rows, row{c.ID, c.DisplayName, orNone(c.IdentityID), c.CollectionType, orNone(c.StorageGatewayID)})
+				rows = append(rows, row{c.ID, c.DisplayName, orNone(names.username(c.IdentityID)), c.CollectionType, orNone(c.StorageGatewayID)})
+			}
+			if err := names.Err(); err != nil {
+				return err
 			}
 			return displayTable(cmd, dataList[gcs.Collection]{Data: items}, rows,
 				[]string{"ID", "DisplayName", "Owner", "CollectionType", "StorageGatewayID"})
@@ -203,7 +210,12 @@ The legacy form "show ENDPOINT_ID COLLECTION_ID" is also accepted.`,
 			if err != nil {
 				return fmt.Errorf("failed to get collection: %w", err)
 			}
-			return displayRecord(cmd, col, collectionRecord(col, inclPrivate))
+			names := newIdentityNames(ctx, cmd)
+			rec := collectionRecord(col, inclPrivate, names)
+			if err := names.Err(); err != nil {
+				return err
+			}
+			return displayRecord(cmd, col, rec)
 		},
 	}
 	cmd.Flags().BoolVar(&inclPrivate, "include-private-policies", false, "Include private policies. Requires administrator role on the endpoint. Some policy data may only be visible in --format JSON output")

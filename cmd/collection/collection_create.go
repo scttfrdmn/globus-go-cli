@@ -287,7 +287,12 @@ func createAndDisplayCollection(ctx context.Context, cmd *cobra.Command, client 
 	if col == nil {
 		col = &gcs.Collection{}
 	}
-	return displayRecord(cmd, unpackedDoc(resp, "collection"), collectionRecord(col, false))
+	names := newIdentityNames(ctx, cmd)
+	rec := collectionRecord(col, false, names)
+	if err := names.Err(); err != nil {
+		return err
+	}
+	return displayRecord(cmd, unpackedDoc(resp, "collection"), rec)
 }
 
 // identityOrCurrent returns identityID, or the current user's identity when it

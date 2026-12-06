@@ -153,19 +153,43 @@ func newMockServices(t *testing.T) *mockServices {
 	return m
 }
 
-// authDefault answers userinfo with the fixture identity and resolves the
-// username "user@globus.org" to it.
+// testUsername is the username of the fixture identity testIdentityID.
+const testUsername = "user@globus.org"
+
+// fixtureIdentity is the Auth identity document of testIdentityID.
+var fixtureIdentity = fmt.Sprintf(`{"id": %q, "username": %q, "status": "used", "identity_provider": "41143743-f3c8-4d60-bbdb-eeecaba85bd9", "name": "Test User", "email": "user@globus.org", "organization": "Globus"}`, testIdentityID, testUsername)
+
+// authDefault answers userinfo with the fixture identity, and resolves the
+// username "user@globus.org" and the ID testIdentityID to it.
 func authDefault(r recorded) (int, string) {
 	switch r.Path {
 	case "/oauth2/userinfo":
-		return http.StatusOK, fmt.Sprintf(`{"sub": %q, "preferred_username": "user@globus.org", "name": "Test User", "email": "user@globus.org"}`, testIdentityID)
+		return http.StatusOK, fmt.Sprintf(`{"sub": %q, "preferred_username": %q, "name": "Test User", "email": "user@globus.org"}`, testIdentityID, testUsername)
 	case "/api/identities":
-		if r.Query.Get("usernames") == "user@globus.org" {
-			return http.StatusOK, fmt.Sprintf(`{"identities": [{"id": %q, "username": "user@globus.org", "status": "used", "identity_provider": "41143743-f3c8-4d60-bbdb-eeecaba85bd9", "name": "Test User", "email": "user@globus.org", "organization": "Globus"}]}`, testIdentityID)
+		if r.Query.Get("usernames") == testUsername {
+			return http.StatusOK, `{"identities": [` + fixtureIdentity + `]}`
 		}
-		return http.StatusOK, `{"identities": []}`
+		return identitiesByID(map[string]string{testIdentityID: fixtureIdentity})(r)
 	}
 	return http.StatusNotFound, `{}`
+}
+
+// identitiesByID returns an Auth handler that answers GET /api/identities?ids=
+// with the documents of the requested IDs it knows, as Auth does (unknown IDs
+// are left out).
+func identitiesByID(known map[string]string) func(recorded) (int, string) {
+	return func(r recorded) (int, string) {
+		if r.Path != "/api/identities" {
+			return http.StatusNotFound, `{}`
+		}
+		var docs []string
+		for _, id := range strings.Split(r.Query.Get("ids"), ",") {
+			if doc, ok := known[id]; ok {
+				docs = append(docs, doc)
+			}
+		}
+		return http.StatusOK, `{"identities": [` + strings.Join(docs, ", ") + `]}`
+	}
 }
 
 // routes builds a GCS handler from "METHOD /path" keys.

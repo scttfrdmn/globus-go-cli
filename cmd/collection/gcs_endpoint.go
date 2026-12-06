@@ -352,10 +352,17 @@ func gcsEndpointRoleListCmd() *cobra.Command {
 				}
 				roles = append(roles, page...)
 			}
+			names := newIdentityNames(ctx, cmd)
+			for _, r := range roles {
+				names.addPrincipals(r.Principal)
+			}
 			type row struct{ ID, Role, Principal string }
 			rows := make([]row, 0, len(roles))
 			for _, r := range roles {
-				rows = append(rows, row{r.ID, r.Role, r.Principal})
+				rows = append(rows, row{r.ID, r.Role, names.principal(r.Principal)})
+			}
+			if err := names.Err(); err != nil {
+				return err
 			}
 			return displayTable(cmd, dataList[gcs.GCSRole]{Data: roles}, rows, []string{"ID", "Role", "Principal"})
 		},
@@ -384,7 +391,12 @@ func gcsEndpointRoleShowCmd() *cobra.Command {
 			if err != nil {
 				return fmt.Errorf("failed to get role: %w", err)
 			}
-			return displayRecord(cmd, role, roleRecord(role))
+			names := newIdentityNames(ctx, cmd)
+			rec := roleRecord(role, names)
+			if err := names.Err(); err != nil {
+				return err
+			}
+			return displayRecord(cmd, role, rec)
 		},
 	}
 }
@@ -440,7 +452,12 @@ group. If UUID, use --principal-type to specify the type (defaults to
 			if created == nil {
 				created = &gcs.GCSRole{}
 			}
-			return displayRecord(cmd, unpackedDoc(resp, "role"), roleRecord(created))
+			names := newIdentityNames(ctx, cmd)
+			rec := roleRecord(created, names)
+			if err := names.Err(); err != nil {
+				return err
+			}
+			return displayRecord(cmd, unpackedDoc(resp, "role"), rec)
 		},
 	}
 	cmd.Flags().StringVar(&principalType, "principal-type", "", "Qualifier to specify what type of principal (identity or group) is provided")

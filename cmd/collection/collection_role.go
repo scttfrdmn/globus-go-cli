@@ -12,9 +12,9 @@ import (
 )
 
 // roleRecord is the Python CLI's role record: ID, Role, Principal (the
-// principal URN is printed as-is; the Python CLI resolves it via Auth).
-func roleRecord(r *gcs.GCSRole) record {
-	return record{{"ID", orNone(r.ID)}, {"Role", orNone(r.Role)}, {"Principal", orNone(r.Principal)}}
+// principal URN rendered by names, as a username in text output).
+func roleRecord(r *gcs.GCSRole, names *identityNames) record {
+	return record{{"ID", orNone(r.ID)}, {"Role", orNone(r.Role)}, {"Principal", names.principal(orNone(r.Principal))}}
 }
 
 // collectionRoleCmd returns "collection role {list,show,delete}".
@@ -52,9 +52,16 @@ func collectionRoleListCmd() *cobra.Command {
 			if err != nil {
 				return fmt.Errorf("failed to list roles: %w", err)
 			}
+			names := newIdentityNames(ctx, cmd)
+			for _, r := range resp.Data {
+				names.addPrincipals(r.Principal)
+			}
 			recs := make([]record, 0, len(resp.Data))
 			for i := range resp.Data {
-				recs = append(recs, roleRecord(&resp.Data[i]))
+				recs = append(recs, roleRecord(&resp.Data[i], names))
+			}
+			if err := names.Err(); err != nil {
+				return err
 			}
 			return displayRecordList(cmd, resp, recs)
 		},
@@ -83,7 +90,12 @@ func collectionRoleShowCmd() *cobra.Command {
 			if err != nil {
 				return fmt.Errorf("failed to get role: %w", err)
 			}
-			return displayRecord(cmd, role, roleRecord(role))
+			names := newIdentityNames(ctx, cmd)
+			rec := roleRecord(role, names)
+			if err := names.Err(); err != nil {
+				return err
+			}
+			return displayRecord(cmd, role, rec)
 		},
 	}
 }

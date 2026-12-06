@@ -357,14 +357,16 @@ func TestGCSEndpointRoleCreateResolvesPrincipal(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if ar := only(t, m.authReqs); ar.Path != "/api/identities" || ar.Query.Get("usernames") != "user@globus.org" {
-		t.Errorf("username should be resolved via Auth, got %+v", ar)
+	// The username is resolved to an ID, and the created role's principal
+	// back to a username.
+	if len(m.authReqs) != 2 || m.authReqs[0].Query.Get("usernames") != "user@globus.org" || m.authReqs[1].Query.Get("ids") != testIdentityID {
+		t.Errorf("expected the username's then the principal's lookup, got %+v", m.authReqs)
 	}
 	body := only(t, m.gcsReqs).Body
 	if body["DATA_TYPE"] != "role#1.0.0" || body["role"] != "administrator" || body["principal"] != "urn:globus:auth:identity:"+testIdentityID {
 		t.Errorf("unexpected body %v", body)
 	}
-	mustContain(t, out, "ID:", testRoleID, "Role:", "administrator", "Principal:", "urn:globus:auth:identity:"+testIdentityID)
+	mustContain(t, out, "ID:", testRoleID, "Role:", "administrator", "Principal: "+testUsername)
 
 	group := "fdb38a24-03c1-11e3-86f7-12313809f035"
 	m.gcsReqs, m.authReqs = nil, nil
@@ -410,7 +412,8 @@ func TestGCSEndpointRoleListPaginates(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	mustContain(t, out, "ID", "Role", "Principal", testRoleID, "owner", "administrator", "urn:globus:groups:id:")
+	mustContain(t, out, "ID", "Role", "Principal", testRoleID, "owner", "administrator", testUsername,
+		"Globus Group (fdb38a24-03c1-11e3-86f7-12313809f035)")
 }
 
 func TestGCSEndpointRoleShowAndDelete(t *testing.T) {

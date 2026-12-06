@@ -26,7 +26,11 @@ func TestUserCredentialList(t *testing.T) {
 		t.Errorf("storage_gateway = %q", got)
 	}
 	mustContain(t, out, "ID", "DisplayName", "GlobusIdentity", "LocalUsername", "Invalid",
-		testCredentialID, "posix_credential", "s3_credential", testIdentityID, "testuser", "False")
+		testCredentialID, "posix_credential", "s3_credential", testUsername, "testuser", "False")
+	// Both credentials name the same identity: one Auth lookup.
+	if ar := only(t, m.authReqs); ar.Query.Get("ids") != testIdentityID {
+		t.Errorf("identity lookup = %+v", ar)
+	}
 
 	out, err = run(t, UserCredentialCmd(), "json", "list", testEndpointID)
 	if err != nil {
@@ -52,7 +56,7 @@ func TestUserCredentialShow(t *testing.T) {
 	mustContain(t, out,
 		"ID:              "+testCredentialID,
 		"Display Name:    posix_credential",
-		"Globus Identity: "+testIdentityID,
+		"Globus Identity: "+testUsername,
 		"Local Username:  testuser",
 		"Connector:       POSIX",
 		"Invalid:         False",

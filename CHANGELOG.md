@@ -13,6 +13,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   no longer escaped, and floats print as Python prints them (`1.50` is
   `1.5`, `1e-7` is `1e-07`). The JSON shown in `collection show` and
   `user-credential` text output follows the same rules.
+- **GCS text output shows usernames, as in Python** (#87). `collection list`,
+  `show` and `create` (Owner), `collection role list`/`show` and `gcs
+  endpoint role list`/`show`/`create` (Principal), and `user-credential
+  list`/`show` (Globus Identity) look identities up in Auth, in batches of
+  up to 100 IDs, and print their usernames. An identity Auth doesn't know
+  prints as its ID, and a group principal as `Globus Group (GROUP_ID)`. An
+  Auth error fails the command, as in Python. `-F json` (and `-F unix`)
+  still print the IDs and URNs as returned, without asking Auth.
 
 ### Fixed
 - **`group show` prints Python's group record** (#96) instead of Groups v1
