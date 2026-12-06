@@ -14,6 +14,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `1.5`, `1e-7` is `1e-07`). The JSON shown in `collection show` and
   `user-credential` text output follows the same rules.
 
+### Fixed
+- **`group show` prints Python's group record** (#96) instead of Groups v1
+  fields that v2 doesn't return (Identity ID, Member Count, Is Group Admin,
+  Public Group, timestamps), which printed zero values. Like Python, it asks
+  for your memberships (`include=my_memberships`) and shows Group ID, Name,
+  Description, Type, Visibility, Membership Visibility, Session Enforcement,
+  Join Requests Allowed, Signup Fields, your Roles and Terms and Conditions,
+  plus Subscription ID, BAA and High Assurance for a group with a
+  subscription. `-F json` prints the group document as returned, and an
+  invalid `GROUP_ID` is refused before any request.
+
 ## [4.10.0-3] - 2026-12-06
 
 Python globus-cli 3.45.0 command parity: all 168 commands. Go SDK v4.10.0-4.
