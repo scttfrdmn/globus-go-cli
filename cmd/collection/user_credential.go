@@ -6,8 +6,6 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"sort"
-	"strings"
 
 	"github.com/spf13/cobra"
 
@@ -137,12 +135,11 @@ func userCredentialDeleteCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			if err := client.DeleteUserCredential(ctx, args[1]); err != nil {
+			resp, err := client.DeleteUserCredentialWithResponse(ctx, args[1])
+			if err != nil {
 				return fmt.Errorf("failed to delete user credential: %w", err)
 			}
-			// The SDK does not return the response message; this is the text
-			// GCS reports for a successful delete.
-			return displaySuccess(cmd, "Deleted User Credential "+args[1])
+			return displayResult(cmd, resp, resp.Message)
 		},
 	}
 }
@@ -229,13 +226,6 @@ func createUserCredential(cmd *cobra.Command, args []string, displayName string,
 	return submitUserCredential(ctx, cmd, client, doc)
 }
 
-// userCredentialDocFields are the JSON fields gcs.UserCredentialDocument
-// carries.
-var userCredentialDocFields = map[string]bool{
-	"DATA_TYPE": true, "identity_id": true, "connector_id": true, "username": true,
-	"display_name": true, "storage_gateway_id": true, "policies": true,
-}
-
 // userCredentialFromJSONCmd returns "user-credential create from-json
 // ENDPOINT_ID USER_CREDENTIAL_JSON".
 func userCredentialFromJSONCmd() *cobra.Command {
@@ -244,9 +234,7 @@ func userCredentialFromJSONCmd() *cobra.Command {
 		Short: "Create a User Credential from a JSON document",
 		Long: `Create a User Credential on an endpoint from a JSON document.
 
-The document may use the fields of a GCS user_credential document that can be
-set on creation: DATA_TYPE, identity_id, connector_id, username, display_name,
-storage_gateway_id and policies.`,
+The document, which must be a JSON object, is sent to GCS as given.`,
 		Args: cobra.ExactArgs(2),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if err := requireUUID("ENDPOINT_ID", args[0]); err != nil {
@@ -256,25 +244,13 @@ storage_gateway_id and policies.`,
 			if err != nil {
 				return err
 			}
-			var obj map[string]json.RawMessage
-			if json.Unmarshal(raw, &obj) != nil || obj == nil {
+			obj, ok := genericJSON(raw, nil).(map[string]interface{})
+			if !ok {
 				return fmt.Errorf("User Credential JSON must be a JSON object")
 			}
-			// Refuse fields the SDK document would silently drop.
-			var unknown []string
-			for k := range obj {
-				if !userCredentialDocFields[k] {
-					unknown = append(unknown, k)
-				}
-			}
-			if len(unknown) > 0 {
-				sort.Strings(unknown)
-				return fmt.Errorf("User Credential JSON has field(s) not supported by the SDK's UserCredentialDocument: %s", strings.Join(unknown, ", "))
-			}
-			doc := &gcs.UserCredentialDocument{}
-			if err := json.Unmarshal(raw, doc); err != nil {
-				return fmt.Errorf("invalid User Credential JSON: %w", err)
-			}
+			// An otherwise empty document whose AdditionalFields are the
+			// caller's object marshals to exactly that object.
+			doc := &gcs.UserCredentialDocument{AdditionalFields: obj}
 
 			ctx, cancel := context.WithTimeout(context.Background(), commandTimeout)
 			defer cancel()
@@ -287,19 +263,18 @@ storage_gateway_id and policies.`,
 	}
 }
 
-// submitUserCredential creates the credential and displays the result: -F
-// json emits the credential document; text the creation message.
+// submitUserCredential creates the credential and displays the result as the
+// Python CLI does: -F json emits the created credential document; text the
+// response message.
 func submitUserCredential(ctx context.Context, cmd *cobra.Command, client *gcs.CollectionClient, doc *gcs.UserCredentialDocument) error {
-	uc, err := client.CreateUserCredential(ctx, doc)
+	_, resp, err := client.CreateUserCredentialWithResponse(ctx, doc)
 	if err != nil {
 		return fmt.Errorf("failed to create user credential: %w", err)
 	}
 	f := formatter(cmd)
 	if f.Format == output.FormatJSON {
-		return f.FormatOutput(uc, nil)
+		return f.FormatOutput(unpackedDoc(resp, "user_credential"), nil)
 	}
-	// The SDK does not return the response message; this is the text GCS
-	// reports for a successful create.
-	_, err = fmt.Fprintf(cmd.OutOrStdout(), "Created User Credential %s\n", uc.ID)
+	_, err = fmt.Fprintln(cmd.OutOrStdout(), resp.Message)
 	return err
 }

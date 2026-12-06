@@ -31,24 +31,49 @@ func TestCollectionShowResolvesEndpointFromCollectionID(t *testing.T) {
 	if req := only(t, m.gcsReqs); req.Method != http.MethodGet || len(req.Query) != 0 {
 		t.Errorf("unexpected GCS request %+v", req)
 	}
-	mustContain(t, out,
-		"Display Name:", "Happy Fun Collection Name",
-		"Owner:", testIdentityID,
-		"Collection Type:", "mapped",
-		"Storage Gateway ID:", testGatewayID,
-		"Connector:", "POSIX",
-		"Allow Guest Collections:", "True",
-		"High Assurance:", "False",
-		"Authentication Timeout (Minutes): 15840",
-		"HTTPS URL:", "https://m-abc123.xyz.data.globus.org",
-		"Keywords:", "happy,fun",
-		"Contact E-mail:", "support@globus.org",
+	// Python's standard_collection_fields, in order, without the fields the
+	// document leaves out or sets to null (Mapped Collection ID, User
+	// Credential ID, Contact Info, Collection Info Link, User Message Link).
+	want := recordText(
+		"Display Name", "Happy Fun Collection Name",
+		"Owner", testIdentityID,
+		"ID", testMappedID,
+		"Collection Type", "mapped",
+		"Storage Gateway ID", testGatewayID,
+		"Connector", "POSIX",
+		"Allow Guest Collections", "True",
+		"Disable Anonymous Writes", "False",
+		"High Assurance", "False",
+		"Authentication Timeout (Minutes)", "15840",
+		"Multi-factor Authentication", "False",
+		"Manager URL", m.gcsURL,
+		"HTTPS URL", "https://m-abc123.xyz.data.globus.org",
+		"TLSFTP URL", "tlsftp://m-abc123.xyz.data.globus.org:443",
+		"Force Encryption", "False",
+		"Public", "True",
+		"Organization", "Globus",
+		"Department", "Testing",
+		"Keywords", "happy,fun",
+		"Description", "A collection for testing",
+		"Contact E-mail", "support@globus.org",
+		"User Message", "Welcome",
 	)
-	for _, absent := range []string{"Root Path:", "Mapped Collection ID:", "Contact Info:"} {
-		if strings.Contains(out, absent) {
-			t.Errorf("output should not contain %q:\n%s", absent, out)
-		}
+	if out != want {
+		t.Errorf("output:\n%s\nwant:\n%s", out, want)
 	}
+}
+
+// recordText renders key/value pairs the way printRecord does.
+func recordText(kv ...string) string {
+	width := 0
+	for i := 0; i < len(kv); i += 2 {
+		width = max(width, len(kv[i]))
+	}
+	var b strings.Builder
+	for i := 0; i < len(kv); i += 2 {
+		fmt.Fprintf(&b, "%-*s %s\n", width+1, kv[i]+":", kv[i+1])
+	}
+	return b.String()
 }
 
 func TestCollectionShowPrivatePolicies(t *testing.T) {
@@ -63,11 +88,23 @@ func TestCollectionShowPrivatePolicies(t *testing.T) {
 	if got := only(t, m.gcsReqs).Query.Get("include"); got != "private_policies" {
 		t.Errorf("include = %q", got)
 	}
-	mustContain(t, out,
-		"Root Path:", "Default Directory:", "/~/",
-		`Sharing Path Restrictions:`, `{"DATA_TYPE": "path_restrictions#1.0.0", "read": ["/public"], "read_write": ["/home"]}`,
+	// PRIVATE_FIELDS follow the standard fields, in Python's order;
+	// sharing_users_deny is absent from the document.
+	wantTail := strings.Join([]string{
+		"User Message:                     Welcome",
+		"Root Path:                        /",
+		"Default Directory:                /~/",
+		`Sharing Path Restrictions:        {"DATA_TYPE": "path_restrictions#1.0.0", "read": ["/public"], "read_write": ["/home"]}`,
+		"Sharing Allowed Users:            alice",
 		"Sharing Allowed POSIX Groups:     globus",
-	)
+		"Sharing Denied POSIX Groups:      ",
+	}, "\n") + "\n"
+	if !strings.HasSuffix(out, wantTail) {
+		t.Errorf("output:\n%s\nshould end with:\n%s", out, wantTail)
+	}
+	if strings.Contains(out, "Sharing Denied Users:") {
+		t.Errorf("absent sharing_users_deny should be hidden:\n%s", out)
+	}
 }
 
 func TestCollectionShowLegacyEndpointFirst(t *testing.T) {
@@ -210,6 +247,73 @@ func TestCollectionUpdateBuildsVersionedMappedDocument(t *testing.T) {
 	}
 }
 
+func TestCollectionUpdatePrintsResponse(t *testing.T) {
+	m := newMockServices(t)
+	// A field the SDK's Collection does not model, to tell the document GCS
+	// sent from a re-encoded one.
+	updated := strings.Replace(mappedCollectionDoc(m.gcsURL, false), `"public": true,`, `"public": true, "acl_expiration_mins": 30,`, 1)
+	m.gcs = routes(t, map[string]string{
+		"PATCH /api/collections/" + testMappedID: strings.Replace(gcsResult(updated), `"code": "success"`, `"code": "updated"`, 1),
+	})
+	out, err := run(t, CollectionCmd(), "text", "update", testMappedID, "--description", "x")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if out != "code: updated\n" {
+		t.Errorf("text output should be the response's code, got %q", out)
+	}
+	out, err = run(t, CollectionCmd(), "json", "update", testMappedID, "--description", "x")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var doc map[string]interface{}
+	if err := json.Unmarshal([]byte(out), &doc); err != nil {
+		t.Fatalf("-F json is not JSON: %v\n%s", err, out)
+	}
+	if doc["id"] != testMappedID || doc["acl_expiration_mins"] != float64(30) {
+		t.Errorf("-F json should print the updated collection as GCS sent it, got %v", doc)
+	}
+}
+
+func TestCollectionUpdateClearsOptions(t *testing.T) {
+	m := newMockServices(t)
+	m.gcs = routes(t, map[string]string{
+		"PATCH /api/collections/" + testMappedID: gcsResult(mappedCollectionDoc(m.gcsURL, false)),
+	})
+	if _, err := run(t, CollectionCmd(), "text", "update", testMappedID,
+		"--description", "", "--info-link", "", "--contact-info", "", "--contact-email", "",
+		"--organization", "", "--department", "", "--default-directory", "",
+		"--user-message", "", "--user-message-link", "",
+		"--keywords", "", "--sharing-user-allow", "", "--sharing-user-deny", "",
+		"--display-name", "", "--domain-name", "", "--sharing-restrict-paths", "null"); err != nil {
+		t.Fatal(err)
+	}
+	body := only(t, m.gcsReqs).Body
+	// StringOrNull options send null for "".
+	for _, key := range []string{"description", "info_link", "contact_info", "contact_email", "organization",
+		"department", "default_directory", "user_message", "user_message_link", "sharing_restrict_paths"} {
+		if v, ok := body[key]; !ok || v != nil {
+			t.Errorf("%s should be sent as null, got %v (present %t)", key, v, ok)
+		}
+	}
+	// List options send [] for "".
+	for _, key := range []string{"keywords", "sharing_users_allow", "sharing_users_deny"} {
+		if v, ok := body[key].([]interface{}); !ok || len(v) != 0 {
+			t.Errorf("%s should be sent as [], got %v", key, body[key])
+		}
+	}
+	// Plain string options send "" as given.
+	for _, key := range []string{"display_name", "domain_name"} {
+		if v, ok := body[key]; !ok || v != "" {
+			t.Errorf("%s should be sent as \"\", got %v (present %t)", key, v, ok)
+		}
+	}
+	// Null and empty fields still count toward DATA_TYPE (sharing_users_*: 1.2.0).
+	if body["DATA_TYPE"] != "collection#1.2.0" {
+		t.Errorf("DATA_TYPE = %v", body["DATA_TYPE"])
+	}
+}
+
 func TestCollectionUpdateRejectsMappedOptionsOnGuest(t *testing.T) {
 	m := newMockServices(t)
 	_, err := run(t, CollectionCmd(), "text", "update", testGuestID, "--domain-name", "x.example.org", "--sharing-user-deny", "eve")
@@ -263,8 +367,24 @@ func TestCollectionDelete(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(out, `"code": "success"`) {
-		t.Errorf("-F json output = %q", out)
+	// -F json prints the response document, as the Python CLI does.
+	var doc map[string]interface{}
+	if err := json.Unmarshal([]byte(out), &doc); err != nil {
+		t.Fatalf("-F json is not JSON: %v\n%s", err, out)
+	}
+	if doc["code"] != "success" || doc["DATA_TYPE"] != "result#1.0.0" || doc["http_response_code"] != float64(200) {
+		t.Errorf("-F json output = %v", doc)
+	}
+
+	// The text output is the code GCS returned.
+	m.gcs = routes(t, map[string]string{
+		"DELETE /api/collections/" + testGuestID: `{"DATA_TYPE": "result#1.0.0", "code": "accepted", "data": [], "http_response_code": 202}`,
+	})
+	if out, err = run(t, CollectionCmd(), "text", "delete", testGuestID); err != nil {
+		t.Fatal(err)
+	}
+	if out != "accepted\n" {
+		t.Errorf("output = %q", out)
 	}
 }
 
@@ -392,6 +512,20 @@ func TestCollectionCreateGuestHighAssuranceSkipsDataAccess(t *testing.T) {
 	if len(m.authReqs) != 0 {
 		t.Errorf("--identity-id should avoid an Auth lookup, got %+v", m.authReqs)
 	}
+
+	// -F json prints the created collection as GCS sent it.
+	out, err := run(t, CollectionCmd(), "json", "create", "guest", testMappedID, "/", "HA Guest",
+		"--user-credential-id", testCredentialID, "--identity-id", testIdentityID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var doc map[string]interface{}
+	if err := json.Unmarshal([]byte(out), &doc); err != nil {
+		t.Fatalf("-F json is not JSON: %v\n%s", err, out)
+	}
+	if doc["id"] != testGuestID || doc["DATA_TYPE"] != "collection#1.12.0" || doc["collection_base_path"] != "/projects" {
+		t.Errorf("-F json should print the created collection, got %v", doc)
+	}
 }
 
 func TestCollectionCreateGuestNoCredential(t *testing.T) {
@@ -448,7 +582,7 @@ func TestCollectionRoleListShowDelete(t *testing.T) {
 			roleDoc(testRoleID, "administrator", "urn:globus:auth:identity:"+testIdentityID, &coll),
 			roleDoc("b2d3e4f5-6a7b-4c8d-9e0f-1a2b3c4d5e6f", "access_manager", "urn:globus:groups:id:fdb38a24-03c1-11e3-86f7-12313809f035", &coll)),
 		"GET /api/roles/" + testRoleID:    gcsResult(roleDoc(testRoleID, "administrator", "urn:globus:auth:identity:"+testIdentityID, &coll)),
-		"DELETE /api/roles/" + testRoleID: `{"DATA_TYPE": "result#1.0.0", "code": "success", "data": [], "http_response_code": 200}`,
+		"DELETE /api/roles/" + testRoleID: deletedRoleResult,
 	})
 
 	out, err := run(t, CollectionCmd(), "text", "role", "list", testMappedID, "--all-roles")
@@ -477,7 +611,16 @@ func TestCollectionRoleListShowDelete(t *testing.T) {
 	if req := only(t, m.gcsReqs); req.Method != http.MethodDelete {
 		t.Errorf("unexpected request %+v", req)
 	}
-	if strings.TrimSpace(out) != "success" {
+	// The Python CLI prints the code here (the message for an endpoint role).
+	if out != "success\n" {
 		t.Errorf("output = %q", out)
+	}
+	out, err = run(t, CollectionCmd(), "json", "role", "delete", testMappedID, testRoleID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var doc map[string]interface{}
+	if err := json.Unmarshal([]byte(out), &doc); err != nil || doc["message"] != "Deleted role "+testRoleID {
+		t.Errorf("-F json should print the response document: %v\n%s", err, out)
 	}
 }

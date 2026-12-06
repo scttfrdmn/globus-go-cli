@@ -10,11 +10,13 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/spf13/cobra"
 	"github.com/spf13/viper"
 
 	"github.com/scttfrdmn/globus-go-cli/pkg/output"
+	"github.com/scttfrdmn/globus-go-sdk/v4/pkg/services/gcs"
 )
 
 // record is an ordered list of "Key: value" rows, like a Python CLI RECORD.
@@ -108,22 +110,67 @@ func displayTable(cmd *cobra.Command, doc interface{}, rows interface{}, headers
 	return f.FormatOutput(rows, headers)
 }
 
-// successResult is what -F json emits for GCS operations whose SDK method
-// returns no response document (deletes): the result code GCS reports for a
-// successful request.
-type successResult struct {
-	Code string `json:"code"`
-}
-
-// displaySuccess prints the text the Python CLI shows for a GCS operation that
-// succeeded but whose response document the SDK does not return.
-func displaySuccess(cmd *cobra.Command, text string) error {
+// displayResult renders the result envelope of a GCS operation whose Python
+// command prints one of the envelope's fields (its code or message): text and
+// -F unix print text, and -F json the whole envelope.
+func displayResult(cmd *cobra.Command, resp *gcs.GCSResponse, text string) error {
 	f := formatter(cmd)
 	if f.Format == output.FormatJSON {
-		return f.FormatOutput(successResult{Code: "success"}, nil)
+		return f.FormatOutput(resultDoc(resp), nil)
 	}
 	_, err := fmt.Fprintln(cmd.OutOrStdout(), text)
 	return err
+}
+
+// resultDoc is the GCS result envelope as a generic JSON value, so that -F
+// json prints it with sorted keys like the Python CLI.
+func resultDoc(resp *gcs.GCSResponse) interface{} {
+	raw, err := json.Marshal(resp)
+	if err != nil {
+		return resp
+	}
+	return genericJSON(raw, resp)
+}
+
+// unpackedDoc is what globus-sdk-python's UnpackingGCSResponse.data holds, and
+// so what the Python CLI prints for -F json: the first object in the
+// envelope's data whose DATA_TYPE is "<datatype>#<version>", as GCS sent it,
+// or the whole envelope when there is none.
+func unpackedDoc(resp *gcs.GCSResponse, datatype string) interface{} {
+	for _, raw := range resp.Data {
+		var probe struct {
+			DataType string `json:"DATA_TYPE"`
+		}
+		if json.Unmarshal(raw, &probe) != nil {
+			continue
+		}
+		if name, _, ok := strings.Cut(probe.DataType, "#"); ok && name == datatype {
+			return genericJSON(raw, raw)
+		}
+	}
+	return resultDoc(resp)
+}
+
+// genericJSON decodes raw into a generic JSON value (numbers kept as written),
+// or returns fallback if raw does not decode.
+func genericJSON(raw []byte, fallback interface{}) interface{} {
+	dec := json.NewDecoder(bytes.NewReader(raw))
+	dec.UseNumber()
+	var v interface{}
+	if err := dec.Decode(&v); err != nil {
+		return fallback
+	}
+	return v
+}
+
+// setAdditional sets key in a request document's AdditionalFields, allocating
+// the map. It carries the values the typed (omitempty) fields cannot send: an
+// explicit null (nil), "" and [].
+func setAdditional(fields *map[string]interface{}, key string, value interface{}) {
+	if *fields == nil {
+		*fields = map[string]interface{}{}
+	}
+	(*fields)[key] = value
 }
 
 // pyBool renders a boolean like the Python CLI ("True"/"False"); nil (absent
@@ -151,6 +198,18 @@ func pyBoolIf(b *bool) string {
 // boolValue is the value of b, false when nil.
 func boolValue(b *bool) bool { return b != nil && *b }
 
+// fuzzyBool renders a boolean like the Python CLI's FuzzyBool formatter, which
+// treats absent or null as false.
+func fuzzyBool(b *bool) string { return pyBool(boolPtr(boolValue(b))) }
+
+// intOrNone renders an optional integer, or "None" when absent or null.
+func intOrNone(n *int) string {
+	if n == nil {
+		return "None"
+	}
+	return strconv.Itoa(*n)
+}
+
 // orNone renders an empty string as "None", like the Python CLI renders null.
 func orNone(s string) string {
 	if s == "" {
@@ -160,9 +219,9 @@ func orNone(s string) string {
 }
 
 // joinList renders a string list like the Python CLI's Array formatter
-// (comma-delimited), or "None" when empty.
+// (comma-delimited): "None" when absent or null, "" when empty.
 func joinList(vals []string) string {
-	if len(vals) == 0 {
+	if vals == nil {
 		return "None"
 	}
 	return strings.Join(vals, ",")
@@ -170,9 +229,62 @@ func joinList(vals []string) string {
 
 // sortedList is joinList over a sorted copy (the SortedArray formatter).
 func sortedList(vals []string) string {
-	c := append([]string(nil), vals...)
+	if vals == nil {
+		return "None"
+	}
+	c := make([]string, len(vals))
+	copy(c, vals)
 	sort.Strings(c)
 	return joinList(c)
+}
+
+// jsonPresent reports whether raw holds a JSON value other than null (the
+// Python CLI's filter_fields hides absent and null fields alike).
+func jsonPresent(raw json.RawMessage) bool {
+	t := bytes.TrimSpace(raw)
+	return len(t) > 0 && !bytes.Equal(t, []byte("null"))
+}
+
+// pyDate renders a date or timestamp like the Python CLI's Date formatter:
+// dates as given, timestamps as "YYYY-MM-DD HH:MM:SS" (converted to local
+// time when they carry a zone), and "None" when absent or null. Values it
+// cannot parse are printed as given.
+func pyDate(s string) string {
+	if s == "" {
+		return "None"
+	}
+	if d, err := time.Parse("2006-01-02", s); err == nil {
+		return d.Format("2006-01-02")
+	}
+	for _, layout := range []string{time.RFC3339Nano, "2006-01-02 15:04:05.999999999Z07:00"} {
+		if t, err := time.Parse(layout, s); err == nil {
+			return t.Local().Format("2006-01-02 15:04:05")
+		}
+	}
+	for _, layout := range []string{"2006-01-02T15:04:05.999999999", "2006-01-02 15:04:05.999999999", "2006-01-02T15:04", "2006-01-02 15:04"} {
+		if t, err := time.Parse(layout, s); err == nil {
+			return t.Format("2006-01-02 15:04:05")
+		}
+	}
+	return s
+}
+
+// networkUse renders a network use level with its preferred and max values
+// like the Python CLI's NetworkUseFormatter: "Preferred: P, Max: M" for a
+// custom level, the level's name for the others, and Python's rendering of
+// the three values when they fit neither shape.
+func networkUse(level string, preferred, max *int) string {
+	switch {
+	case level == "custom" && preferred != nil && max != nil:
+		return fmt.Sprintf("Preferred: %d, Max: %d", *preferred, *max)
+	case level != "" && level != "custom":
+		return level
+	}
+	name := "None"
+	if level != "" {
+		name = "'" + level + "'"
+	}
+	return fmt.Sprintf("[%s, %s, %s]", name, intOrNone(preferred), intOrNone(max))
 }
 
 // itoaNonZero renders a non-zero int, or "" for zero.
@@ -183,33 +295,14 @@ func itoaNonZero(n int) string {
 	return strconv.Itoa(n)
 }
 
-// gcsConnectors maps GCS connector IDs to names, matching globus-sdk-python's
-// ConnectorTable (the Go SDK has no connector table).
-var gcsConnectors = map[string]string{
-	"7251f6c8-93c9-11eb-95ba-12704e0d6a4d": "ActiveScale",
-	"9436da0c-a444-11eb-af93-12704e0d6a4d": "Azure Blob",
-	"7e3f3f5e-350c-4717-891a-2f451c24b0d4": "BlackPearl",
-	"7c100eae-40fe-11e9-95a3-9cb6d0d9fd63": "Box",
-	"1b6374b0-f6a4-4cf7-a26f-f262d9c6ca72": "Ceph",
-	"49b00fd6-63f1-48ae-b27f-d8af4589f876": "Dropbox",
-	"56366b96-ac98-11e9-abac-9cb6d0d9fd63": "Google Cloud Storage",
-	"976cf0cf-78c3-4aab-82d2-7c16adbcc281": "Google Drive",
-	"fb656a17-0f69-4e59-95ff-d0a62ca7bdf5": "HPSS",
-	"e47b6920-ff57-11ea-8aaa-000c297ab3c2": "iRODS",
-	"145812c8-decc-41f1-83cf-bb2a85a2a70b": "POSIX",
-	"052be037-7dda-4d20-b163-3077314dc3e6": "POSIX Staging",
-	"28ef55da-1f97-11eb-bdfd-12704e0d6a4d": "OneDrive",
-	"7643e831-5f6c-4b47-a07f-8ee90f401d23": "S3",
-}
-
 // connectorName renders a connector ID like the Python CLI's
-// ConnectorIdFormatter.
+// ConnectorIdFormatter, which looks it up in the SDK's ConnectorTable.
 func connectorName(id string) string {
 	if id == "" {
 		return ""
 	}
-	if name, ok := gcsConnectors[strings.ToLower(id)]; ok {
-		return name
+	if c, ok := gcs.LookupConnector(id); ok {
+		return c.Name
 	}
 	return fmt.Sprintf("UNKNOWN (%s)", id)
 }

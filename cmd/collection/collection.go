@@ -239,6 +239,11 @@ func collectionUpdateCmd() *cobra.Command {
 		Short: "Update a Collection definition",
 		Long: `Update a Mapped or Guest Collection. Only the options you give are changed.
 
+An empty value ("") clears --description, --info-link, --contact-info,
+--contact-email, --organization, --department, --default-directory,
+--user-message and --user-message-link (sends null), and --keywords,
+--sharing-user-allow and --sharing-user-deny (sends an empty list).
+
 The legacy form "update ENDPOINT_ID COLLECTION_ID" is also accepted (the
 collection type is then not checked against the options given).`,
 		Args: cobra.RangeArgs(1, 2),
@@ -285,20 +290,22 @@ collection type is then not checked against the options given).`,
 			if err != nil {
 				return err
 			}
-			col, err := client.UpdateCollection(ctx, collectionID, doc)
+			_, resp, err := client.UpdateCollectionWithResponse(ctx, collectionID, doc)
 			if err != nil {
 				return fmt.Errorf("failed to update collection: %w", err)
 			}
-			// The Python CLI prints the response's result code; the SDK
-			// returns only the unpacked collection, so a successful update is
-			// reported as GCS's "success" code.
-			return displayRecord(cmd, col, record{{"code", "success"}})
+			// The Python CLI prints the response's result code (and the
+			// updated collection for -F json).
+			return displayRecord(cmd, unpackedDoc(resp, "collection"), record{{"code", orNone(resp.Code)}})
 		},
 	}
 	f.registerCommonFlags(cmd, true)
 	f.registerMappedFlags(cmd)
 	f.registerHTTPSFlags(cmd)
 	f.registerActivityNotificationsFlag(cmd)
+	for _, name := range []string{"sharing-user-allow", "sharing-user-deny"} {
+		cmd.Flags().Lookup(name).Usage += `. Set a value of "" to clear this`
+	}
 	return cmd
 }
 
@@ -338,10 +345,11 @@ The legacy form "delete ENDPOINT_ID COLLECTION_ID" is also accepted.`,
 			if err != nil {
 				return err
 			}
-			if err := client.DeleteCollection(ctx, collectionID); err != nil {
+			resp, err := client.DeleteCollectionWithResponse(ctx, collectionID)
+			if err != nil {
 				return fmt.Errorf("failed to delete collection: %w", err)
 			}
-			return displaySuccess(cmd, "success")
+			return displayResult(cmd, resp, resp.Code)
 		},
 	}
 }

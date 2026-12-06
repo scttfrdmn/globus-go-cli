@@ -14,7 +14,7 @@ import (
 // roleRecord is the Python CLI's role record: ID, Role, Principal (the
 // principal URN is printed as-is; the Python CLI resolves it via Auth).
 func roleRecord(r *gcs.GCSRole) record {
-	return record{{"ID", r.ID}, {"Role", r.Role}, {"Principal", r.Principal}}
+	return record{{"ID", orNone(r.ID)}, {"Role", orNone(r.Role)}, {"Principal", orNone(r.Principal)}}
 }
 
 // collectionRoleCmd returns "collection role {list,show,delete}".
@@ -105,10 +105,11 @@ func collectionRoleDeleteCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			if err := client.DeleteRole(ctx, args[1]); err != nil {
+			resp, err := client.DeleteRoleWithResponse(ctx, args[1])
+			if err != nil {
 				return fmt.Errorf("failed to delete role: %w", err)
 			}
-			return displaySuccess(cmd, "success")
+			return displayResult(cmd, resp, resp.Code)
 		},
 	}
 }

@@ -142,26 +142,44 @@ func boolPtr(b bool) *bool { return &b }
 // user gave. publicDefault is the value --public/--private defaults to (true
 // on create, nil — omitted — on update).
 func applyCollectionFlags(cmd *cobra.Command, f *collectionFlags, doc *gcs.CollectionDocument, publicDefault *bool) error {
-	if changed(cmd, "display-name") {
-		doc.DisplayName = f.displayName
-	}
-	// StringOrNull options: the SDK's *string fields cannot carry an explicit
-	// JSON null, so "" is sent as an empty string.
+	// Plain string options: "" is sent as given (the typed fields would omit
+	// it).
 	for _, opt := range []struct {
-		name string
-		val  string
-		dst  **string
+		name, key, val string
+		dst            *string
 	}{
-		{"description", f.description, &doc.Description},
-		{"info-link", f.infoLink, &doc.InfoLink},
-		{"contact-info", f.contactInfo, &doc.ContactInfo},
-		{"contact-email", f.contactEmail, &doc.ContactEmail},
-		{"department", f.department, &doc.Department},
-		{"user-message", f.userMessage, &doc.UserMessage},
-		{"user-message-link", f.userMessageLink, &doc.UserMessageLink},
+		{"display-name", "display_name", f.displayName, &doc.DisplayName},
+		{"domain-name", "domain_name", f.domainName, &doc.DomainName},
 	} {
-		if changed(cmd, opt.name) {
-			*opt.dst = strPtr(opt.val)
+		switch {
+		case !changed(cmd, opt.name):
+		case opt.val == "":
+			setAdditional(&doc.AdditionalFields, opt.key, "")
+		default:
+			*opt.dst = opt.val
+		}
+	}
+	// StringOrNull options: "" sends an explicit null, clearing the field.
+	for _, opt := range []struct {
+		name, key, val string
+		set            func(string)
+	}{
+		{"description", "description", f.description, func(v string) { doc.Description = &v }},
+		{"info-link", "info_link", f.infoLink, func(v string) { doc.InfoLink = &v }},
+		{"contact-info", "contact_info", f.contactInfo, func(v string) { doc.ContactInfo = &v }},
+		{"contact-email", "contact_email", f.contactEmail, func(v string) { doc.ContactEmail = &v }},
+		{"organization", "organization", f.organization, func(v string) { doc.Organization = v }},
+		{"department", "department", f.department, func(v string) { doc.Department = &v }},
+		{"default-directory", "default_directory", f.defaultDirectory, func(v string) { doc.DefaultDirectory = v }},
+		{"user-message", "user_message", f.userMessage, func(v string) { doc.UserMessage = &v }},
+		{"user-message-link", "user_message_link", f.userMessageLink, func(v string) { doc.UserMessageLink = &v }},
+	} {
+		switch {
+		case !changed(cmd, opt.name):
+		case opt.val == "":
+			setAdditional(&doc.AdditionalFields, opt.key, nil)
+		default:
+			opt.set(opt.val)
 		}
 	}
 	if changed(cmd, "user-message-link") && f.userMessageLink != "" {
@@ -169,17 +187,13 @@ func applyCollectionFlags(cmd *cobra.Command, f *collectionFlags, doc *gcs.Colle
 			return fmt.Errorf("'%s' is not a well-formed http or https URL", f.userMessageLink)
 		}
 	}
-	if changed(cmd, "organization") {
-		doc.Organization = f.organization
-	}
 	if changed(cmd, "keywords") {
-		doc.Keywords = f.keywords
-	}
-	if changed(cmd, "default-directory") {
-		doc.DefaultDirectory = f.defaultDirectory
-	}
-	if changed(cmd, "domain-name") {
-		doc.DomainName = f.domainName
+		if len(f.keywords) == 0 {
+			// --keywords "" clears the keywords.
+			setAdditional(&doc.AdditionalFields, "keywords", []string{})
+		} else {
+			doc.Keywords = f.keywords
+		}
 	}
 
 	var err error
@@ -219,11 +233,22 @@ func applyCollectionFlags(cmd *cobra.Command, f *collectionFlags, doc *gcs.Colle
 		}
 	}
 
-	if changed(cmd, "sharing-user-allow") {
-		doc.SharingUsersAllow = emptyableList(f.sharingUsersAllow)
-	}
-	if changed(cmd, "sharing-user-deny") {
-		doc.SharingUsersDeny = emptyableList(f.sharingUsersDeny)
+	for _, opt := range []struct {
+		name, key string
+		vals      []string
+		dst       *[]string
+	}{
+		{"sharing-user-allow", "sharing_users_allow", f.sharingUsersAllow, &doc.SharingUsersAllow},
+		{"sharing-user-deny", "sharing_users_deny", f.sharingUsersDeny, &doc.SharingUsersDeny},
+	} {
+		if !changed(cmd, opt.name) {
+			continue
+		}
+		if vals := emptyableList(opt.vals); len(vals) > 0 {
+			*opt.dst = vals
+		} else {
+			setAdditional(&doc.AdditionalFields, opt.key, []string{})
+		}
 	}
 	if changed(cmd, "sharing-restrict-paths") {
 		raw, err := readJSONObjectOrNull(f.sharingRestrictPaths, "--sharing-restrict-paths")
@@ -243,8 +268,7 @@ func applyCollectionFlags(cmd *cobra.Command, f *collectionFlags, doc *gcs.Colle
 }
 
 // emptyableList mirrors the Python CLI's emptyable_opt_list_callback: a single
-// "" means "clear the list". The SDK's list fields are omitempty, so a cleared
-// list is omitted rather than sent as [].
+// "" means "clear the list" (sent as []).
 func emptyableList(vals []string) []string {
 	if len(vals) == 1 && vals[0] == "" {
 		return []string{}
