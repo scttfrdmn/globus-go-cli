@@ -25,6 +25,8 @@ import (
 	"github.com/scttfrdmn/globus-go-cli/pkg/errhooks"
 	"github.com/scttfrdmn/globus-go-cli/pkg/globusauth"
 	"github.com/scttfrdmn/globus-go-cli/pkg/output"
+	"github.com/scttfrdmn/globus-go-sdk/v4/pkg/core"
+	"github.com/scttfrdmn/globus-go-sdk/v4/pkg/services/auth"
 )
 
 // templatedAuth is a mock Globus Auth for the commands that use the
@@ -81,6 +83,13 @@ func setupTemplatedAuth(t *testing.T) *templatedAuth {
 	origTTY := stdinIsTerminal
 	stdinIsTerminal = func() bool { return false }
 	t.Cleanup(func() { stdinIsTerminal = origTTY })
+
+	// session show looks the session's identities up in Auth.
+	origNames := sessionAuthClient
+	sessionAuthClient = func(ctx context.Context) (*auth.Client, error) {
+		return auth.NewClient(ctx, &core.Config{BaseURL: srv.URL + "/v2", AccessToken: "lookup-token", Scopes: []string{"openid"}})
+	}
+	t.Cleanup(func() { sessionAuthClient = origNames })
 
 	// A login made as the native client, before the CLI logged in through
 	// its templated client.
@@ -218,6 +227,10 @@ func (f *templatedAuth) serve(w http.ResponseWriter, r *http.Request) {
   "session_info": {"session_id": "sess-1", "authentications": {
     "ae2a1750-d274-11e5-b867-e3b7d1e8fa3d": {"auth_time": 1700000000, "amr": ["mfa"]}}}}`)
 
+	case r.Method == http.MethodGet && r.URL.Path == "/v2/api/identities":
+		_, _ = io.WriteString(w, `{"identities": [{"id": "ae2a1750-d274-11e5-b867-e3b7d1e8fa3d",
+  "username": "alice@globusid.org", "status": "used"}]}`)
+
 	case r.Method == http.MethodDelete && strings.HasPrefix(r.URL.Path, "/v2/api/clients/"):
 		target := strings.TrimPrefix(r.URL.Path, "/v2/api/clients/")
 		if f.deleteStatus != 0 {
@@ -296,7 +309,7 @@ func TestSessionShowIntrospectsAsIssuingClient(t *testing.T) {
 		if err != nil {
 			t.Fatalf("session show #%d: %v", i+1, err)
 		}
-		if !strings.Contains(out, "ae2a1750-d274-11e5-b867-e3b7d1e8fa3d") || !strings.Contains(out, "sess-1") {
+		if !strings.Contains(out, "ae2a1750-d274-11e5-b867-e3b7d1e8fa3d") || !strings.Contains(out, "alice@globusid.org") {
 			t.Errorf("unexpected output %q", out)
 		}
 		assertNoSecret(t, out, errOut)
@@ -364,7 +377,7 @@ func TestSessionShowRefreshesExpiredTokenAsIssuingClient(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(out, "sess-1") {
+	if !strings.Contains(out, "alice@globusid.org") {
 		t.Errorf("unexpected output %q", out)
 	}
 	if strings.Join(f.granted, ",") != "instance-1" || strings.Join(f.introspectedBy, ",") != "instance-1" {
@@ -680,5 +693,65 @@ func withStdio(t *testing.T, input string) func() string {
 			t.Fatal(err)
 		}
 		return string(raw)
+	}
+}
+
+// TestSessionShowPythonTable checks session show's text output against
+// Python's: a Username | ID | Auth Time table, Auth Time in local time as
+// strftime("%Y-%m-%d %H:%M %Z"), and "None" for an identity Auth does not
+// know; -F json prints the session_info document.
+func TestSessionShowPythonTable(t *testing.T) {
+	f := setupTemplatedAuth(t)
+	f.issueToTemplatedClient(t)
+	origLocal := time.Local
+	time.Local = time.FixedZone("CST", -6*60*60)
+	t.Cleanup(func() { time.Local = origLocal })
+
+	out, _, err := run(sessionShowCmd())
+	if err != nil {
+		t.Fatal(err)
+	}
+	// auth_time 1700000000 is 2023-11-14 22:13:20 UTC, 16:13 CST.
+	want := "Username           | ID                                   | Auth Time           \n" +
+		"-------------------+--------------------------------------+---------------------\n" +
+		"alice@globusid.org | ae2a1750-d274-11e5-b867-e3b7d1e8fa3d | 2023-11-14 16:13 CST\n"
+	if out != want {
+		t.Errorf("text output mismatch\ngot:  %q\nwant: %q", out, want)
+	}
+
+	if got := sessionAuthTime(1700000000); got != "2023-11-14 16:13 CST" {
+		t.Errorf("sessionAuthTime = %q", got)
+	}
+
+	viper.Set("format", "json")
+	out, _, err = run(sessionShowCmd())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(out, `"session_id": "sess-1"`) || strings.Contains(out, "Username") {
+		t.Errorf("-F json should print session_info, got %q", out)
+	}
+}
+
+// TestSessionShowUnknownIdentityIsNone checks that an identity Auth does not
+// return prints as None, as Python's IdentityMap lookup does.
+func TestSessionShowUnknownIdentityIsNone(t *testing.T) {
+	f := setupTemplatedAuth(t)
+	f.issueToTemplatedClient(t)
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = io.WriteString(w, `{"identities": []}`)
+	}))
+	t.Cleanup(srv.Close)
+	sessionAuthClient = func(ctx context.Context) (*auth.Client, error) {
+		return auth.NewClient(ctx, &core.Config{BaseURL: srv.URL + "/v2", AccessToken: "lookup-token", Scopes: []string{"openid"}})
+	}
+
+	out, _, err := run(sessionShowCmd())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(out, "\nNone     | ae2a1750-d274-11e5-b867-e3b7d1e8fa3d | ") {
+		t.Errorf("unknown identity should print as None, got %q", out)
 	}
 }
