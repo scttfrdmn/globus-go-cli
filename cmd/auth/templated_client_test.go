@@ -703,9 +703,9 @@ func withStdio(t *testing.T, input string) func() string {
 func TestSessionShowPythonTable(t *testing.T) {
 	f := setupTemplatedAuth(t)
 	f.issueToTemplatedClient(t)
-	origLocal := time.Local
-	time.Local = time.FixedZone("CST", -6*60*60)
-	t.Cleanup(func() { time.Local = origLocal })
+	origZone := sessionZone
+	sessionZone = time.FixedZone("CST", -6*60*60)
+	t.Cleanup(func() { sessionZone = origZone })
 
 	out, _, err := run(sessionShowCmd())
 	if err != nil {

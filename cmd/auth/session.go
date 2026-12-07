@@ -74,10 +74,14 @@ granted (e.g. a collection's data_access scope).`,
 // up with. It is a variable so tests can point it at a mock server.
 var sessionAuthClient identity.ClientFunc = getClient
 
+// sessionZone is the time zone session show renders auth times in: the
+// local zone. It is a variable so tests can fix it.
+var sessionZone = time.Local
+
 // sessionAuthTime renders an authentication's auth_time as Python's session
 // show does: local time, strftime("%Y-%m-%d %H:%M %Z").
 func sessionAuthTime(authTime int64) string {
-	return time.Unix(authTime, 0).Local().Format("2006-01-02 15:04 MST")
+	return time.Unix(authTime, 0).In(sessionZone).Format("2006-01-02 15:04 MST")
 }
 
 // sessionShowCmd returns the `session show` command.
