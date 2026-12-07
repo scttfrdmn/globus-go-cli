@@ -136,6 +136,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   returned.
 
 ### Fixed
+- **`session show` prints Python's table** (#124): Username, ID and Auth
+  Time (local time, `YYYY-MM-DD HH:MM TZ`) for each identity in the session,
+  usernames looked up in Auth (`None` for one Auth doesn't know), after
+  Python's hint pointing at `globus whoami`, instead of a Session ID line
+  and IdentityID/AuthenticatedAt/MFA columns. `-F json` still prints the
+  session_info document.
 - **Text tables line up and use Python's layout** (#102). Tables printed
   through the shared formatter aligned the header separately from the data,
   so columns didn't line up. They now print as Python does: each cell padded

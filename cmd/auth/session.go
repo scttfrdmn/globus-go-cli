@@ -13,6 +13,7 @@ import (
 
 	"github.com/scttfrdmn/globus-go-cli/pkg/config"
 	"github.com/scttfrdmn/globus-go-cli/pkg/globusauth"
+	"github.com/scttfrdmn/globus-go-cli/pkg/identity"
 	"github.com/scttfrdmn/globus-go-cli/pkg/output"
 	"github.com/scttfrdmn/globus-go-sdk/v4/pkg/services/auth"
 )
@@ -69,6 +70,20 @@ granted (e.g. a collection's data_access scope).`,
 	}
 }
 
+// sessionAuthClient returns the Auth client session show looks identities
+// up with. It is a variable so tests can point it at a mock server.
+var sessionAuthClient identity.ClientFunc = getClient
+
+// sessionZone is the time zone session show renders auth times in: the
+// local zone. It is a variable so tests can fix it.
+var sessionZone = time.Local
+
+// sessionAuthTime renders an authentication's auth_time as Python's session
+// show does: local time, strftime("%Y-%m-%d %H:%M %Z").
+func sessionAuthTime(authTime int64) string {
+	return time.Unix(authTime, 0).In(sessionZone).Format("2006-01-02 15:04 MST")
+}
+
 // sessionShowCmd returns the `session show` command.
 func sessionShowCmd() *cobra.Command {
 	return &cobra.Command{
@@ -97,42 +112,36 @@ your Auth token, after refreshing it if it has expired.
 				return formatter.FormatOutput(intro.SessionInfo, nil)
 			}
 
-			if intro.SessionInfo == nil || len(intro.SessionInfo.Authentications) == 0 {
-				fmt.Fprintln(cmd.OutOrStdout(), "No authenticated identities in the current session.")
-				return nil
-			}
-
-			fmt.Fprintf(cmd.OutOrStdout(), "Session ID: %s\n\n", intro.SessionInfo.SessionID)
-
-			// Stable output: sort by identity ID.
-			ids := make([]string, 0, len(intro.SessionInfo.Authentications))
-			for id := range intro.SessionInfo.Authentications {
-				ids = append(ids, id)
+			// As Python: a Username, ID, Auth Time table of the session's
+			// identities, usernames looked up in Auth (None when Auth does not
+			// know the identity), after a hint pointing at whoami.
+			var ids []string
+			if intro.SessionInfo != nil {
+				for id := range intro.SessionInfo.Authentications {
+					ids = append(ids, id)
+				}
 			}
 			sort.Strings(ids)
-
-			type row struct {
-				IdentityID      string
-				AuthenticatedAt string
-				MFA             bool
-			}
-			rows := make([]row, 0, len(ids))
+			names := identity.NewNames(ctx, true, sessionAuthClient)
+			names.Add(ids...)
+			rows := make([]map[string]interface{}, 0, len(ids))
 			for _, id := range ids {
-				a := intro.SessionInfo.Authentications[id]
-				at := ""
-				if a.AuthTime > 0 {
-					at = time.Unix(a.AuthTime, 0).Format(time.RFC3339)
+				username := names.Username(id)
+				if err := names.Err(); err != nil {
+					return err
 				}
-				mfa := false
-				for _, m := range a.AMR {
-					if m == "mfa" {
-						mfa = true
-						break
-					}
+				if username == id {
+					username = "None"
 				}
-				rows = append(rows, row{IdentityID: id, AuthenticatedAt: at, MFA: mfa})
+				rows = append(rows, map[string]interface{}{
+					"username":  username,
+					"id":        id,
+					"auth_time": sessionAuthTime(intro.SessionInfo.Authentications[id].AuthTime),
+				})
 			}
-			return formatter.FormatOutput(rows, []string{"IdentityID", "AuthenticatedAt", "MFA"})
+			output.PrintCommandHint(cmd.OutOrStdout(), cmd.ErrOrStderr(),
+				"For information on your primary identity or full identity set see\n  globus whoami\n")
+			return formatter.FormatOutput(rows, []string{"Username", "ID", "Auth Time"})
 		},
 	}
 }
