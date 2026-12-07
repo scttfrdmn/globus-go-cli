@@ -1691,34 +1691,45 @@
 <a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>the resulting authorization code back into the CLI. Tokens are stored per
 <a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>resource server so each service is authorized independently.
 <a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>
-<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>Usage:
-<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>  globus login [flags]
-<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>
-<a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>Flags:
-<a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a>      --force             force login even if valid tokens exist
-<a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a>      --no-browser        do not automatically open the browser
-<a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a>      --no-local-server   do not start a local server for the OAuth callback
-<a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a>      --no-save-tokens    do not save tokens to disk
-<a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a>      --scopes strings    comma-separated services to request tokens for: auth,transfer,groups,search,flows,compute,timers (default: all except timers)
+<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>As Python globus-cli does, the CLI logs in through a templated confidential
+<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>client of its own for the profile, made from the configured native client
+<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>the first time one is needed, and stores its credentials in
+<a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>~/.globus-cli/clients/&lt;profile&gt;.json. The tokens are issued to that client,
+<a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a>which also refreshes, revokes and introspects them. A login made as the
+<a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a>native client by an earlier version of the CLI keeps working until the next
+<a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a>'globus login', which logs in again through the templated client; 'session
+<a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a>show' and 'tokens introspect' need that. If GLOBUS_CLIENT_SECRET (or the
+<a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a>profile's client secret) is set, the configured client logs in instead.
+<a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a>
+<a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a>Usage:
+<a id="__codelineno-0-19" name="__codelineno-0-19" href="#__codelineno-0-19"></a>  globus login [flags]
+<a id="__codelineno-0-20" name="__codelineno-0-20" href="#__codelineno-0-20"></a>
+<a id="__codelineno-0-21" name="__codelineno-0-21" href="#__codelineno-0-21"></a>Flags:
+<a id="__codelineno-0-22" name="__codelineno-0-22" href="#__codelineno-0-22"></a>      --force             force login even if valid tokens exist
+<a id="__codelineno-0-23" name="__codelineno-0-23" href="#__codelineno-0-23"></a>      --no-browser        do not automatically open the browser
+<a id="__codelineno-0-24" name="__codelineno-0-24" href="#__codelineno-0-24"></a>      --no-local-server   do not start a local server for the OAuth callback
+<a id="__codelineno-0-25" name="__codelineno-0-25" href="#__codelineno-0-25"></a>      --no-save-tokens    do not save tokens to disk
+<a id="__codelineno-0-26" name="__codelineno-0-26" href="#__codelineno-0-26"></a>      --scopes strings    comma-separated services to request tokens for: auth,transfer,groups,search,flows,compute,timers (default: all except timers)
 </code></pre></div>
 <h2 id="globus-logout">globus logout<a class="headerlink" href="#globus-logout" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>Log out of the Globus CLI.
 <a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>
 <a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>This revokes every token the CLI holds for the current profile (login tokens
-<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>and any scoped consents, such as manage_projects or collection data access)
-<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>and removes them from local storage.
-<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>
-<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>Interactive sessions are asked to confirm; pass --yes to skip the prompt.
-<a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>If Globus Auth cannot be reached, logout is cancelled so the tokens can still
-<a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a>be revoked later; pass --ignore-errors to remove them locally anyway (then
-<a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a>rescind them at https://auth.globus.org/consents).
-<a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a>
-<a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a>Usage:
-<a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a>  globus logout [flags]
-<a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a>
-<a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a>Flags:
-<a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a>      --ignore-errors   Ignore any errors encountered during logout
-<a id="__codelineno-1-17" name="__codelineno-1-17" href="#__codelineno-1-17"></a>      --yes             Automatically say "yes" to all prompts
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>and any scoped consents, such as manage_projects or collection data access),
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>each as the client it was issued to, and removes them from local storage.
+<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>The CLI's templated client for the profile is kept.
+<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>
+<a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>Interactive sessions are asked to confirm; pass --yes to skip the prompt.
+<a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a>If Globus Auth cannot be reached, logout is cancelled so the tokens can still
+<a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a>be revoked later; pass --ignore-errors to remove them locally anyway (then
+<a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a>rescind them at https://auth.globus.org/consents).
+<a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a>
+<a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a>Usage:
+<a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a>  globus logout [flags]
+<a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a>
+<a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a>Flags:
+<a id="__codelineno-1-17" name="__codelineno-1-17" href="#__codelineno-1-17"></a>      --ignore-errors   Ignore any errors encountered during logout
+<a id="__codelineno-1-18" name="__codelineno-1-18" href="#__codelineno-1-18"></a>      --yes             Automatically say "yes" to all prompts
 </code></pre></div>
 <h2 id="globus-whoami">globus whoami<a class="headerlink" href="#globus-whoami" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>Display information for the currently logged-in user.
@@ -1789,10 +1800,21 @@
 </code></pre></div>
 <h2 id="globus-session-show">globus session show<a class="headerlink" href="#globus-session-show" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>Show the identities that have authenticated in your current Globus Auth
-<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>session and when each authenticated.
-<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>
-<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>Usage:
-<a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a>  globus session show [flags]
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>session and when each authenticated. The session is read by introspecting
+<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>your Auth token, after refreshing it if it has expired.
+<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>
+<a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a>Globus Auth only lets the confidential client a token was issued to
+<a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a>introspect it. As in Python globus-cli, 'globus login' logs in through a
+<a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a>templated confidential client that the CLI creates for the profile from its
+<a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a>native client, and stores in ~/.globus-cli/clients/&lt;profile&gt;.json; that client
+<a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a>introspects the tokens. A login made as the native client by an earlier
+<a id="__codelineno-6-10" name="__codelineno-6-10" href="#__codelineno-6-10"></a>version of the CLI cannot be introspected: run 'globus login' again. If
+<a id="__codelineno-6-11" name="__codelineno-6-11" href="#__codelineno-6-11"></a>GLOBUS_CLIENT_SECRET (or the profile's client secret) is set, the configured
+<a id="__codelineno-6-12" name="__codelineno-6-12" href="#__codelineno-6-12"></a>client logs in and introspects. A token Globus Auth reports as not active is
+<a id="__codelineno-6-13" name="__codelineno-6-13" href="#__codelineno-6-13"></a>an error.
+<a id="__codelineno-6-14" name="__codelineno-6-14" href="#__codelineno-6-14"></a>
+<a id="__codelineno-6-15" name="__codelineno-6-15" href="#__codelineno-6-15"></a>Usage:
+<a id="__codelineno-6-16" name="__codelineno-6-16" href="#__codelineno-6-16"></a>  globus session show [flags]
 </code></pre></div>
 <h2 id="globus-session-update">globus session update<a class="headerlink" href="#globus-session-update" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>Update your current CLI auth session by authenticating
@@ -1842,23 +1864,34 @@
 <div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>Introspect the current Globus Auth token.
 <a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>
 <a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a>This command shows detailed information about your current Auth access token
-<a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a>by introspecting it with Globus Auth.
+<a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a>by introspecting it with Globus Auth, after refreshing it if it has expired.
 <a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a>
-<a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a>Usage:
-<a id="__codelineno-9-7" name="__codelineno-9-7" href="#__codelineno-9-7"></a>  globus tokens introspect [flags]
+<a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a>Globus Auth only lets the confidential client a token was issued to
+<a id="__codelineno-9-7" name="__codelineno-9-7" href="#__codelineno-9-7"></a>introspect it. As in Python globus-cli, 'globus login' logs in through a
+<a id="__codelineno-9-8" name="__codelineno-9-8" href="#__codelineno-9-8"></a>templated confidential client that the CLI creates for the profile from its
+<a id="__codelineno-9-9" name="__codelineno-9-9" href="#__codelineno-9-9"></a>native client, and stores in ~/.globus-cli/clients/&lt;profile&gt;.json; that client
+<a id="__codelineno-9-10" name="__codelineno-9-10" href="#__codelineno-9-10"></a>introspects the tokens. A login made as the native client by an earlier
+<a id="__codelineno-9-11" name="__codelineno-9-11" href="#__codelineno-9-11"></a>version of the CLI cannot be introspected: run 'globus login' again. If
+<a id="__codelineno-9-12" name="__codelineno-9-12" href="#__codelineno-9-12"></a>GLOBUS_CLIENT_SECRET (or the profile's client secret) is set, the configured
+<a id="__codelineno-9-13" name="__codelineno-9-13" href="#__codelineno-9-13"></a>client logs in and introspects. A token Globus Auth reports as not active is
+<a id="__codelineno-9-14" name="__codelineno-9-14" href="#__codelineno-9-14"></a>an error.
+<a id="__codelineno-9-15" name="__codelineno-9-15" href="#__codelineno-9-15"></a>
+<a id="__codelineno-9-16" name="__codelineno-9-16" href="#__codelineno-9-16"></a>Usage:
+<a id="__codelineno-9-17" name="__codelineno-9-17" href="#__codelineno-9-17"></a>  globus tokens introspect [flags]
 </code></pre></div>
 <h2 id="globus-tokens-revoke">globus tokens revoke<a class="headerlink" href="#globus-tokens-revoke" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>Revoke Globus Auth tokens.
 <a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>
 <a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a>This command revokes the access token, refresh token, or all tokens for the
-<a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a>Auth resource server, invalidating them with Globus Auth. Use 'globus logout'
-<a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a>to revoke and remove tokens for every service.
-<a id="__codelineno-10-6" name="__codelineno-10-6" href="#__codelineno-10-6"></a>
-<a id="__codelineno-10-7" name="__codelineno-10-7" href="#__codelineno-10-7"></a>Usage:
-<a id="__codelineno-10-8" name="__codelineno-10-8" href="#__codelineno-10-8"></a>  globus tokens revoke [flags]
-<a id="__codelineno-10-9" name="__codelineno-10-9" href="#__codelineno-10-9"></a>
-<a id="__codelineno-10-10" name="__codelineno-10-10" href="#__codelineno-10-10"></a>Flags:
-<a id="__codelineno-10-11" name="__codelineno-10-11" href="#__codelineno-10-11"></a>      --type string   Token type to revoke (access, refresh, all) (default "access")
+<a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a>Auth resource server, invalidating them with Globus Auth, as the client they
+<a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a>were issued to. Use 'globus logout' to revoke and remove tokens for every
+<a id="__codelineno-10-6" name="__codelineno-10-6" href="#__codelineno-10-6"></a>service.
+<a id="__codelineno-10-7" name="__codelineno-10-7" href="#__codelineno-10-7"></a>
+<a id="__codelineno-10-8" name="__codelineno-10-8" href="#__codelineno-10-8"></a>Usage:
+<a id="__codelineno-10-9" name="__codelineno-10-9" href="#__codelineno-10-9"></a>  globus tokens revoke [flags]
+<a id="__codelineno-10-10" name="__codelineno-10-10" href="#__codelineno-10-10"></a>
+<a id="__codelineno-10-11" name="__codelineno-10-11" href="#__codelineno-10-11"></a>Flags:
+<a id="__codelineno-10-12" name="__codelineno-10-12" href="#__codelineno-10-12"></a>      --type string   Token type to revoke (access, refresh, all) (default "access")
 </code></pre></div>
 <h2 id="globus-tokens-show">globus tokens show<a class="headerlink" href="#globus-tokens-show" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>Show information about the stored Globus Auth tokens.
@@ -1876,22 +1909,28 @@
 <a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a>login is not possible. It provides a code to enter at a URL using another device
 <a id="__codelineno-12-5" name="__codelineno-12-5" href="#__codelineno-12-5"></a>with a web browser.
 <a id="__codelineno-12-6" name="__codelineno-12-6" href="#__codelineno-12-6"></a>
-<a id="__codelineno-12-7" name="__codelineno-12-7" href="#__codelineno-12-7"></a>Usage:
-<a id="__codelineno-12-8" name="__codelineno-12-8" href="#__codelineno-12-8"></a>  globus device [flags]
-<a id="__codelineno-12-9" name="__codelineno-12-9" href="#__codelineno-12-9"></a>
-<a id="__codelineno-12-10" name="__codelineno-12-10" href="#__codelineno-12-10"></a>Flags:
-<a id="__codelineno-12-11" name="__codelineno-12-11" href="#__codelineno-12-11"></a>      --no-save-tokens   do not save tokens to disk
-<a id="__codelineno-12-12" name="__codelineno-12-12" href="#__codelineno-12-12"></a>      --scopes strings   comma-separated list of scopes to request (default: all)
+<a id="__codelineno-12-7" name="__codelineno-12-7" href="#__codelineno-12-7"></a>Like 'globus login', it runs as the CLI's templated client for the profile
+<a id="__codelineno-12-8" name="__codelineno-12-8" href="#__codelineno-12-8"></a>(or, if GLOBUS_CLIENT_SECRET is set, the configured client), so the tokens are
+<a id="__codelineno-12-9" name="__codelineno-12-9" href="#__codelineno-12-9"></a>issued to that client.
+<a id="__codelineno-12-10" name="__codelineno-12-10" href="#__codelineno-12-10"></a>
+<a id="__codelineno-12-11" name="__codelineno-12-11" href="#__codelineno-12-11"></a>Usage:
+<a id="__codelineno-12-12" name="__codelineno-12-12" href="#__codelineno-12-12"></a>  globus device [flags]
+<a id="__codelineno-12-13" name="__codelineno-12-13" href="#__codelineno-12-13"></a>
+<a id="__codelineno-12-14" name="__codelineno-12-14" href="#__codelineno-12-14"></a>Flags:
+<a id="__codelineno-12-15" name="__codelineno-12-15" href="#__codelineno-12-15"></a>      --no-save-tokens   do not save tokens to disk
+<a id="__codelineno-12-16" name="__codelineno-12-16" href="#__codelineno-12-16"></a>      --scopes strings   comma-separated list of scopes to request (default: all)
 </code></pre></div>
 <h2 id="globus-refresh">globus refresh<a class="headerlink" href="#globus-refresh" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a>Refresh your Globus access tokens using the refresh token.
 <a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a>
 <a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a>This command refreshes the access token for the Auth resource server without
 <a id="__codelineno-13-4" name="__codelineno-13-4" href="#__codelineno-13-4"></a>requiring you to log in again, and stores the result. It requires a valid
-<a id="__codelineno-13-5" name="__codelineno-13-5" href="#__codelineno-13-5"></a>refresh token. (Service clients also refresh automatically on demand.)
-<a id="__codelineno-13-6" name="__codelineno-13-6" href="#__codelineno-13-6"></a>
-<a id="__codelineno-13-7" name="__codelineno-13-7" href="#__codelineno-13-7"></a>Usage:
-<a id="__codelineno-13-8" name="__codelineno-13-8" href="#__codelineno-13-8"></a>  globus refresh [flags]
+<a id="__codelineno-13-5" name="__codelineno-13-5" href="#__codelineno-13-5"></a>refresh token, and refreshes as the client the token was issued to: the CLI's
+<a id="__codelineno-13-6" name="__codelineno-13-6" href="#__codelineno-13-6"></a>templated client after a 'globus login' through it. (Service clients also
+<a id="__codelineno-13-7" name="__codelineno-13-7" href="#__codelineno-13-7"></a>refresh automatically on demand.)
+<a id="__codelineno-13-8" name="__codelineno-13-8" href="#__codelineno-13-8"></a>
+<a id="__codelineno-13-9" name="__codelineno-13-9" href="#__codelineno-13-9"></a>Usage:
+<a id="__codelineno-13-10" name="__codelineno-13-10" href="#__codelineno-13-10"></a>  globus refresh [flags]
 </code></pre></div>
 
 
@@ -1915,7 +1954,7 @@
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 6, 2026 22:13:17 UTC">December 6, 2026</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 7, 2026 05:57:54 UTC">December 7, 2026</span>
   </span>
 
     

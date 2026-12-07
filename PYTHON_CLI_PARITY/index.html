@@ -1684,12 +1684,24 @@ the login token (both live on <code>auth.globus.org</code>).</p>
 globus-cli 3.45.0 finds all 168 of its leaf commands in the Go CLI.</p>
 <p>Behavior gaps:</p>
 <ul>
-<li><strong><code>session show</code> with the default native client.</strong> Python creates a
-  templated confidential client to introspect tokens; the Go CLI needs
-  <code>GLOBUS_CLIENT_ID</code>/<code>GLOBUS_CLIENT_SECRET</code> (#69). <code>whoami
-  --linked-identities</code> reads userinfo <code>identity_set</code>, as Python does, and
-  works with the default client.</li>
+<li><strong>Logins made by earlier releases.</strong> Like Python, the Go CLI now logs in
+  through a per-profile templated confidential client
+  (<code>~/.globus-cli/clients/&lt;profile&gt;.json</code>, created from the configured native
+  client on first use): <code>login</code>, <code>session update</code>, <code>session consent</code> and the
+  scoped consents of the <code>project</code> and <code>collection</code> commands run Python's
+  confidential authorization-code flow as it (no PKCE, <code>access_type=offline</code>,
+  <code>prompt=login</code>, Basic auth on the code exchange), and each stored token is
+  refreshed, revoked and introspected as the client it was issued to (#69).
+  Python has no earlier login to carry over; the Go CLI's logins from before
+  this change were made as the native client, and keep refreshing and
+  revoking as it until the next <code>globus login</code>. Until then <code>session show</code> and
+  <code>tokens introspect</code> fail with a MissingLoginError telling the user to log
+  in again, and <code>globus login</code> does not report such a login as already done.
+  The Go CLI's <code>device</code> flow, which Python lacks, also runs as the templated
+  client. <code>logout --delete-client</code> deletes it after revoking the tokens,
+  where Python deletes it first.</li>
 </ul>
+<p><code>whoami --linked-identities</code> reads userinfo <code>identity_set</code>, as Python does.</p>
 <p>Upstream 3.40–3.45 changes already matched: <code>flows create/update
 --authentication-policy-id</code> (3.40), <code>session update --scope</code> (3.40),
 <code>api transfer</code> <code>/v0.10</code> prefixing with <code>/v2/</code> paths left alone (3.42),
@@ -1768,7 +1780,7 @@ addable if/when the SDK grows the corresponding field.</p>
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 6, 2026 22:13:17 UTC">December 6, 2026</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 7, 2026 05:57:54 UTC">December 7, 2026</span>
   </span>
 
     
