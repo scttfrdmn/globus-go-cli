@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.10.0-4] - 2026-12-06
+
+Python globus-cli 3.45.0 output and error parity: `-F json`, tables and
+records, Python's exception hooks and usage errors, login checks, and the
+templated client for `session show`/`tokens introspect`. Go SDK v4.10.0-6.
+
 ### Added
 - **`flows run resume` and `timer resume` check the inactive reason, and
   take `--skip-inactive-reason-check`** (#115). As in Python, they get the
