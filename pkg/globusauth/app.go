@@ -414,25 +414,23 @@ func scopedConfigAfterConsent(profile, clientID, clientSecret, resourceServer, s
 	return cfg, err
 }
 
-// ScopedClientConfig returns a *core.Config authorized for a dynamic
-// (resourceServer, scope) pair from the profile's stored tokens — used to build
-// a GCS CollectionClient. If no token is stored for that resource server and
-// allowConsent is true, it runs a consent login (the paste-code flow) to obtain
-// one; otherwise it returns an error advising the user to run the login. The
-// scope determines what the consent grants (an endpoint's manage_collections or
-// a collection's data_access).
-func ScopedClientConfig(ctx context.Context, profile, clientID, clientSecret, resourceServer, scope string, allowConsent bool) (*core.Config, error) {
-	return ScopedClientConfigWithNamespace(ctx, profile, clientID, clientSecret, resourceServer, scope, LoginNamespace, allowConsent)
-}
-
-// ScopedClientConfigWithNamespace is ScopedClientConfig with an explicit
-// token-storage namespace. This matters when a dynamic scope shares a
-// resource server with the standard login token (e.g. the auth.globus.org
-// manage_projects scope vs the login's openid/profile/email token): a
-// distinct namespace keeps them from overwriting each other and from
-// authorizing with the wrong token. The consent login runs as the client a
-// login runs as (see LoginClient), and the token refreshes as the client it
-// was issued to (see IssuingClient).
+// ScopedClientConfigWithNamespace returns a *core.Config authorized for a
+// dynamic (resourceServer, scope) pair from the profile's stored tokens in
+// namespace — used for the Go-only commands' consents, such as a project's
+// manage_projects or a collection's https scope. (The GCS and flow
+// consents of `globus login --gcs` and `--flow` are read with GCSConfig and
+// FlowConfig instead.) If no token is stored for that resource server and
+// allowConsent is true, it runs a consent login (the paste-code flow) to
+// obtain one; otherwise it returns an error advising the user to run the
+// login.
+//
+// The namespace matters when a dynamic scope shares a resource server with
+// the standard login token (e.g. the auth.globus.org manage_projects scope
+// vs the login's openid/profile/email token): a distinct namespace keeps
+// them from overwriting each other and from authorizing with the wrong
+// token. The consent login runs as the client a login runs as (see
+// LoginClient), and the token refreshes as the client it was issued to
+// (see IssuingClient).
 func ScopedClientConfigWithNamespace(ctx context.Context, profile, clientID, clientSecret, resourceServer, scope, namespace string, allowConsent bool) (*core.Config, error) {
 	cfg, found, err := scopedConfig(profile, clientID, clientSecret, resourceServer, scope, namespace)
 	if err != nil || found {

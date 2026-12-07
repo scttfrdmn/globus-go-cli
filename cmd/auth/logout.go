@@ -31,9 +31,10 @@ func LogoutCmd() *cobra.Command {
 		Short: "Logout of the Globus CLI",
 		Long: `Log out of the Globus CLI.
 
-This revokes every token the CLI holds for the current profile (login tokens
-and any scoped consents, such as manage_projects or collection data access),
-each as the client it was issued to, and removes them from local storage.
+This revokes every token the CLI holds for the current profile (login tokens,
+including those 'login --gcs' and 'login --flow' add, and any scoped
+consents, such as manage_projects or collection data access), each as the
+client it was issued to, and removes them from local storage.
 The CLI's templated client for the profile is kept.
 
 Interactive sessions are asked to confirm; pass --yes to skip the prompt.
@@ -90,6 +91,10 @@ func logout(cmd *cobra.Command, ignoreErrors, deleteClient bool) error {
 	defer cancel()
 
 	removed := 0
+	// A token stored in more than one namespace (such as the token of
+	// `login --gcs ENDPOINT_ID:COLLECTION_ID`, which the login namespace and
+	// the collection's both hold) is revoked once.
+	revoked := map[string]bool{}
 	for _, ns := range namespaces {
 		store, err := globusauth.NamespaceStore(profile, ns)
 		if err != nil {
@@ -107,12 +112,13 @@ func logout(cmd *cobra.Command, ignoreErrors, deleteClient bool) error {
 			for _, tok := range []struct{ kind, value string }{
 				{"access", td.AccessToken}, {"refresh", td.RefreshToken},
 			} {
-				if tok.value == "" {
+				if tok.value == "" || revoked[tok.value] {
 					continue
 				}
 				rerr := globusauth.RevokeToken(ctx, issuer, tok.value)
 				switch {
 				case rerr == nil:
+					revoked[tok.value] = true
 				case globusauth.IsNetworkError(rerr) && !ignoreErrors:
 					return fmt.Errorf("failed to reach Globus to revoke tokens; because they cannot be revoked, logout is cancelled (retry, or pass --ignore-errors): %w", rerr)
 				default:

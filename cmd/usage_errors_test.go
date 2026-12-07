@@ -91,6 +91,16 @@ func TestUsageErrors(t *testing.T) {
 		{[]string{"whoami", "x", "y"}, "Usage: globus whoami [OPTIONS]\n\nError: Got unexpected extra arguments (x y)\n"},
 		// A command with no Args validator takes what its Use names.
 		{[]string{"login", "x"}, "Usage: globus login [OPTIONS]\n\nError: Got unexpected extra argument (x)\n"},
+		// login's --gcs (Python's GCSEndpointType) and --flow (click.UUID).
+		{[]string{"login", "--gcs", "foo"}, "Usage: globus login [OPTIONS]\n\nError: Invalid value for '--gcs': Endpoint ID (foo) is not a valid UUID\n"},
+		{[]string{"login", "--gcs", "4c3a8d2e-5f61-4b7a-9e0c-2d1f3a4b5c6d:"},
+			"Usage: globus login [OPTIONS]\n\nError: Invalid value for '--gcs': Collection ID () is not a valid UUID\n"},
+		{[]string{"login", "--gcs", "a:b:c"},
+			"Usage: globus login [OPTIONS]\n\nError: Invalid value for '--gcs': Invalid GCS Specification. Must be supplied in the form <endpoint_id>[:<collection_id>]\n"},
+		{[]string{"login", "--flow", " nope "}, "Usage: globus login [OPTIONS]\n\nError: Invalid value for '--flow': 'nope' is not a valid UUID.\n"},
+		// session consent needs a scope, from SCOPES or an option.
+		{[]string{"session", "consent"},
+			"Usage: globus session consent [OPTIONS] [SCOPES]...\n\nError: You must provide either SCOPES or at least one scope-defining option.\n"},
 		// A required option.
 		{[]string{"group", "create", "-F", "json"}, "Usage: globus group create [OPTIONS]\n\nError: Missing option '--name'.\n"},
 		// Mutually exclusive options.

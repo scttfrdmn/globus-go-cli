@@ -16,8 +16,9 @@ import (
 // declare. Commands are named by their path below "globus". Commands the
 // Python CLI does not have, and requirements that depend on a command's
 // arguments (GCS endpoints and collections, a flow's own scope), are not
-// listed: those are checked when the command builds its client (see
-// globusauth.Authorizer).
+// listed: those are checked when the command builds its client, as
+// Python's get_gcs_client and get_specific_flow_client check them (see
+// globusauth.Authorizer, globusauth.GCSConfig and globusauth.FlowConfig).
 var pythonRequiredLogins = []struct {
 	services []globusauth.Service
 	commands []string

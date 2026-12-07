@@ -7,6 +7,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **`login --gcs ENDPOINT_ID[:COLLECTION_ID]`, `login --flow FLOW_ID` and
+  `session consent --timer-data-access COLLECTION_ID`, as in Python** (#120).
+  `--gcs` requests the endpoint's `manage_collections` scope, with a
+  dependent `data_access` scope on the mapped collection when one is given;
+  `--flow` requests the flow's `flow_<id>_user` scope. Both may be repeated,
+  and the login also requests the services' scopes. The tokens are stored,
+  and recorded as issued to the CLI's templated client, where the commands
+  read them, so `gcs`, `collection` and `api gcs` commands for the endpoint
+  ask for no other consent, and `logout` revokes and removes them. `login`
+  runs when any of them is missing; `--force` logs in again regardless, so
+  the `globus login --gcs ... --force` hint for a timed-out session works.
+  `--timer-data-access` requests Python's Timers scope with a dependent
+  Transfer scope carrying each collection's optional `data_access` scope;
+  like Python, `session consent` now also requests the Globus Auth login
+  scopes, and takes no SCOPES when an option gives one.
+
+### Changed
+- **GCS commands without the endpoint's consent fail as in Python** (#120).
+  `gcs`, `collection` and `api gcs` commands no longer start a consent login
+  on first use. Like Python's `get_gcs_client`, they fail with a
+  MissingLoginError: `Missing 'manage_collections' consent on an endpoint.`
+  (or `Missing 'data_access' consent on a mapped collection.`) and the
+  `globus login --gcs ENDPOINT_ID[:COLLECTION_ID]` command to run. Tokens
+  that earlier consents stored are still read.
+
 ## [4.10.0-4] - 2026-12-06
 
 Python globus-cli 3.45.0 output and error parity: `-F json`, tables and

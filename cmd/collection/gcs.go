@@ -25,8 +25,8 @@ func GCSCmd() *cobra.Command {
 Manager: collections, the endpoint itself and its roles, storage gateways, and
 user credentials.
 
-The endpoint's manage_collections consent is requested on first use (a
-paste-code login).`,
+Commands need the endpoint's manage_collections consent; grant it with
+'globus login --gcs ENDPOINT_ID'.`,
 	}
 
 	gcsCmd.AddCommand(

@@ -43,15 +43,25 @@ native client by an earlier version of the CLI keeps working until the next
 show' and 'tokens introspect' need that. If GLOBUS_CLIENT_SECRET (or the
 profile's client secret) is set, the configured client logs in instead.
 
+As in Python, --gcs and --flow add the consents that commands for a Globus
+Connect Server endpoint or a flow need: a GCS endpoint's manage_collections
+scope (with a dependent data_access scope on a mapped collection given as
+ENDPOINT_ID:COLLECTION_ID), and a flow's own scope. The login requests them
+with the services' scopes, and runs if any of them is missing. --force logs
+in again even if nothing is missing, which also re-authenticates, as a
+high-assurance collection whose session has timed out needs.
+
 Usage:
   globus login [flags]
 
 Flags:
-      --force             force login even if valid tokens exist
-      --no-browser        do not automatically open the browser
-      --no-local-server   do not start a local server for the OAuth callback
-      --no-save-tokens    do not save tokens to disk
-      --scopes strings    comma-separated services to request tokens for: auth,transfer,groups,search,flows,compute,timers (default: all except timers)
+      --flow UUID                             A flow ID, for which permissions will be requested. This option may be given multiple times.
+      --force                                 Do a fresh login, ignoring any existing credentials
+      --gcs <endpoint_id>[:<collection_id>]   A GCS Endpoint ID and optional GCS Mapped Collection ID (<endpoint_id>[:<collection_id>]). For each endpoint, a 'manage_collections' scope will be added with a dependent 'data_access' scope if the collection id is specified. This option may be given multiple times.
+      --no-browser                            do not automatically open the browser
+      --no-local-server                       do not start a local server for the OAuth callback
+      --no-save-tokens                        do not save tokens to disk
+      --scopes strings                        comma-separated services to request tokens for: auth,transfer,groups,search,flows,compute,timers (default: all except timers)
 ```
 
 ## globus logout
@@ -59,9 +69,10 @@ Flags:
 ```text
 Log out of the Globus CLI.
 
-This revokes every token the CLI holds for the current profile (login tokens
-and any scoped consents, such as manage_projects or collection data access),
-each as the client it was issued to, and removes them from local storage.
+This revokes every token the CLI holds for the current profile (login tokens,
+including those 'login --gcs' and 'login --flow' add, and any scoped
+consents, such as manage_projects or collection data access), each as the
+client it was issued to, and removes them from local storage.
 The CLI's templated client for the profile is kept.
 
 Interactive sessions are asked to confirm; pass --yes to skip the prompt.
@@ -152,8 +163,16 @@ Update your current CLI auth session by authenticating with a specific scope
 or set of scopes. Use this when a command needs a consent you have not yet
 granted (e.g. a collection's data_access scope).
 
+--timer-data-access COLLECTION_ID requests, as in Python, the Timers scope
+with a dependent Transfer scope that carries the collection's data_access
+scope, the consent a timer needs to transfer data on the collection. As in
+Python, the login also requests the Globus Auth login scopes.
+
 Usage:
-  globus session consent SCOPE [SCOPE...] [flags]
+  globus session consent [SCOPES]... [flags]
+
+Flags:
+      --timer-data-access stringArray   This is a shorthand for specifying a Globus Timer data_access scope, a type of consent needed for a timer to access certain collections.
 ```
 
 ## globus session show

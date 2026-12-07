@@ -54,6 +54,9 @@ type fakeAuth struct {
 	// grants lists the resource servers an authorization code grants
 	// tokens for, the first as the primary token.
 	grants []string
+	// grantScopes, if it has a resource server, is the scope granted for
+	// it instead of grantScope's.
+	grantScopes map[string]string
 	// tokenRequests records each token grant request.
 	tokenRequests []tokenRequest
 	n             int
@@ -82,8 +85,12 @@ func (f *fakeAuth) token(client, resourceServer, otherTokens string) string {
 	f.n++
 	at, rt := fmt.Sprintf("at-%d", f.n), fmt.Sprintf("rt-%d", f.n)
 	f.issuedTo[at], f.issuedTo[rt] = client, client
+	scope, ok := f.grantScopes[resourceServer]
+	if !ok {
+		scope = grantScope(resourceServer)
+	}
 	doc := fmt.Sprintf(`{"access_token": %q, "refresh_token": %q, "expires_in": 3600, "token_type": "Bearer",
-  "resource_server": %q, "scope": %q`, at, rt, resourceServer, grantScope(resourceServer))
+  "resource_server": %q, "scope": %q`, at, rt, resourceServer, scope)
 	if otherTokens != "" {
 		doc += `, "other_tokens": [` + otherTokens + `]`
 	}

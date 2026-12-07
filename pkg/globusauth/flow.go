@@ -149,9 +149,21 @@ func loginFlow(c Client) login.LoginFlowManager {
 // client they were issued to, and returns the resource servers of the
 // tokens stored.
 func interactiveLogin(ctx context.Context, profile, clientID, clientSecret, namespace string, scopes []string, sp *SessionParams) ([]string, error) {
-	c, err := LoginClient(ctx, profile, clientID, clientSecret)
+	c, tokens, err := runLoginFlow(ctx, profile, clientID, clientSecret, scopes, sp)
 	if err != nil {
 		return nil, err
+	}
+	return storeIssued(profile, namespace, c, tokens)
+}
+
+// runLoginFlow runs an interactive login for scopes, with the
+// session-enforcement parameters sp (if any), as the client a login runs as
+// (see LoginClient), and returns that client and the tokens Globus Auth
+// issued to it, one per resource server. It stores nothing.
+func runLoginFlow(ctx context.Context, profile, clientID, clientSecret string, scopes []string, sp *SessionParams) (Client, []*tokenstorage.TokenData, error) {
+	c, err := LoginClient(ctx, profile, clientID, clientSecret)
+	if err != nil {
+		return Client{}, nil, err
 	}
 	params := login.AuthParams{Scopes: scopes, RequestRefresh: true}
 	if sp != nil {
@@ -163,9 +175,9 @@ func interactiveLogin(ctx context.Context, profile, clientID, clientSecret, name
 	}
 	result, err := loginFlow(c).RunLoginFlow(ctx, params)
 	if err != nil {
-		return nil, err
+		return Client{}, nil, err
 	}
-	return storeIssued(profile, namespace, c, result.Tokens)
+	return c, result.Tokens, nil
 }
 
 // storeIssued stores tokens, which Globus Auth issued to issuer, under
@@ -195,23 +207,61 @@ func storeIssued(profile, namespace string, issuer Client, tokens []*tokenstorag
 // profile's login namespace with a record of the client they were issued
 // to.
 func Login(ctx context.Context, profile, clientID, clientSecret string, services ...Service) error {
+	return LoginWith(ctx, profile, clientID, clientSecret, services)
+}
+
+// LoginWith is Login with the dynamic requirements reqs too (`globus login
+// --gcs` and `--flow`): one interactive login requests the services'
+// scopes, then each requirement's scope, as Python's run_login_flow
+// requests its static and then its nonstatic requirements. As in Python,
+// every token is stored in the login namespace; a requirement's token is
+// also stored in each other namespace it lists, so each command that reads
+// it there finds it (see Requirement). Each namespace records the client
+// the tokens were issued to.
+func LoginWith(ctx context.Context, profile, clientID, clientSecret string, services []Service, reqs ...Requirement) error {
 	if len(services) == 0 {
 		services = DefaultLoginServices
 	}
 	var scopes []string
+	add := func(s string) {
+		if !slices.Contains(scopes, s) {
+			scopes = append(scopes, s)
+		}
+	}
 	for _, svc := range services {
 		info, ok := registry[svc]
 		if !ok {
 			return fmt.Errorf("unknown service %q", svc)
 		}
 		for _, s := range strings.Fields(info.scope) {
-			if !slices.Contains(scopes, s) {
-				scopes = append(scopes, s)
+			add(s)
+		}
+	}
+	for _, req := range reqs {
+		add(req.Scope)
+	}
+	c, tokens, err := runLoginFlow(ctx, profile, clientID, clientSecret, scopes, nil)
+	if err != nil {
+		return err
+	}
+	if _, err := storeIssued(profile, LoginNamespace, c, tokens); err != nil {
+		return err
+	}
+	for _, req := range reqs {
+		i := slices.IndexFunc(tokens, func(td *tokenstorage.TokenData) bool { return td.ResourceServer == req.ResourceServer })
+		if i < 0 {
+			return fmt.Errorf("Globus Auth returned no token for %s, which %s was requested for", req.ResourceServer, req.Scope)
+		}
+		for _, ns := range req.Namespaces {
+			if ns == LoginNamespace {
+				continue
+			}
+			if _, err := storeIssued(profile, ns, c, tokens[i:i+1]); err != nil {
+				return err
 			}
 		}
 	}
-	_, err := interactiveLogin(ctx, profile, clientID, clientSecret, LoginNamespace, scopes, nil)
-	return err
+	return nil
 }
 
 // SessionLogin runs the interactive login for the given scopes and

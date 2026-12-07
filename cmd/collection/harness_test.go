@@ -17,6 +17,7 @@ import (
 	"github.com/spf13/cobra"
 	"github.com/spf13/viper"
 
+	"github.com/scttfrdmn/globus-go-cli/pkg/globusauth"
 	"github.com/scttfrdmn/globus-go-sdk/v4/pkg/core"
 	"github.com/scttfrdmn/globus-go-sdk/v4/pkg/services/auth"
 	"github.com/scttfrdmn/globus-go-sdk/v4/pkg/services/gcs"
@@ -135,7 +136,14 @@ func newMockServices(t *testing.T) *mockServices {
 	getTransferClient = func(ctx context.Context) (*transfer.Client, error) {
 		return transfer.NewClient(ctx, &core.Config{BaseURL: transferSrv.URL, AccessToken: "test-token", Scopes: []string{"test"}})
 	}
-	newManagerClient = func(ctx context.Context, managerURL, endpointID, scope, namespace string) (*gcs.CollectionClient, error) {
+	newManagerClient = func(ctx context.Context, managerURL, endpointID, dataAccessCollectionID string) (*gcs.CollectionClient, error) {
+		// The scope and namespace globusauth.GCSConfig reads the token with.
+		var deps []string
+		if dataAccessCollectionID != "" {
+			deps = []string{dataAccessCollectionID}
+		}
+		scope := globusauth.GCSManageCollectionsScope(endpointID, deps...)
+		namespace := globusauth.GCSNamespace(dataAccessCollectionID)
 		m.managerCalls = append(m.managerCalls, managerCall{managerURL, endpointID, scope, namespace})
 		// The token names the namespace so tests can tell which consent
 		// authorized each GCS request.

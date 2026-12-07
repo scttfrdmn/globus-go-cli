@@ -188,7 +188,7 @@ PATH is joined onto the manager's API root, as in the Python CLI, so
 sends a GET request to https://GCS_MANAGER/api/endpoint.
 
 The request is authorized with the endpoint's manage_collections consent; if
-it has not been granted yet, you are asked to log in to grant it.
+it has not been granted yet, run 'globus login --gcs ENDPOINT_ID' to grant it.
 
 The response body is printed as-is. With -F json it is pretty-printed as
 JSON (null if the body is not JSON) and --jmespath applies to it. With -v,

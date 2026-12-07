@@ -78,8 +78,8 @@ Manage Globus Connect Server v5 resources through an endpoint's GCS
 Manager: collections, the endpoint itself and its roles, storage gateways, and
 user credentials.
 
-The endpoint's manage_collections consent is requested on first use (a
-paste-code login).
+Commands need the endpoint's manage_collections consent; grant it with
+'globus login --gcs ENDPOINT_ID'.
 
 Usage:
   globus gcs [command]
@@ -102,8 +102,9 @@ Manage Globus Connect Server v5 mapped and guest collections through the
 owning endpoint's GCS Manager.
 
 Commands that act on an existing collection take its COLLECTION_ID; the CLI
-looks up the collection's endpoint and GCS Manager URL from it. The endpoint's
-manage_collections consent is requested on first use (a paste-code login).
+looks up the collection's endpoint and GCS Manager URL from it. The commands
+need the endpoint's manage_collections consent; grant it with 'globus login
+--gcs ENDPOINT_ID'.
 
 For compatibility with earlier releases of this CLI, show, update, delete and
 cat also accept the owning ENDPOINT_ID before the COLLECTION_ID, and
@@ -179,8 +180,8 @@ COLLECTION_BASE_PATH, a file path on the mapped collection.
 Without --user-credential-id, the CLI selects your single User Credential on
 the mapped collection's storage gateway (narrowed by --local-username). For a
 non-high-assurance mapped collection, the endpoint's manage_collections consent
-must include data_access on the mapped collection; the CLI requests it on first
-use.
+must include data_access on the mapped collection; grant it with 'globus login
+--gcs ENDPOINT_ID:MAPPED_COLLECTION_ID'.
 
 Usage:
   globus gcs collection create guest MAPPED_COLLECTION_ID COLLECTION_BASE_PATH DISPLAY_NAME [flags]
@@ -756,8 +757,9 @@ Manage Globus Connect Server v5 mapped and guest collections through the
 owning endpoint's GCS Manager.
 
 Commands that act on an existing collection take its COLLECTION_ID; the CLI
-looks up the collection's endpoint and GCS Manager URL from it. The endpoint's
-manage_collections consent is requested on first use (a paste-code login).
+looks up the collection's endpoint and GCS Manager URL from it. The commands
+need the endpoint's manage_collections consent; grant it with 'globus login
+--gcs ENDPOINT_ID'.
 
 For compatibility with earlier releases of this CLI, show, update, delete and
 cat also accept the owning ENDPOINT_ID before the COLLECTION_ID, and
@@ -833,8 +835,8 @@ COLLECTION_BASE_PATH, a file path on the mapped collection.
 Without --user-credential-id, the CLI selects your single User Credential on
 the mapped collection's storage gateway (narrowed by --local-username). For a
 non-high-assurance mapped collection, the endpoint's manage_collections consent
-must include data_access on the mapped collection; the CLI requests it on first
-use.
+must include data_access on the mapped collection; grant it with 'globus login
+--gcs ENDPOINT_ID:MAPPED_COLLECTION_ID'.
 
 Usage:
   globus collection create guest MAPPED_COLLECTION_ID COLLECTION_BASE_PATH DISPLAY_NAME [flags]
