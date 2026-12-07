@@ -33,6 +33,16 @@ prints an authorization URL to open in your browser; after you consent, paste
 the resulting authorization code back into the CLI. Tokens are stored per
 resource server so each service is authorized independently.
 
+As Python globus-cli does, the CLI logs in through a templated confidential
+client of its own for the profile, made from the configured native client
+the first time one is needed, and stores its credentials in
+~/.globus-cli/clients/<profile>.json. The tokens are issued to that client,
+which also refreshes, revokes and introspects them. A login made as the
+native client by an earlier version of the CLI keeps working until the next
+'globus login', which logs in again through the templated client; 'session
+show' and 'tokens introspect' need that. If GLOBUS_CLIENT_SECRET (or the
+profile's client secret) is set, the configured client logs in instead.
+
 Usage:
   globus login [flags]
 
@@ -50,8 +60,9 @@ Flags:
 Log out of the Globus CLI.
 
 This revokes every token the CLI holds for the current profile (login tokens
-and any scoped consents, such as manage_projects or collection data access)
-and removes them from local storage.
+and any scoped consents, such as manage_projects or collection data access),
+each as the client it was issued to, and removes them from local storage.
+The CLI's templated client for the profile is kept.
 
 Interactive sessions are asked to confirm; pass --yes to skip the prompt.
 If Globus Auth cannot be reached, logout is cancelled so the tokens can still
@@ -150,14 +161,17 @@ Usage:
 ```text
 Show the identities that have authenticated in your current Globus Auth
 session and when each authenticated. The session is read by introspecting
-your Auth token.
+your Auth token, after refreshing it if it has expired.
 
-Globus Auth only lets a confidential client introspect tokens. If
+Globus Auth only lets the confidential client a token was issued to
+introspect it. As in Python globus-cli, 'globus login' logs in through a
+templated confidential client that the CLI creates for the profile from its
+native client, and stores in ~/.globus-cli/clients/<profile>.json; that client
+introspects the tokens. A login made as the native client by an earlier
+version of the CLI cannot be introspected: run 'globus login' again. If
 GLOBUS_CLIENT_SECRET (or the profile's client secret) is set, the configured
-client is used. Otherwise, as Python globus-cli does, the CLI creates a
-templated confidential client for the profile from its native client the first
-time one is needed, and stores its credentials in
-~/.globus-cli/clients/<profile>.json. 'globus logout' keeps it.
+client logs in and introspects. A token Globus Auth reports as not active is
+an error.
 
 Usage:
   globus session show [flags]
@@ -219,14 +233,17 @@ Use "globus tokens [command] --help" for more information about a command.
 Introspect the current Globus Auth token.
 
 This command shows detailed information about your current Auth access token
-by introspecting it with Globus Auth.
+by introspecting it with Globus Auth, after refreshing it if it has expired.
 
-Globus Auth only lets a confidential client introspect tokens. If
+Globus Auth only lets the confidential client a token was issued to
+introspect it. As in Python globus-cli, 'globus login' logs in through a
+templated confidential client that the CLI creates for the profile from its
+native client, and stores in ~/.globus-cli/clients/<profile>.json; that client
+introspects the tokens. A login made as the native client by an earlier
+version of the CLI cannot be introspected: run 'globus login' again. If
 GLOBUS_CLIENT_SECRET (or the profile's client secret) is set, the configured
-client is used. Otherwise, as Python globus-cli does, the CLI creates a
-templated confidential client for the profile from its native client the first
-time one is needed, and stores its credentials in
-~/.globus-cli/clients/<profile>.json. 'globus logout' keeps it.
+client logs in and introspects. A token Globus Auth reports as not active is
+an error.
 
 Usage:
   globus tokens introspect [flags]
@@ -238,8 +255,9 @@ Usage:
 Revoke Globus Auth tokens.
 
 This command revokes the access token, refresh token, or all tokens for the
-Auth resource server, invalidating them with Globus Auth. Use 'globus logout'
-to revoke and remove tokens for every service.
+Auth resource server, invalidating them with Globus Auth, as the client they
+were issued to. Use 'globus logout' to revoke and remove tokens for every
+service.
 
 Usage:
   globus tokens revoke [flags]
@@ -269,6 +287,10 @@ This method is useful for environments without a web browser or when browser-bas
 login is not possible. It provides a code to enter at a URL using another device
 with a web browser.
 
+Like 'globus login', it runs as the CLI's templated client for the profile
+(or, if GLOBUS_CLIENT_SECRET is set, the configured client), so the tokens are
+issued to that client.
+
 Usage:
   globus device [flags]
 
@@ -284,7 +306,9 @@ Refresh your Globus access tokens using the refresh token.
 
 This command refreshes the access token for the Auth resource server without
 requiring you to log in again, and stores the result. It requires a valid
-refresh token. (Service clients also refresh automatically on demand.)
+refresh token, and refreshes as the client the token was issued to: the CLI's
+templated client after a 'globus login' through it. (Service clients also
+refresh automatically on demand.)
 
 Usage:
   globus refresh [flags]

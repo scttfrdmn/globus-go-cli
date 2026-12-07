@@ -76,25 +76,26 @@ current profile, including when each expires and its scopes.`,
 
 // introspectClientHelp explains, in the help of the commands that introspect
 // tokens, which client authenticates the introspection.
-const introspectClientHelp = `Globus Auth only lets a confidential client introspect tokens. If
+const introspectClientHelp = `Globus Auth only lets the confidential client a token was issued to
+introspect it. As in Python globus-cli, 'globus login' logs in through a
+templated confidential client that the CLI creates for the profile from its
+native client, and stores in ~/.globus-cli/clients/<profile>.json; that client
+introspects the tokens. A login made as the native client by an earlier
+version of the CLI cannot be introspected: run 'globus login' again. If
 GLOBUS_CLIENT_SECRET (or the profile's client secret) is set, the configured
-client is used. Otherwise, as Python globus-cli does, the CLI creates a
-templated confidential client for the profile from its native client the first
-time one is needed, and stores its credentials in
-~/.globus-cli/clients/<profile>.json. 'globus logout' keeps it.`
+client logs in and introspects. A token Globus Auth reports as not active is
+an error.`
 
-// introspectToken introspects token with Globus Auth for the current profile.
-// Introspection must be authenticated by a confidential client: the configured
-// one if GLOBUS_CLIENT_SECRET (or the profile's client secret) is set, and
-// otherwise, as in Python globus-cli, the profile's templated client, which is
-// created from the configured native client on first use (see
-// globusauth.IntrospectToken).
-func introspectToken(ctx context.Context, token string, opts *auth.IntrospectOptions) (*auth.TokenIntrospection, error) {
+// introspectLogin introspects the current profile's stored Auth token as
+// the client it was issued to, refreshing it first if it has expired (see
+// globusauth.IntrospectLogin). A login that cannot be introspected, and a
+// token that is not active, are MissingLoginErrors.
+func introspectLogin(ctx context.Context, opts *auth.IntrospectOptions) (*auth.TokenIntrospection, error) {
 	clientCfg, err := config.LoadClientConfig()
 	if err != nil {
 		return nil, fmt.Errorf("failed to load client configuration: %w", err)
 	}
-	return globusauth.IntrospectToken(ctx, viper.GetString("profile"), clientCfg.ClientID, clientCfg.ClientSecret, token, opts)
+	return globusauth.IntrospectLogin(ctx, viper.GetString("profile"), clientCfg.ClientID, clientCfg.ClientSecret, globusauth.ServiceAuth, opts)
 }
 
 // tokensRevokeCmd returns the tokens revoke command
@@ -107,8 +108,9 @@ func tokensRevokeCmd() *cobra.Command {
 		Long: `Revoke Globus Auth tokens.
 
 This command revokes the access token, refresh token, or all tokens for the
-Auth resource server, invalidating them with Globus Auth. Use 'globus logout'
-to revoke and remove tokens for every service.`,
+Auth resource server, invalidating them with Globus Auth, as the client they
+were issued to. Use 'globus logout' to revoke and remove tokens for every
+service.`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			// Get the current profile
 			profile := viper.GetString("profile")
@@ -131,8 +133,13 @@ to revoke and remove tokens for every service.`,
 			if err != nil {
 				return fmt.Errorf("failed to load client configuration: %w", err)
 			}
+			// Revoke as the client the token was issued to.
+			issuer, err := globusauth.IssuingClient(profile, globusauth.LoginNamespace, td.ResourceServer, clientCfg.ClientID, clientCfg.ClientSecret)
+			if err != nil {
+				return err
+			}
 			revoke := func(token string) error {
-				return globusauth.RevokeToken(ctx, clientCfg.ClientID, clientCfg.ClientSecret, token)
+				return globusauth.RevokeToken(ctx, issuer, token)
 			}
 
 			switch tokenType {
@@ -173,7 +180,7 @@ func tokensIntrospectCmd() *cobra.Command {
 		Long: `Introspect the current Globus Auth token.
 
 This command shows detailed information about your current Auth access token
-by introspecting it with Globus Auth.
+by introspecting it with Globus Auth, after refreshing it if it has expired.
 
 ` + introspectClientHelp,
 		RunE: func(cmd *cobra.Command, args []string) error {
@@ -182,16 +189,11 @@ by introspecting it with Globus Auth.
 			profile := viper.GetString("profile")
 			fmt.Fprintf(out, "Using profile: %s\n", profile)
 
-			// Load the stored auth token.
-			td, err := globusauth.TokenFor(profile, globusauth.ServiceAuth)
-			if err != nil {
-				return fmt.Errorf("not logged in: %w", err)
-			}
-
 			ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 			defer cancel()
 
-			introspection, err := introspectToken(ctx, td.AccessToken, nil)
+			// Introspect the stored Auth token; an inactive one is an error.
+			introspection, err := introspectLogin(ctx, nil)
 			if err != nil {
 				return fmt.Errorf("failed to introspect token: %w", err)
 			}

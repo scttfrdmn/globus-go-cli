@@ -5,23 +5,31 @@ package globusauth
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
 	"path/filepath"
 	"runtime"
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/scttfrdmn/globus-go-sdk/v4/pkg/services/auth"
+	"github.com/scttfrdmn/globus-go-sdk/v4/pkg/tokenstorage"
+
+	"github.com/scttfrdmn/globus-go-cli/pkg/errhooks"
 )
 
 // fakeAuth is a mock Globus Auth serving the calls the templated client
-// makes: creating a native app instance, introspecting a token as a client,
-// and a client deleting itself.
+// makes: creating a native app instance, the token grants (authorization
+// code and refresh), introspecting a token as a client, and a client
+// deleting itself. Like Globus Auth, it reports a token as active only to
+// the client it was issued to, and refreshes a refresh token only for it.
 type fakeAuth struct {
 	t  *testing.T
 	mu sync.Mutex
@@ -41,6 +49,45 @@ type fakeAuth struct {
 	deleteStatus int
 	// rejectInstances makes Auth reject every instance's credentials.
 	rejectInstances bool
+	// issuedTo maps each token Auth issued to the client it issued it to.
+	issuedTo map[string]string
+	// grants lists the resource servers an authorization code grants
+	// tokens for, the first as the primary token.
+	grants []string
+	// tokenRequests records each token grant request.
+	tokenRequests []tokenRequest
+	n             int
+}
+
+// tokenRequest is a request to the token endpoint: its form, and its Basic
+// credentials if any.
+type tokenRequest struct {
+	form             url.Values
+	user, pass       string
+	hasBasic         bool
+	authorizationHdr string
+}
+
+// grantScope is the scope the fake grants for resourceServer.
+func grantScope(resourceServer string) string {
+	if svc, ok := serviceOf(resourceServer); ok {
+		return registry[svc].scope
+	}
+	return "scope-" + resourceServer
+}
+
+// token returns a token response document for resourceServer, issued to
+// client, with other_tokens (already encoded) if not empty.
+func (f *fakeAuth) token(client, resourceServer, otherTokens string) string {
+	f.n++
+	at, rt := fmt.Sprintf("at-%d", f.n), fmt.Sprintf("rt-%d", f.n)
+	f.issuedTo[at], f.issuedTo[rt] = client, client
+	doc := fmt.Sprintf(`{"access_token": %q, "refresh_token": %q, "expires_in": 3600, "token_type": "Bearer",
+  "resource_server": %q, "scope": %q`, at, rt, resourceServer, grantScope(resourceServer))
+	if otherTokens != "" {
+		doc += `, "other_tokens": [` + otherTokens + `]`
+	}
+	return doc + "}"
 }
 
 // newFakeAuth isolates HOME and points AuthBaseURL at a fresh fakeAuth that
@@ -51,7 +98,8 @@ func newFakeAuth(t *testing.T) *fakeAuth {
 	t.Setenv("HOME", home)
 	t.Setenv("USERPROFILE", home) // os.UserHomeDir on Windows
 
-	f := &fakeAuth{t: t, valid: map[string]string{"conf-id": "conf-secret"}}
+	f := &fakeAuth{t: t, valid: map[string]string{"conf-id": "conf-secret"}, issuedTo: map[string]string{},
+		grants: []string{"auth.globus.org", "transfer.api.globus.org"}}
 	srv := httptest.NewServer(http.HandlerFunc(f.serve))
 	t.Cleanup(srv.Close)
 	orig := AuthBaseURL
@@ -101,6 +149,48 @@ func (f *fakeAuth) serve(w http.ResponseWriter, r *http.Request) {
   "included": {"client_credential": {"id": "cred-%d", "name": "Auto-created at client creation",
   "client": %q, "secret": %q}}}`, newID, TemplatedClientName, body.Client.TemplateID, n, newID, newSecret)
 
+	case r.Method == http.MethodPost && r.URL.Path == "/v2/oauth2/token":
+		raw, _ := io.ReadAll(r.Body)
+		form, _ := url.ParseQuery(string(raw))
+		f.tokenRequests = append(f.tokenRequests, tokenRequest{form: form, user: id, pass: secret, hasBasic: hasBasic,
+			authorizationHdr: r.Header.Get("Authorization")})
+		client := form.Get("client_id")
+		if hasBasic {
+			if !f.accepts(id, secret, true) {
+				w.WriteHeader(http.StatusUnauthorized)
+				_, _ = io.WriteString(w, `{"error": "invalid_client"}`)
+				return
+			}
+			client = id
+		} else if form.Get("client_secret") != "" {
+			if f.valid[client] != form.Get("client_secret") {
+				w.WriteHeader(http.StatusUnauthorized)
+				_, _ = io.WriteString(w, `{"error": "invalid_client"}`)
+				return
+			}
+		}
+		switch form.Get("grant_type") {
+		case "authorization_code":
+			var others []string
+			for _, rs := range f.grants[1:] {
+				others = append(others, f.token(client, rs, ""))
+			}
+			_, _ = io.WriteString(w, f.token(client, f.grants[0], strings.Join(others, ", ")))
+		case "refresh_token":
+			if f.issuedTo[form.Get("refresh_token")] != client {
+				w.WriteHeader(http.StatusBadRequest)
+				_, _ = io.WriteString(w, `{"error": "invalid_grant"}`)
+				return
+			}
+			f.n++
+			at := fmt.Sprintf("at-%d", f.n)
+			f.issuedTo[at] = client
+			_, _ = fmt.Fprintf(w, `{"access_token": %q, "expires_in": 3600, "token_type": "Bearer"}`, at)
+		default:
+			f.t.Errorf("unexpected grant %q", form.Get("grant_type"))
+			w.WriteHeader(http.StatusBadRequest)
+		}
+
 	case r.Method == http.MethodPost && r.URL.Path == "/v2/oauth2/token/introspect":
 		f.introspectedBy = append(f.introspectedBy, id)
 		if !f.accepts(id, secret, hasBasic) {
@@ -108,7 +198,13 @@ func (f *fakeAuth) serve(w http.ResponseWriter, r *http.Request) {
 			_, _ = io.WriteString(w, `{"error": "invalid_client"}`)
 			return
 		}
-		_, _ = io.WriteString(w, `{"active": true, "client_id": "`+DefaultClientID+`", "sub": "user-1",
+		raw, _ := io.ReadAll(r.Body)
+		form, _ := url.ParseQuery(string(raw))
+		if f.issuedTo[form.Get("token")] != id {
+			_, _ = io.WriteString(w, `{"active": false}`)
+			return
+		}
+		_, _ = io.WriteString(w, `{"active": true, "client_id": "`+id+`", "sub": "user-1",
   "session_info": {"session_id": "sess-1", "authentications": {"user-1": {"auth_time": 1700000000, "amr": ["mfa"]}}}}`)
 
 	case r.Method == http.MethodDelete && strings.HasPrefix(r.URL.Path, "/v2/api/clients/"):
@@ -134,7 +230,7 @@ func (f *fakeAuth) serve(w http.ResponseWriter, r *http.Request) {
 }
 
 // storedRecord reads the profile's templated-client file as JSON.
-func storedRecord(t *testing.T, profile string) map[string]string {
+func storedRecord(t *testing.T, profile string) map[string]any {
 	t.Helper()
 	path, err := templatedClientPath(profile)
 	if err != nil {
@@ -144,11 +240,46 @@ func storedRecord(t *testing.T, profile string) map[string]string {
 	if err != nil {
 		t.Fatalf("templated client file: %v", err)
 	}
-	var doc map[string]string
+	var doc map[string]any
 	if err := json.Unmarshal(raw, &doc); err != nil {
 		t.Fatalf("templated client file is not JSON: %v", err)
 	}
 	return doc
+}
+
+// storeLoginToken stores the default profile's token for svc in the login
+// namespace: access token at and refresh token rt, granted the service's
+// login scopes, expiring at expires.
+func storeLoginToken(t *testing.T, svc Service, at, rt string, expires time.Time) {
+	t.Helper()
+	store, err := Store("")
+	if err != nil {
+		t.Fatal(err)
+	}
+	info := registry[svc]
+	if err := store.Store(&tokenstorage.TokenData{ResourceServer: info.resourceServer, Scope: info.scope,
+		AccessToken: at, RefreshToken: rt, ExpiresAt: expires, TokenType: "Bearer"}); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// issueToTemplatedClient creates the default profile's templated client
+// and records it as the client the login token for each service was issued
+// to, as a login through it would. It returns the client.
+func issueToTemplatedClient(t *testing.T, services ...Service) Client {
+	t.Helper()
+	c, err := LoginClient(context.Background(), "", "", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var rss []string
+	for _, svc := range services {
+		rss = append(rss, registry[svc].resourceServer)
+	}
+	if err := recordIssuer("", LoginNamespace, c, rss); err != nil {
+		t.Fatal(err)
+	}
+	return c
 }
 
 func TestTemplatedClientCreatedOnceThenReused(t *testing.T) {
@@ -176,7 +307,7 @@ func TestTemplatedClientCreatedOnceThenReused(t *testing.T) {
 		t.Errorf("the create request must carry no Authorization header")
 	}
 
-	want := map[string]string{"client_id": id, "client_secret": secret, "template_id": DefaultClientID}
+	want := map[string]any{"client_id": id, "client_secret": secret, "template_id": DefaultClientID}
 	if got := storedRecord(t, ""); fmt.Sprint(got) != fmt.Sprint(want) {
 		t.Errorf("stored %v, want %v", got, want)
 	}
@@ -263,9 +394,11 @@ func TestTemplatedClientReplacesUnusableFile(t *testing.T) {
 	}
 }
 
-func TestIntrospectTokenWithSecretUsesConfiguredClient(t *testing.T) {
+func TestIntrospectLoginWithSecretUsesConfiguredClient(t *testing.T) {
 	f := newFakeAuth(t)
-	res, err := IntrospectToken(context.Background(), "", "conf-id", "conf-secret", "at-auth", nil)
+	storeLoginToken(t, ServiceAuth, "at-auth", "rt-auth", time.Now().Add(time.Hour))
+	f.issuedTo["at-auth"] = "conf-id"
+	res, err := IntrospectLogin(context.Background(), "", "conf-id", "conf-secret", ServiceAuth, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -283,11 +416,14 @@ func TestIntrospectTokenWithSecretUsesConfiguredClient(t *testing.T) {
 	}
 }
 
-func TestIntrospectTokenWithoutSecretUsesTemplatedClient(t *testing.T) {
+func TestIntrospectLoginUsesIssuingTemplatedClient(t *testing.T) {
 	f := newFakeAuth(t)
 	ctx := context.Background()
+	storeLoginToken(t, ServiceAuth, "at-auth", "rt-auth", time.Now().Add(time.Hour))
+	c := issueToTemplatedClient(t, ServiceAuth)
+	f.issuedTo["at-auth"] = c.ID
 	for range 2 {
-		res, err := IntrospectToken(ctx, "", "", "", "at-auth", &auth.IntrospectOptions{Include: "session_info"})
+		res, err := IntrospectLogin(ctx, "", "", "", ServiceAuth, &auth.IntrospectOptions{Include: "session_info"})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -301,52 +437,123 @@ func TestIntrospectTokenWithoutSecretUsesTemplatedClient(t *testing.T) {
 	if strings.Join(f.introspectedBy, ",") != "instance-1,instance-1" {
 		t.Errorf("introspected by %v", f.introspectedBy)
 	}
-}
-
-func TestIntrospectTokenReplacesRejectedClient(t *testing.T) {
-	f := newFakeAuth(t)
-	// A stored instance that Auth no longer knows (e.g. Globus deleted it).
-	if err := saveTemplatedClient("", &templatedClientRecord{ClientID: "stale", ClientSecret: "stale-secret", TemplateID: DefaultClientID}); err != nil {
+	// The issuing client wins over a configured secret.
+	if _, err := IntrospectLogin(ctx, "", "conf-id", "conf-secret", ServiceAuth, nil); err != nil {
 		t.Fatal(err)
 	}
-	res, err := IntrospectToken(context.Background(), "", "", "", "at-auth", nil)
+	if got := f.introspectedBy[len(f.introspectedBy)-1]; got != "instance-1" {
+		t.Errorf("with a configured secret, introspected by %s; want the issuing instance-1", got)
+	}
+}
+
+// TestIntrospectLoginLegacyProfile checks that a login made as the native
+// client is a MissingLoginError telling the user to log in again, with no
+// request to Auth, whether or not a templated client is stored.
+func TestIntrospectLoginLegacyProfile(t *testing.T) {
+	f := newFakeAuth(t)
+	storeLoginToken(t, ServiceAuth, "at-auth", "rt-auth", time.Now().Add(time.Hour))
+	f.issuedTo["at-auth"] = DefaultClientID
+	check := func(when string) {
+		t.Helper()
+		_, err := IntrospectLogin(context.Background(), "", "", "", ServiceAuth, nil)
+		var mle *errhooks.MissingLoginError
+		if !errors.As(err, &mle) {
+			t.Fatalf("%s: got %v; want a MissingLoginError", when, err)
+		}
+		for _, want := range []string{"native client", "Log in again to enable introspection", "Please run:\n\n  globus login\n"} {
+			if !strings.Contains(mle.Message, want) {
+				t.Errorf("%s: message %q lacks %q", when, mle.Message, want)
+			}
+		}
+		if len(f.introspectedBy) != 0 || len(f.tokenRequests) != 0 {
+			t.Errorf("%s: introspected %v, token requests %d; want no request", when, f.introspectedBy, len(f.tokenRequests))
+		}
+	}
+	check("no templated client")
+	if len(f.templates) != 0 {
+		t.Errorf("a legacy profile must not create a templated client")
+	}
+	// A templated client the previous version created only to introspect.
+	if _, _, err := TemplatedClient(context.Background(), "", ""); err != nil {
+		t.Fatal(err)
+	}
+	check("unused templated client")
+}
+
+func TestIntrospectLoginInactiveTokenIsError(t *testing.T) {
+	f := newFakeAuth(t)
+	storeLoginToken(t, ServiceAuth, "at-auth", "rt-auth", time.Now().Add(time.Hour))
+	issueToTemplatedClient(t, ServiceAuth)
+	f.issuedTo["at-auth"] = "someone-else" // e.g. revoked, or another client's
+	res, err := IntrospectLogin(context.Background(), "", "", "", ServiceAuth, nil)
+	var mle *errhooks.MissingLoginError
+	if !errors.As(err, &mle) || res != nil {
+		t.Fatalf("got %+v, %v; want a MissingLoginError", res, err)
+	}
+	if !strings.Contains(mle.Message, "Globus Auth reports that your Globus Auth token is not active.") ||
+		!strings.Contains(mle.Message, "globus login --force") {
+		t.Errorf("message = %q", mle.Message)
+	}
+}
+
+func TestIntrospectLoginRefreshesExpiredToken(t *testing.T) {
+	f := newFakeAuth(t)
+	storeLoginToken(t, ServiceAuth, "at-old", "rt-auth", time.Now().Add(-time.Minute))
+	c := issueToTemplatedClient(t, ServiceAuth)
+	f.issuedTo["rt-auth"] = c.ID
+	if _, err := IntrospectLogin(context.Background(), "", "", "", ServiceAuth, nil); err != nil {
+		t.Fatal(err)
+	}
+	if len(f.tokenRequests) != 1 || f.tokenRequests[0].user != c.ID {
+		t.Fatalf("token requests %+v; want one refresh as %s", f.tokenRequests, c.ID)
+	}
+	td, err := TokenFor("", ServiceAuth)
 	if err != nil {
-		t.Fatalf("expected a retry with a new instance, got %v", err)
+		t.Fatal(err)
 	}
-	if !res.Active {
-		t.Error("expected an active token")
+	if td.AccessToken != "at-1" || td.RefreshToken != "rt-auth" || td.IsExpired() {
+		t.Errorf("stored %+v; want the refreshed access token, the same refresh token", td)
 	}
+}
+
+func TestIntrospectLoginReplacesRejectedClient(t *testing.T) {
+	f := newFakeAuth(t)
+	storeLoginToken(t, ServiceAuth, "at-auth", "rt-auth", time.Now().Add(time.Hour))
+	// A stored instance that Auth no longer knows (e.g. Globus deleted it),
+	// which issued the token.
+	if err := saveTemplatedClient("", &templatedClientRecord{ClientID: "stale", ClientSecret: "stale-secret", TemplateID: DefaultClientID,
+		Issued: map[string][]string{LoginNamespace: {"auth.globus.org"}}}); err != nil {
+		t.Fatal(err)
+	}
+	f.issuedTo["at-auth"] = "stale"
+	_, err := IntrospectLogin(context.Background(), "", "", "", ServiceAuth, nil)
 	if strings.Join(f.introspectedBy, ",") != "stale,instance-1" {
 		t.Errorf("introspected by %v; want stale then instance-1", f.introspectedBy)
 	}
-	if got := storedRecord(t, ""); got["client_id"] != "instance-1" {
-		t.Errorf("stored %v; want the new instance", got)
+	// The new instance cannot see the old one's token: that is an error,
+	// not an empty result.
+	var mle *errhooks.MissingLoginError
+	if !errors.As(err, &mle) || !strings.Contains(mle.Message, "not active") {
+		t.Errorf("got %v; want the inactive-token MissingLoginError", err)
+	}
+	if got := storedRecord(t, ""); got["client_id"] != "instance-1" || got["issued"] != nil {
+		t.Errorf("stored %v; want the new instance, with no tokens issued to it", got)
 	}
 }
 
-func TestIntrospectTokenRetriesOnlyOnce(t *testing.T) {
+func TestIntrospectLoginRetriesOnlyOnce(t *testing.T) {
 	f := newFakeAuth(t)
 	f.rejectInstances = true
-	if err := saveTemplatedClient("", &templatedClientRecord{ClientID: "stale", ClientSecret: "stale-secret", TemplateID: DefaultClientID}); err != nil {
+	storeLoginToken(t, ServiceAuth, "at-auth", "rt-auth", time.Now().Add(time.Hour))
+	if err := saveTemplatedClient("", &templatedClientRecord{ClientID: "stale", ClientSecret: "stale-secret", TemplateID: DefaultClientID,
+		Issued: map[string][]string{LoginNamespace: {"auth.globus.org"}}}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := IntrospectToken(context.Background(), "", "", "", "at-auth", nil); err == nil {
-		t.Fatal("expected the retry's 401 to be returned")
+	if _, err := IntrospectLogin(context.Background(), "", "", "", ServiceAuth, nil); err == nil || !isClientRejected(err) {
+		t.Fatalf("got %v; want the retry's 401", err)
 	}
 	if len(f.templates) != 1 || len(f.introspectedBy) != 2 {
 		t.Errorf("created %d instances, introspected %d times; want 1 and 2", len(f.templates), len(f.introspectedBy))
-	}
-
-	// A just-created instance that is rejected is not replaced again.
-	f.introspectedBy, f.templates = nil, nil
-	if err := RemoveTemplatedClient(""); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := IntrospectToken(context.Background(), "", "", "", "at-auth", nil); err == nil {
-		t.Fatal("expected a 401")
-	}
-	if len(f.templates) != 1 || len(f.introspectedBy) != 1 {
-		t.Errorf("created %d instances, introspected %d times; want 1 and 1", len(f.templates), len(f.introspectedBy))
 	}
 }
 

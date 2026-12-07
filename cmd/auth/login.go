@@ -32,7 +32,17 @@ func LoginCmd() *cobra.Command {
 This command runs the OAuth2 authorization-code flow with Globus Auth. It
 prints an authorization URL to open in your browser; after you consent, paste
 the resulting authorization code back into the CLI. Tokens are stored per
-resource server so each service is authorized independently.`,
+resource server so each service is authorized independently.
+
+As Python globus-cli does, the CLI logs in through a templated confidential
+client of its own for the profile, made from the configured native client
+the first time one is needed, and stores its credentials in
+~/.globus-cli/clients/<profile>.json. The tokens are issued to that client,
+which also refreshes, revokes and introspects them. A login made as the
+native client by an earlier version of the CLI keeps working until the next
+'globus login', which logs in again through the templated client; 'session
+show' and 'tokens introspect' need that. If GLOBUS_CLIENT_SECRET (or the
+profile's client secret) is set, the configured client logs in instead.`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return login(cmd)
 		},
@@ -48,9 +58,9 @@ resource server so each service is authorized independently.`,
 	return loginCmd
 }
 
-// login handles the login command using the v4 SDK's GlobusApp
-// (globusauth.NewApp), which runs the OAuth2 authorization-code flow and stores
-// one token per resource server.
+// login handles the login command with globusauth.Login, which runs the
+// OAuth2 authorization-code flow as the profile's templated client (or the
+// configured confidential client) and stores one token per resource server.
 func login(cmd *cobra.Command) error {
 	profile := viper.GetString("profile")
 	fmt.Printf("Using profile: %s\n", profile)
@@ -83,18 +93,14 @@ func login(cmd *cobra.Command) error {
 
 	// Already-logged-in short-circuit: unless --force is given, do nothing if
 	// every requested service has a stored token granted all of its login
-	// scopes. A login from before a scope was added (such as Auth's
-	// view_identity_set) runs again, as in the Python CLI.
-	if !forceLogin && globusauth.HasLogin(profile, services...) {
+	// scopes and issued to the client this login would run as. A login from
+	// before a scope was added (such as Auth's view_identity_set), or made as
+	// the native client before the CLI logged in through its templated
+	// client, runs again, as in the Python CLI.
+	if !forceLogin && globusauth.HasReusableLogin(profile, clientCfg.ClientSecret, services...) {
 		fmt.Println("You are already logged in. Use --force to log in again.")
 		return nil
 	}
-
-	userApp, err := globusauth.NewApp(profile, clientCfg.ClientID, clientCfg.ClientSecret, services...)
-	if err != nil {
-		return fmt.Errorf("failed to initialize login: %w", err)
-	}
-	defer userApp.Close()
 
 	fmt.Println()
 	fmt.Println("You will be prompted to open a URL in your browser, authenticate,")
@@ -108,7 +114,7 @@ func login(cmd *cobra.Command) error {
 	_ = noLocalServer
 	_ = noOpenBrowser
 
-	if err := userApp.Login(context.Background()); err != nil {
+	if err := globusauth.Login(context.Background(), profile, clientCfg.ClientID, clientCfg.ClientSecret, services...); err != nil {
 		return fmt.Errorf("login failed: %w", err)
 	}
 

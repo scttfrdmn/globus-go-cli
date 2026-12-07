@@ -251,6 +251,8 @@ func TestHookOrder(t *testing.T) {
 			"json_error_handler"},
 		{"internal requirements", "json", timerReqs, "handle_internal_auth_requirements"},
 		{"missing login, also with -F json", "json", fmt.Errorf("x: %w", NewMissingLoginError("m", "globus login")), "missing_login_error_hook"},
+		{"a missing login an authorizer found", "text", fmt.Errorf("x: %w", &core.NetworkError{Operation: "get_auth_header",
+			Err: NewMissingLoginError("Missing login for Globus Transfer.", "globus login")}), "missing_login_error_hook"},
 		{"wrong entity type", "text", &WrongEntityTypeError{}, "wrong_endpoint_type_error_hook"},
 		{"Auth UNAUTHORIZED", "text", sdkError(t, authHost, "/v2/oauth2/userinfo", jsonResponse(http.StatusUnauthorized, authUnauthorized)), "authapi_unauthenticated_hook"},
 		{"Auth invalid_grant", "text", sdkError(t, authHost, "/v2/oauth2/token", jsonResponse(http.StatusBadRequest, `{"errors": [{"detail": "invalid_grant"}]}`)), "invalidrefresh_hook"},

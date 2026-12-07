@@ -19,23 +19,47 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   timer inactive for auth requirements) and prints the service's message,
   or with `-F json` its response, instead of a "Timer resumed successfully!"
   summary.
+- **The CLI logs in through a templated client, as Python does** (#69).
+  With no client secret configured, `login`, `session update`, `session
+  consent`, the consents the `project` and `collection` commands ask for,
+  and `device` run as a per-profile templated confidential client (a native
+  app instance named "Globus CLI", made from the configured native client),
+  created the first time one is needed. As in Python's confidential flow,
+  the authorize URL has no PKCE challenge and carries `access_type=offline`
+  and `prompt=login`, and the code is exchanged with HTTP Basic auth. The
+  client's ID, secret and template are stored in
+  `~/.globus-cli/clients/<profile>.json` (mode 0600), outside the tokens
+  directory that `cli-profile-list` reads, with the resource servers, per
+  token namespace, whose stored tokens were issued to it. Every stored token
+  is refreshed (by any command and by `refresh`), revoked (`logout`, `tokens
+  revoke`) and introspected as the client it was issued to, and refreshed
+  tokens are now stored. A stored client made from a different
+  `GLOBUS_CLIENT_ID` is replaced. With `GLOBUS_CLIENT_SECRET` set, the
+  configured client logs in as before; it now refreshes with HTTP Basic
+  auth, as Python's confidential clients do.
 - **`session show` and `tokens introspect` work with the default native
-  client** (#69). Token introspection needs a confidential client, so, like
-  Python globus-cli, the CLI now creates a per-profile templated confidential
-  client (a native app instance named "Globus CLI", made from the configured
-  native client) the first time one is needed. Its ID, secret and template
-  are stored in `~/.globus-cli/clients/<profile>.json` (mode 0600), outside
-  the tokens directory that `cli-profile-list` reads. A stored client made
-  from a different `GLOBUS_CLIENT_ID` is replaced, and one Globus Auth
-  rejects (HTTP 401) is replaced and the call retried once. With
-  `GLOBUS_CLIENT_SECRET` set, the configured client introspects, as before.
-  Login, refresh and revocation still use the native client.
+  client** (#69): they introspect as the client the tokens were issued to,
+  after refreshing an expired access token, as Python's `session show` does.
+  A login made by an earlier release, as the native client, keeps refreshing
+  and revoking as that client, but cannot be introspected: both commands
+  print `MissingLoginError: Your login cannot be introspected: its tokens
+  were issued to the CLI's native client. Log in again to enable
+  introspection.` and `Please run: globus login` (exit status 4), and
+  `globus login` no longer reports such a login as already logged in. A
+  token Auth reports as not active (`{"active": false}`) is a
+  MissingLoginError suggesting `globus login --force`, never an empty session
+  or token. If Auth rejects the templated client (HTTP 401) while
+  introspecting, a new one is created and the call retried once; while
+  refreshing, the client is forgotten and the command fails with Python's
+  `MissingLoginError: Missing login for ...`, so `globus login` creates a new
+  one.
 - `logout --delete-client` (hidden, as in Python) also deletes the templated
-  client at Globus Auth, authenticated as itself, and removes its stored
-  credentials. Plain `logout` keeps it. If Auth cannot delete it, logout fails
-  and keeps the credentials, unless `--ignore-errors` is given, which warns
-  and removes them anyway. It does nothing when no templated client is
-  stored or a client secret is configured.
+  client at Globus Auth, authenticated as itself, after revoking the tokens,
+  and removes its stored credentials. Plain `logout` keeps it. If Auth cannot
+  delete it, logout fails and keeps the credentials, unless
+  `--ignore-errors` is given, which warns and removes them anyway. It does
+  nothing when no templated client is stored or a client secret is
+  configured. `logout --yes` skips the confirmation prompt, as before.
 
 ### Changed
 - **Usage errors print and exit as Python's** (#122): an unknown or invalid

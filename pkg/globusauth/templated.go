@@ -16,6 +16,8 @@ import (
 	"github.com/scttfrdmn/globus-go-sdk/v4/pkg/authorizers"
 	"github.com/scttfrdmn/globus-go-sdk/v4/pkg/core"
 	"github.com/scttfrdmn/globus-go-sdk/v4/pkg/services/auth"
+
+	"github.com/scttfrdmn/globus-go-cli/pkg/errhooks"
 )
 
 // TemplatedClientName is the name given to the native app instance the CLI
@@ -25,11 +27,14 @@ const TemplatedClientName = "Globus CLI"
 // templatedClientRecord is the on-disk form of a profile's templated client
 // (~/.globus-cli/clients/<profile>.json). TemplateID records the native
 // client the instance was created from, so a change of GLOBUS_CLIENT_ID makes
-// a new instance instead of reusing one with a different parent.
+// a new instance instead of reusing one with a different parent. Issued
+// lists, by token namespace, the resource servers whose stored tokens a
+// login through the instance was issued (see IssuingClient).
 type templatedClientRecord struct {
-	ClientID     string `json:"client_id"`
-	ClientSecret string `json:"client_secret"`
-	TemplateID   string `json:"template_id"`
+	ClientID     string              `json:"client_id"`
+	ClientSecret string              `json:"client_secret"`
+	TemplateID   string              `json:"template_id"`
+	Issued       map[string][]string `json:"issued,omitempty"`
 }
 
 // templatedClientPath returns the profile's templated-client file,
@@ -254,37 +259,92 @@ func introspectAs(ctx context.Context, id, secret, token string, opts *auth.Intr
 	return client.IntrospectToken(ctx, token, opts)
 }
 
-// IntrospectToken introspects token at Globus Auth
-// (POST /v2/oauth2/token/introspect). Introspection must be authenticated by
-// a confidential client: with a clientSecret, the request authenticates as
-// clientID, as before; without one, it authenticates as the profile's
-// templated client (see TemplatedClient), made from clientID as the template
-// and created on first use. If Auth rejects a stored templated client with
-// HTTP 401 (for example, Globus deleted an unused instance), IntrospectToken
-// forgets it, creates a new one and tries once more.
-func IntrospectToken(ctx context.Context, profile, clientID, clientSecret, token string, opts *auth.IntrospectOptions) (*auth.TokenIntrospection, error) {
+// errNotIntrospectable returns the MissingLoginError for a login whose
+// tokens were issued to a native client: Globus Auth lets only the confidential
+// client a token was issued to introspect it, so the user must log in
+// again, through the templated client.
+func errNotIntrospectable() error {
+	return errhooks.NewMissingLoginError(
+		"Your login cannot be introspected: its tokens were issued to the CLI's native client. "+
+			"Log in again to enable introspection.",
+		"globus login")
+}
+
+// errInactiveToken returns the MissingLoginError for a token that Globus
+// Auth introspects as not active: revoked, expired, or issued to another
+// client. A plain `globus login` would keep the stored login, hence
+// --force.
+func errInactiveToken(resourceServer string) error {
+	name := resourceServer
+	if svc, ok := serviceOf(resourceServer); ok {
+		name = registry[svc].niceName
+	}
+	return errhooks.NewMissingLoginError(
+		fmt.Sprintf("Globus Auth reports that your %s token is not active.", name),
+		"globus login --force")
+}
+
+// IntrospectLogin introspects the profile's stored login token for svc at
+// Globus Auth (POST /v2/oauth2/token/introspect) as the client it was
+// issued to (see IssuingClient), which must be a confidential client: the
+// profile's templated client after a login through it, or the configured
+// client if clientSecret is set. As Python's session show does, it first
+// refreshes the access token if it has expired.
+//
+// The errors are MissingLoginErrors (see errhooks) for: no stored login; a
+// token issued to a native client (a login from before the CLI logged in
+// through its templated client), with no request made; a templated client
+// that Auth rejects while refreshing; and a token Auth reports as not
+// active, which is never returned as an empty result. If Auth rejects the
+// templated client (HTTP 401) while introspecting, IntrospectLogin forgets
+// it, creates a new one and tries once more.
+func IntrospectLogin(ctx context.Context, profile, clientID, clientSecret string, svc Service, opts *auth.IntrospectOptions) (*auth.TokenIntrospection, error) {
 	if clientID == "" {
 		clientID = DefaultClientID
 	}
-	if clientSecret != "" {
-		return introspectAs(ctx, clientID, clientSecret, token, opts)
-	}
-
-	rec, created, err := templatedClient(ctx, profile, clientID)
+	td, err := TokenFor(profile, svc)
 	if err != nil {
 		return nil, err
 	}
-	res, err := introspectAs(ctx, rec.ClientID, rec.ClientSecret, token, opts)
-	if err == nil || created || !isClientRejected(err) {
-		return res, err
+	issuer, err := IssuingClient(profile, LoginNamespace, td.ResourceServer, clientID, clientSecret)
+	if err != nil {
+		return nil, err
+	}
+	if issuer.Secret == "" {
+		return nil, errNotIntrospectable()
 	}
 
-	// Auth no longer accepts the stored instance: replace it and retry once.
-	if err := RemoveTemplatedClient(profile); err != nil {
+	// Refresh an expired access token first, as the issuing client.
+	authz, err := tokenAuthorizer(profile, LoginNamespace, td, clientID, clientSecret)
+	if err != nil {
 		return nil, err
 	}
-	if rec, _, err = templatedClient(ctx, profile, clientID); err != nil {
+	header, err := authz.GetAuthorizationHeader(ctx)
+	if err != nil {
 		return nil, err
 	}
-	return introspectAs(ctx, rec.ClientID, rec.ClientSecret, token, opts)
+	token := strings.TrimPrefix(header, "Bearer ")
+
+	res, err := introspectAs(ctx, issuer.ID, issuer.Secret, token, opts)
+	if err != nil && issuer.Templated && isClientRejected(err) {
+		// Auth no longer accepts the stored instance: replace it and retry
+		// once.
+		if err := forgetRejectedClient(profile, issuer.ID); err != nil {
+			return nil, err
+		}
+		rec, _, err := templatedClient(ctx, profile, clientID)
+		if err != nil {
+			return nil, err
+		}
+		res, err = introspectAs(ctx, rec.ClientID, rec.ClientSecret, token, opts)
+		if err != nil {
+			return nil, err
+		}
+	} else if err != nil {
+		return nil, err
+	}
+	if !res.Active {
+		return nil, errInactiveToken(td.ResourceServer)
+	}
+	return res, nil
 }

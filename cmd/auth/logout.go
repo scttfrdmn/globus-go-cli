@@ -32,8 +32,9 @@ func LogoutCmd() *cobra.Command {
 		Long: `Log out of the Globus CLI.
 
 This revokes every token the CLI holds for the current profile (login tokens
-and any scoped consents, such as manage_projects or collection data access)
-and removes them from local storage.
+and any scoped consents, such as manage_projects or collection data access),
+each as the client it was issued to, and removes them from local storage.
+The CLI's templated client for the profile is kept.
 
 Interactive sessions are asked to confirm; pass --yes to skip the prompt.
 If Globus Auth cannot be reached, logout is cancelled so the tokens can still
@@ -68,8 +69,10 @@ func confirm(in io.Reader, out io.Writer, question string) bool {
 
 // logout revokes, then removes, every stored token in every token namespace
 // of the current profile, resource server by resource server (as the Python
-// CLI does). With deleteClient, and no configured client secret, it then also
-// deletes the profile's templated client (see deleteTemplatedClient).
+// CLI does), each as the client it was issued to (see
+// globusauth.IssuingClient). With deleteClient, and no configured client
+// secret, it then also deletes the profile's templated client (see
+// deleteTemplatedClient).
 func logout(cmd *cobra.Command, ignoreErrors, deleteClient bool) error {
 	out, errOut := cmd.OutOrStdout(), cmd.ErrOrStderr()
 	profile := viper.GetString("profile")
@@ -83,11 +86,6 @@ func logout(cmd *cobra.Command, ignoreErrors, deleteClient bool) error {
 	if err != nil {
 		return fmt.Errorf("failed to load client configuration: %w", err)
 	}
-	clientID := clientCfg.ClientID
-	if clientID == "" {
-		clientID = globusauth.DefaultClientID
-	}
-
 	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
 
@@ -102,13 +100,17 @@ func logout(cmd *cobra.Command, ignoreErrors, deleteClient bool) error {
 			return fmt.Errorf("cannot read tokens: %w", err)
 		}
 		for _, td := range tokens {
+			issuer, err := globusauth.IssuingClient(profile, ns, td.ResourceServer, clientCfg.ClientID, clientCfg.ClientSecret)
+			if err != nil {
+				return err
+			}
 			for _, tok := range []struct{ kind, value string }{
 				{"access", td.AccessToken}, {"refresh", td.RefreshToken},
 			} {
 				if tok.value == "" {
 					continue
 				}
-				rerr := globusauth.RevokeToken(ctx, clientID, clientCfg.ClientSecret, tok.value)
+				rerr := globusauth.RevokeToken(ctx, issuer, tok.value)
 				switch {
 				case rerr == nil:
 				case globusauth.IsNetworkError(rerr) && !ignoreErrors:
@@ -117,8 +119,8 @@ func logout(cmd *cobra.Command, ignoreErrors, deleteClient bool) error {
 					fmt.Fprintf(errOut, "Warning: failed to revoke %s token for %s: %v\n", tok.kind, td.ResourceServer, rerr)
 				}
 			}
-			if err := store.Remove(td.ResourceServer); err != nil {
-				return fmt.Errorf("failed to remove stored tokens for %s: %w", td.ResourceServer, err)
+			if err := globusauth.RemoveStoredToken(profile, ns, td.ResourceServer); err != nil {
+				return err
 			}
 			removed++
 		}
