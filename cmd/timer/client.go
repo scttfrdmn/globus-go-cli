@@ -20,6 +20,10 @@ import (
 // timers.NewClient applies when the config has no BaseURL.
 const defaultTimersBaseURL = "https://timer.automate.globus.org"
 
+// timersBaseURL is the Timers API root getClient's clients use. It is a
+// variable so tests can point them at a mock server.
+var timersBaseURL = defaultTimersBaseURL
+
 // getClient builds a v4 Timers client authorized for the current profile from
 // the per-resource-server GlobusApp token store. It replaces the previous
 // per-command recipe of loading the legacy token file and wrapping a static
@@ -29,6 +33,7 @@ func getClient(ctx context.Context) (*timers.Client, error) {
 	if err != nil {
 		return nil, err
 	}
+	cfg.BaseURL = timersBaseURL
 
 	client, err := timers.NewClient(ctx, cfg)
 	if err != nil {

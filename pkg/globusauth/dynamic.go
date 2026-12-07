@@ -14,10 +14,6 @@ import (
 	"github.com/scttfrdmn/globus-go-cli/pkg/errhooks"
 )
 
-// timerScope is globus-sdk's TimersScopes.timer, the Timers scope the
-// Python CLI requests.
-const timerScope = "https://auth.globus.org/scopes/524230d7-ea86-4a52-8312-86065a9e0417/timer"
-
 // gcsDataAccessNamespacePrefix starts the name of the token-storage
 // namespace of a GCS endpoint's manage_collections token with a dependent
 // data_access scope on a mapped collection; the collection ID ends it.
@@ -119,7 +115,7 @@ func TimerScope(dataAccessCollectionIDs ...string) string {
 		_, dataAccess := gcs.CollectionScopes(id)
 		deps[i] = "*" + dataAccess
 	}
-	return withDependencies(timerScope, []string{withDependencies(registry[ServiceTransfer].scope, deps)})
+	return withDependencies(timerScope, []string{withDependencies(transferAllScope, deps)})
 }
 
 // withDependencies returns scope with dependencies deps, as globus-sdk's
@@ -188,7 +184,7 @@ func requirementConfig(profile, clientID, clientSecret, resourceServer, scope, n
 	if err != nil {
 		return nil, fmt.Errorf("token storage error: %w", err)
 	}
-	if td == nil || !slices.Contains(strings.Fields(td.Scope), rootScope(scope)) {
+	if td == nil || !grantedScopes(td.Scope, scope) {
 		return nil, errhooks.NewMissingLoginError(message, command)
 	}
 	authz, err := tokenAuthorizer(profile, namespace, td, clientID, clientSecret)
@@ -221,7 +217,7 @@ func HasReusableLoginWith(profile, clientSecret string, services []Service, reqs
 				return false
 			}
 			td, err := store.Get(req.ResourceServer)
-			if err != nil || td == nil || !slices.Contains(strings.Fields(td.Scope), rootScope(req.Scope)) {
+			if err != nil || td == nil || !grantedScopes(td.Scope, req.Scope) {
 				return false
 			}
 			if rec != nil && !rec.issued(ns, req.ResourceServer) {

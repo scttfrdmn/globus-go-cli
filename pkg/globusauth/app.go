@@ -24,6 +24,7 @@ import (
 	"sort"
 	"strings"
 	"time"
+	"unicode"
 
 	"github.com/scttfrdmn/globus-go-sdk/v4/pkg/core"
 	"github.com/scttfrdmn/globus-go-sdk/v4/pkg/tokenstorage"
@@ -65,9 +66,16 @@ type serviceInfo struct {
 	niceName       string
 }
 
+// Scope strings of globus-sdk's TransferScopes.all and TimersScopes.timer.
+const (
+	transferAllScope = "urn:globus:auth:scope:transfer.api.globus.org:all"
+	timerScope       = "https://auth.globus.org/scopes/524230d7-ea86-4a52-8312-86065a9e0417/timer"
+)
+
 // registry maps each service to the scope requested at login and the
 // resource-server key its tokens are stored/retrieved under. A scope may hold
-// several space-separated scopes.
+// several space-separated scopes, each with any dependent scopes in brackets
+// after it (see splitScopes).
 var registry = map[Service]serviceInfo{
 	// As in Python globus-cli, the Auth login also requests view_identity_set,
 	// which makes userinfo return the linked identities (identity_set) that
@@ -78,7 +86,7 @@ var registry = map[Service]serviceInfo{
 		niceName:       "Globus Auth",
 	},
 	ServiceTransfer: {
-		scope:          "urn:globus:auth:scope:transfer.api.globus.org:all",
+		scope:          transferAllScope,
 		resourceServer: "transfer.api.globus.org",
 		niceName:       "Globus Transfer",
 	},
@@ -102,32 +110,23 @@ var registry = map[Service]serviceInfo{
 		resourceServer: "funcx_service",
 		niceName:       "Globus Compute",
 	},
+	// Python's TIMER_SCOPE_WITH_DEPENDENCIES: the Timers scope with a
+	// dependent Transfer scope, so a timer can run transfers. Globus Auth
+	// grants the token the Timers scope string alone (see
+	// hasLoginScopes).
 	ServiceTimers: {
-		scope:          "https://auth.globus.org/scopes/a1a171d5-48fb-4c77-a7ba-b8c628c20fd5/timers.api",
+		scope:          timerScope + "[" + transferAllScope + "]",
 		resourceServer: "524230d7-ea86-4a52-8312-86065a9e0417",
 		niceName:       "Globus Timers",
 	},
 }
 
-// AllServices is every service the CLI knows how to authorize. It is NOT the
-// default login set: ServiceTimers uses a client-specific scope
-// (.../timers.api) that a generic native/public client (including the CLI's
-// default client) is not authorized to request, so requesting it in a full
-// login makes Globus reject the whole login with UNKNOWN_SCOPE_ERROR (issue
-// #40). Use DefaultLoginServices for the out-of-box login; request Timers
-// explicitly via `login --scopes timers` when the configured client supports
-// it.
-var AllServices = []Service{
-	ServiceAuth, ServiceTransfer, ServiceGroups, ServiceSearch,
-	ServiceFlows, ServiceCompute, ServiceTimers,
-}
-
-// DefaultLoginServices is the set a plain `globus login` requests — AllServices
-// minus ServiceTimers (see AllServices for why). Every scope here is one the
-// default native client can request, so login succeeds out of the box.
+// DefaultLoginServices is the set a plain `globus login` requests: every
+// service, in the order of the Python CLI's CLI_SCOPE_REQUIREMENTS (Auth,
+// Transfer, Groups, Search, Timers, Flows), then this CLI's Compute.
 var DefaultLoginServices = []Service{
 	ServiceAuth, ServiceTransfer, ServiceGroups, ServiceSearch,
-	ServiceFlows, ServiceCompute,
+	ServiceTimers, ServiceFlows, ServiceCompute,
 }
 
 // ServiceByName maps a service name (the registry key, e.g. "transfer",
@@ -297,15 +296,73 @@ func HasLogin(profile string, services ...Service) bool {
 }
 
 // hasLoginScopes reports whether td was granted every login scope of svc,
-// as the Python CLI's _tokens_meet_static_requirements checks.
+// as the Python CLI's _tokens_meet_static_requirements checks (see
+// grantedScopes).
 func hasLoginScopes(td *tokenstorage.TokenData, svc Service) bool {
-	granted := strings.Fields(td.Scope)
-	for _, scope := range strings.Fields(registry[svc].scope) {
+	return grantedScopes(td.Scope, registry[svc].scope)
+}
+
+// grantedScopes reports whether a token granted tokenScope has every scope
+// of required, compared by scope string, as Python's has_login compares
+// them: a required scope's dependencies (Timers' "...timer[...transfer...]")
+// are consents, which Globus Auth does not list in the token's scope, so
+// only its scope string ("...timer") must be there. Each scope of
+// tokenScope is taken by its scope string too, so one stored with its
+// dependencies counts.
+func grantedScopes(tokenScope, required string) bool {
+	granted := scopeStrings(tokenScope)
+	for _, scope := range scopeStrings(required) {
 		if !slices.Contains(granted, scope) {
 			return false
 		}
 	}
 	return true
+}
+
+// splitScopes splits a scope string into the scopes it names, as
+// globus-sdk's ScopeParser reads it: separated by whitespace outside
+// brackets, each with its dependencies, in brackets, after it.
+func splitScopes(s string) []string {
+	var scopes []string
+	depth, start := 0, -1
+	for i, r := range s {
+		switch {
+		case r == '[':
+			depth++
+		case r == ']' && depth > 0:
+			depth--
+		case unicode.IsSpace(r) && depth == 0:
+			if start >= 0 {
+				scopes = append(scopes, s[start:i])
+				start = -1
+			}
+			continue
+		}
+		if start < 0 {
+			start = i
+		}
+	}
+	if start >= 0 {
+		scopes = append(scopes, s[start:])
+	}
+	return scopes
+}
+
+// scopeStrings returns the scope string of each scope s names (see
+// splitScopes): the scope without its "*" (optional) marker and
+// dependencies, as globus-sdk's Scope.scope_string.
+func scopeStrings(s string) []string {
+	scopes := splitScopes(s)
+	for i, scope := range scopes {
+		scopes[i] = rootScope(scope)
+	}
+	return scopes
+}
+
+// LoginScopes returns the scopes a login requests for svc, each with its
+// dependencies (see splitScopes), or nil for an unknown service.
+func LoginScopes(svc Service) []string {
+	return splitScopes(registry[svc].scope)
 }
 
 // AllTokens returns every stored token (one per resource server) for a profile.

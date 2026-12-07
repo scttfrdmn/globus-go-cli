@@ -247,12 +247,10 @@ timer, auth/session). Flags that the v4 SDK cannot express are intentionally
   like Python, it reads the identity set from userinfo.)
 - **`login --timer flow:FLOW_ID`** — not yet ported (not SDK-blocked): the
   Timers scope with a dependent flow scope, which Python's `timer create
-  flow` check suggests. Timers is selectable via `login --scopes timers`
-  (opt-in because its client-specific scope isn't requestable by a generic
-  client — see #40); that login scope (`.../timers.api`) is not Python's
-  (`.../524230d7-.../timer`), which `session consent --timer-data-access`
-  requests. (`login --gcs`, `login --flow` and `session consent
-  --timer-data-access` are no longer gaps, #120.)
+  flow` check suggests. (`login --gcs`, `login --flow` and `session consent
+  --timer-data-access` are no longer gaps, #120. Nor is the Timers login: a
+  plain `globus login` requests Python's Timers scope,
+  `.../524230d7-.../timer[...transfer...:all]`, #127.)
 - **`timer create transfer --notify/--skip-source-errors/--fail-on-quota-errors`**
   — transfer-body extras not modeled by the timers schedule/body types.
 - **Granular `task list --filter-task-id/type/label/date`** — absent from the

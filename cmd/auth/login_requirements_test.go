@@ -92,6 +92,27 @@ func TestLoginDynamicScopes(t *testing.T) {
 	}
 }
 
+// TestPlainLoginRequestsPythonScopes checks a plain login's scopes: Python's
+// CLI_SCOPE_REQUIREMENTS, in its order, Timers with Python's
+// TIMER_SCOPE_WITH_DEPENDENCIES (#127), then this CLI's Compute.
+func TestPlainLoginRequestsPythonScopes(t *testing.T) {
+	setupTemplatedAuth(t)
+	output := withStdio(t, "the-code\n")
+	if _, _, err := run(LoginCmd()); err != nil {
+		t.Fatal(err)
+	}
+	want := pyAuthScopes +
+		" urn:globus:auth:scope:transfer.api.globus.org:all" +
+		" urn:globus:auth:scope:groups.api.globus.org:all" +
+		" urn:globus:auth:scope:search.api.globus.org:all" +
+		" https://auth.globus.org/scopes/524230d7-ea86-4a52-8312-86065a9e0417/timer[urn:globus:auth:scope:transfer.api.globus.org:all]" +
+		" https://auth.globus.org/scopes/eec9b274-0c81-4334-bdc2-54e90e689b9a/all" +
+		" https://auth.globus.org/scopes/facd7ccc-c5f4-42aa-916b-a0e270e2c2a9/all"
+	if got := authorizeScope(t, output()); got != want {
+		t.Errorf("scope\n got  %s\n want %s", got, want)
+	}
+}
+
 // TestLoginDefaultServicesWithGCS checks that, as in Python, login --gcs
 // also requests every scope of a plain login.
 func TestLoginDefaultServicesWithGCS(t *testing.T) {

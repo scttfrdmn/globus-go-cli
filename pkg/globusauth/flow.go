@@ -229,11 +229,10 @@ func LoginWith(ctx context.Context, profile, clientID, clientSecret string, serv
 		}
 	}
 	for _, svc := range services {
-		info, ok := registry[svc]
-		if !ok {
+		if _, ok := registry[svc]; !ok {
 			return fmt.Errorf("unknown service %q", svc)
 		}
-		for _, s := range strings.Fields(info.scope) {
+		for _, s := range LoginScopes(svc) {
 			add(s)
 		}
 	}

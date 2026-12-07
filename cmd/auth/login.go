@@ -61,7 +61,7 @@ high-assurance collection whose session has timed out needs.`,
 	}
 
 	// Add login flags
-	loginCmd.Flags().StringSliceVar(&loginScopes, "scopes", []string{}, "comma-separated services to request tokens for: auth,transfer,groups,search,flows,compute,timers (default: all except timers)")
+	loginCmd.Flags().StringSliceVar(&loginScopes, "scopes", []string{}, "comma-separated services to request tokens for: auth,transfer,groups,search,flows,compute,timers (default: all)")
 	loginCmd.Flags().BoolVar(&noLocalServer, "no-local-server", false, "do not start a local server for the OAuth callback")
 	loginCmd.Flags().BoolVar(&noSaveTokens, "no-save-tokens", false, "do not save tokens to disk")
 	loginCmd.Flags().BoolVar(&noOpenBrowser, "no-browser", false, "do not automatically open the browser")
@@ -87,10 +87,9 @@ func login(cmd *cobra.Command, reqs []globusauth.Requirement) error {
 		return fmt.Errorf("failed to load client configuration: %w", err)
 	}
 
-	// Resolve which services to request. Default (no --scopes) is the safe set
-	// that every scope of works with the default native client; Timers is
-	// opt-in because its client-specific scope isn't requestable by a generic
-	// client (issue #40).
+	// Resolve which services to request. Default (no --scopes) is every
+	// service, as Python's login requests them all; --scopes (Go-only)
+	// narrows the set.
 	services := globusauth.DefaultLoginServices
 	if len(loginScopes) > 0 {
 		services = nil

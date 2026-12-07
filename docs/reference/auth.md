@@ -61,7 +61,7 @@ Flags:
       --no-browser                            do not automatically open the browser
       --no-local-server                       do not start a local server for the OAuth callback
       --no-save-tokens                        do not save tokens to disk
-      --scopes strings                        comma-separated services to request tokens for: auth,transfer,groups,search,flows,compute,timers (default: all except timers)
+      --scopes strings                        comma-separated services to request tokens for: auth,transfer,groups,search,flows,compute,timers (default: all)
 ```
 
 ## globus logout
