@@ -75,27 +75,17 @@ func sessionShowCmd() *cobra.Command {
 		Use:   "show",
 		Short: "Show your current Globus Auth session",
 		Long: `Show the identities that have authenticated in your current Globus Auth
-session and when each authenticated.`,
+session and when each authenticated. The session is read by introspecting
+your Auth token, after refreshing it if it has expired.
+
+` + introspectClientHelp,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
-			profile := viper.GetString("profile")
-
-			// Read the stored auth token to introspect.
-			td, err := globusauth.TokenFor(profile, globusauth.ServiceAuth)
-			if err != nil {
-				return fmt.Errorf("not logged in: %w", err)
-			}
-
 			ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 			defer cancel()
 
-			// Introspection authenticates the client with Basic auth.
-			authClient, err := newIntrospectAuthClient(ctx)
-			if err != nil {
-				return fmt.Errorf("failed to create auth client: %w", err)
-			}
-
-			intro, err := authClient.IntrospectToken(ctx, td.AccessToken, &auth.IntrospectOptions{Include: "session_info"})
+			// Introspect the stored Auth token; an inactive one is an error.
+			intro, err := introspectLogin(ctx, &auth.IntrospectOptions{Include: "session_info"})
 			if err != nil {
 				return fmt.Errorf("failed to introspect session: %w", err)
 			}

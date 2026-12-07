@@ -177,11 +177,24 @@ globus-cli 3.45.0 finds all 168 of its leaf commands in the Go CLI.
 
 Behavior gaps:
 
-- **`session show` with the default native client.** Python creates a
-  templated confidential client to introspect tokens; the Go CLI needs
-  `GLOBUS_CLIENT_ID`/`GLOBUS_CLIENT_SECRET` (#69). `whoami
-  --linked-identities` reads userinfo `identity_set`, as Python does, and
-  works with the default client.
+- **Logins made by earlier releases.** Like Python, the Go CLI now logs in
+  through a per-profile templated confidential client
+  (`~/.globus-cli/clients/<profile>.json`, created from the configured native
+  client on first use): `login`, `session update`, `session consent` and the
+  scoped consents of the `project` and `collection` commands run Python's
+  confidential authorization-code flow as it (no PKCE, `access_type=offline`,
+  `prompt=login`, Basic auth on the code exchange), and each stored token is
+  refreshed, revoked and introspected as the client it was issued to (#69).
+  Python has no earlier login to carry over; the Go CLI's logins from before
+  this change were made as the native client, and keep refreshing and
+  revoking as it until the next `globus login`. Until then `session show` and
+  `tokens introspect` fail with a MissingLoginError telling the user to log
+  in again, and `globus login` does not report such a login as already done.
+  The Go CLI's `device` flow, which Python lacks, also runs as the templated
+  client. `logout --delete-client` deletes it after revoking the tokens,
+  where Python deletes it first.
+
+`whoami --linked-identities` reads userinfo `identity_set`, as Python does.
 
 Upstream 3.40–3.45 changes already matched: `flows create/update
 --authentication-policy-id` (3.40), `session update --scope` (3.40),

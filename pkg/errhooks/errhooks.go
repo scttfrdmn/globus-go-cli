@@ -143,8 +143,11 @@ type subject struct {
 // API error stands for the API error: core.Client reports an authorizer's
 // failure, such as a token refresh the token endpoint refused, as a
 // NetworkError wrapping the token endpoint's error, which Python raises
-// as is. An API error that did not come from a response and a network error
-// that is not a failed request stop the search: the hooks leave those to the
+// as is. Likewise, a network error that wraps a MissingLoginError (an
+// authorizer that found the login unusable, such as a refresh as a
+// templated client Globus Auth rejected) stands for the MissingLoginError.
+// An API error that did not come from a response and a network error that
+// is not a failed request stop the search: the hooks leave those to the
 // default error message.
 func newSubject(err error) *subject {
 	s := &subject{err: err}
@@ -159,10 +162,14 @@ func newSubject(err error) *subject {
 		case *core.APIError:
 			s.api = newAPIError(e)
 		case *core.NetworkError:
+			var login *MissingLoginError
 			var apiErr *core.APIError
-			if errors.As(e.Err, &apiErr) {
+			switch {
+			case errors.As(e.Err, &login):
+				s.login = login
+			case errors.As(e.Err, &apiErr):
 				s.api = newAPIError(apiErr)
-			} else {
+			default:
 				s.network = newNetworkError(e)
 			}
 		default:

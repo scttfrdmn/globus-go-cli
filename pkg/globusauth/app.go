@@ -2,10 +2,15 @@
 // SPDX-FileCopyrightText: 2025-2026 Scott Friedman and Project Contributors
 
 // Package globusauth is the CLI's authentication foundation, built on the v4
-// SDK's GlobusApp (app.UserApp) with per-profile, per-resource-server token
-// storage. It replaces the previous single-combined-access-token model so that
-// each service is authorized with a token minted for its own resource server —
+// SDK, with per-profile, per-resource-server token storage, so that each
+// service is authorized with a token minted for its own resource server —
 // matching the Python Globus CLI's behavior.
+//
+// As in Python globus-cli, with no client secret configured every
+// interactive login runs as the profile's templated client (a confidential
+// native app instance, see TemplatedClient), so its tokens are issued to that
+// client, which refreshes, revokes and introspects them. IssuingClient
+// resolves, per stored token, the client it was issued to.
 package globusauth
 
 import (
@@ -20,9 +25,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/scttfrdmn/globus-go-sdk/v4/pkg/app"
 	"github.com/scttfrdmn/globus-go-sdk/v4/pkg/core"
-	"github.com/scttfrdmn/globus-go-sdk/v4/pkg/login"
 	"github.com/scttfrdmn/globus-go-sdk/v4/pkg/tokenstorage"
 )
 
@@ -34,51 +37,6 @@ type SessionParams struct {
 	RequiredPolicies     []string
 	RequiredMFA          bool
 	Message              string
-}
-
-// SessionLogin runs the command-line OAuth2 login flow for the given scopes and
-// (optional) session-enforcement parameters, then stores the resulting tokens
-// in the profile's store. It powers `session update` (force step-up re-auth via
-// the session params) and `session consent` (grant a specific scope). Scopes
-// must be non-empty. Returns the resource servers for which tokens were stored.
-func SessionLogin(ctx context.Context, profile, clientID, clientSecret string, scopes []string, sp *SessionParams) ([]string, error) {
-	if len(scopes) == 0 {
-		return nil, fmt.Errorf("at least one scope is required")
-	}
-	if clientID == "" {
-		clientID = DefaultClientID
-	}
-
-	mgr := login.NewCommandLineLoginFlowManager(clientID, clientSecret)
-	params := login.AuthParams{
-		Scopes:         scopes,
-		RequestRefresh: true,
-	}
-	if sp != nil {
-		params.SessionRequiredIdentities = sp.RequiredIdentities
-		params.SessionRequiredSingleDomain = sp.RequiredSingleDomain
-		params.SessionRequiredPolicies = sp.RequiredPolicies
-		params.SessionRequiredMFA = sp.RequiredMFA
-		params.SessionMessage = sp.Message
-	}
-
-	result, err := mgr.RunLoginFlow(ctx, params)
-	if err != nil {
-		return nil, err
-	}
-
-	store, err := Store(profile)
-	if err != nil {
-		return nil, err
-	}
-	var stored []string
-	for _, td := range result.Tokens {
-		if err := store.Store(td); err != nil {
-			return nil, fmt.Errorf("store token for %s: %w", td.ResourceServer, err)
-		}
-		stored = append(stored, td.ResourceServer)
-	}
-	return stored, nil
 }
 
 // DefaultClientID is the native (public) client used when the user has not
@@ -194,6 +152,17 @@ func Scope(s Service) (string, bool) {
 	return info.scope, ok
 }
 
+// serviceOf returns the service whose tokens are stored under
+// resourceServer.
+func serviceOf(resourceServer string) (Service, bool) {
+	for svc, info := range registry {
+		if info.resourceServer == resourceServer {
+			return svc, true
+		}
+	}
+	return "", false
+}
+
 // tokenStoragePath returns the per-profile token file path
 // (~/.globus-cli/tokens/<profile>.json).
 func tokenStoragePath(profile string) (string, error) {
@@ -243,65 +212,23 @@ func Profiles() ([]string, error) {
 	return profiles, nil
 }
 
-// NewApp builds a UserApp for the given profile with the provided client
-// credentials (clientSecret may be empty for native clients), registering scope
-// requirements for the requested services. Tokens are persisted per profile as
-// JSON, one entry per resource server.
-func NewApp(profile, clientID, clientSecret string, services ...Service) (*app.UserApp, error) {
-	if clientID == "" {
-		clientID = DefaultClientID
-	}
-	path, err := tokenStoragePath(profile)
-	if err != nil {
-		return nil, err
-	}
-	store, err := tokenstorage.NewJSONTokenStorageWithNamespace(path, "globus-cli")
-	if err != nil {
-		return nil, fmt.Errorf("cannot open token storage: %w", err)
-	}
-	userApp, err := app.NewUserApp(clientID, clientSecret, &app.AppConfig{
-		TokenStorage:         store,
-		RequestRefreshTokens: true,
-	})
-	if err != nil {
-		return nil, err
-	}
-	if len(services) == 0 {
-		services = DefaultLoginServices
-	}
-	for _, svc := range services {
-		info, ok := registry[svc]
-		if !ok {
-			return nil, fmt.Errorf("unknown service %q", svc)
-		}
-		userApp.AddScopeRequirements(info.resourceServer, info.scope)
-	}
-	return userApp, nil
-}
-
 // Authorizer returns an authorizer for a service's resource server from the
-// stored tokens of the given profile. If no token is stored, or the stored
-// token was not granted every login scope of the service, the error is the
-// Python CLI's MissingLoginError (see MissingLogin), as its requires_login
-// check reports it. The check reads only the token store.
+// stored tokens of the given profile. It refreshes the access token, when it
+// is about to expire, as the client the tokens were issued to (see
+// IssuingClient; clientID and clientSecret are the configured client) and
+// stores the result. If no token is stored, or the stored token was not
+// granted every login scope of the service, the error is the Python CLI's
+// MissingLoginError (see MissingLogin), as its requires_login check reports
+// it. The check reads only the token store.
 func Authorizer(ctx context.Context, profile, clientID, clientSecret string, svc Service) (core.Authorizer, error) {
-	userApp, err := NewApp(profile, clientID, clientSecret, svc)
-	if err != nil {
-		return nil, err
-	}
 	td, err := TokenFor(profile, svc)
 	if err != nil {
 		return nil, err
 	}
-	info := registry[svc]
 	if !hasLoginScopes(td, svc) {
-		return nil, MissingLogin(info.resourceServer)
+		return nil, MissingLogin(registry[svc].resourceServer)
 	}
-	authz, err := userApp.GetAuthorizer(ctx, info.resourceServer)
-	if err != nil {
-		return nil, fmt.Errorf("%w (run 'globus login')", err)
-	}
-	return authz, nil
+	return tokenAuthorizer(profile, LoginNamespace, td, clientID, clientSecret)
 }
 
 // ClientConfig builds a v4 SDK *core.Config authorized for the given service
@@ -326,19 +253,11 @@ func ClientConfig(ctx context.Context, profile, clientID, clientSecret string, s
 	return cfg, nil
 }
 
-// Store opens the profile's raw JSON token storage. Callers that need direct
-// access to stored tokens (to display, revoke, or delete them) use this rather
-// than going through a UserApp/authorizer.
+// Store opens the profile's raw JSON token storage for the login namespace.
+// Callers that need direct access to stored tokens (to display, revoke, or
+// delete them) use this rather than going through an authorizer.
 func Store(profile string) (*tokenstorage.JSONTokenStorage, error) {
-	path, err := tokenStoragePath(profile)
-	if err != nil {
-		return nil, err
-	}
-	store, err := tokenstorage.NewJSONTokenStorageWithNamespace(path, "globus-cli")
-	if err != nil {
-		return nil, fmt.Errorf("cannot open token storage: %w", err)
-	}
-	return store, nil
+	return NamespaceStore(profile, LoginNamespace)
 }
 
 // TokenFor returns the stored token data for a service's resource server. If
@@ -406,8 +325,8 @@ func AuthClientConfig(ctx context.Context, profile, clientID, clientSecret strin
 }
 
 // StoredToken is a minimal view of an OAuth2 token response for one resource
-// server, used by StoreTokens to persist tokens obtained outside the UserApp
-// login flow (e.g. the device-code flow).
+// server, used by StoreTokens to persist tokens obtained outside the
+// interactive login flows (e.g. the device-code flow).
 type StoredToken struct {
 	ResourceServer string
 	AccessToken    string
@@ -443,43 +362,6 @@ func StoreTokens(profile string, now time.Time, tokens ...StoredToken) error {
 	return nil
 }
 
-// ScopedApp builds a UserApp registered for a single dynamic (resourceServer,
-// scope) pair rather than the fixed service registry. Used for GCS, whose
-// scopes are keyed on a specific endpoint or collection ID rather than a
-// well-known service resource server.
-func ScopedApp(profile, clientID, clientSecret, resourceServer, scope string) (*app.UserApp, error) {
-	return ScopedAppWithNamespace(profile, clientID, clientSecret, resourceServer, scope, "globus-cli")
-}
-
-// ScopedAppWithNamespace is like ScopedApp but stores/reads the consent token
-// under a caller-chosen token-storage namespace. This matters when a dynamic
-// scope shares a resource server with the standard login token (e.g. the
-// auth.globus.org manage_projects scope vs the login's openid/profile/email
-// token): a distinct namespace keeps them from overwriting each other and
-// prevents GetAuthorizer from returning the wrong token.
-func ScopedAppWithNamespace(profile, clientID, clientSecret, resourceServer, scope, namespace string) (*app.UserApp, error) {
-	if clientID == "" {
-		clientID = DefaultClientID
-	}
-	path, err := tokenStoragePath(profile)
-	if err != nil {
-		return nil, err
-	}
-	store, err := tokenstorage.NewJSONTokenStorageWithNamespace(path, namespace)
-	if err != nil {
-		return nil, fmt.Errorf("cannot open token storage: %w", err)
-	}
-	userApp, err := app.NewUserApp(clientID, clientSecret, &app.AppConfig{
-		TokenStorage:         store,
-		RequestRefreshTokens: true,
-	})
-	if err != nil {
-		return nil, err
-	}
-	userApp.AddScopeRequirements(resourceServer, scope)
-	return userApp, nil
-}
-
 // ScopedSessionConsentConfig re-drives a consent for a single (resourceServer,
 // scope) pair under a caller-chosen namespace, forcing step-up authentication
 // with the given session-enforcement parameters (e.g. session_required_policies
@@ -491,54 +373,45 @@ func ScopedAppWithNamespace(profile, clientID, clientSecret, resourceServer, sco
 // after an operation fails with a session-policy requirement, so the fresh
 // token carries the required policies in session. The token is stored in the
 // SAME namespace the scoped config reads from, so the retried operation picks
-// it up.
+// it up. Like every interactive login, the flow runs as the client a login
+// runs as (see LoginClient), which the token's refreshes then use.
 func ScopedSessionConsentConfig(ctx context.Context, profile, clientID, clientSecret, resourceServer, scope, namespace string, sp *SessionParams) (*core.Config, error) {
-	if clientID == "" {
-		clientID = DefaultClientID
-	}
-
-	mgr := login.NewCommandLineLoginFlowManager(clientID, clientSecret)
-	params := login.AuthParams{
-		Scopes:         []string{scope},
-		RequestRefresh: true,
-	}
-	if sp != nil {
-		params.SessionRequiredIdentities = sp.RequiredIdentities
-		params.SessionRequiredSingleDomain = sp.RequiredSingleDomain
-		params.SessionRequiredPolicies = sp.RequiredPolicies
-		params.SessionRequiredMFA = sp.RequiredMFA
-		params.SessionMessage = sp.Message
-	}
-
-	result, err := mgr.RunLoginFlow(ctx, params)
-	if err != nil {
+	if _, err := interactiveLogin(ctx, profile, clientID, clientSecret, namespace, []string{scope}, sp); err != nil {
 		return nil, fmt.Errorf("consent login failed: %w", err)
 	}
+	return scopedConfigAfterConsent(profile, clientID, clientSecret, resourceServer, scope, namespace)
+}
 
-	path, err := tokenStoragePath(profile)
+// scopedConfig returns a *core.Config authorized with the profile's stored
+// token for resourceServer in namespace. found is false, with no error, if
+// none is stored.
+func scopedConfig(profile, clientID, clientSecret, resourceServer, scope, namespace string) (cfg *core.Config, found bool, err error) {
+	store, err := NamespaceStore(profile, namespace)
 	if err != nil {
-		return nil, err
+		return nil, false, err
 	}
-	store, err := tokenstorage.NewJSONTokenStorageWithNamespace(path, namespace)
+	td, err := store.Get(resourceServer)
 	if err != nil {
-		return nil, fmt.Errorf("cannot open token storage: %w", err)
+		return nil, false, fmt.Errorf("token storage error: %w", err)
 	}
-	for _, td := range result.Tokens {
-		if err := store.Store(td); err != nil {
-			return nil, fmt.Errorf("store token for %s: %w", td.ResourceServer, err)
-		}
+	if td == nil {
+		return nil, false, nil
 	}
+	authz, err := tokenAuthorizer(profile, namespace, td, clientID, clientSecret)
+	if err != nil {
+		return nil, true, err
+	}
+	return &core.Config{Authorizer: authz, Scopes: []string{scope}}, true, nil
+}
 
-	// Build a config from the freshly stored token for the target resource server.
-	userApp, err := ScopedAppWithNamespace(profile, clientID, clientSecret, resourceServer, scope, namespace)
-	if err != nil {
-		return nil, err
+// scopedConfigAfterConsent is scopedConfig after a consent login, when a
+// token must be stored.
+func scopedConfigAfterConsent(profile, clientID, clientSecret, resourceServer, scope, namespace string) (*core.Config, error) {
+	cfg, found, err := scopedConfig(profile, clientID, clientSecret, resourceServer, scope, namespace)
+	if err == nil && !found {
+		err = fmt.Errorf("no token after consent for %q", resourceServer)
 	}
-	authz, err := userApp.GetAuthorizer(ctx, resourceServer)
-	if err != nil {
-		return nil, fmt.Errorf("no token after consent for %q: %w", resourceServer, err)
-	}
-	return &core.Config{Authorizer: authz, Scopes: []string{scope}}, nil
+	return cfg, err
 }
 
 // ScopedClientConfig returns a *core.Config authorized for a dynamic
@@ -549,37 +422,33 @@ func ScopedSessionConsentConfig(ctx context.Context, profile, clientID, clientSe
 // scope determines what the consent grants (an endpoint's manage_collections or
 // a collection's data_access).
 func ScopedClientConfig(ctx context.Context, profile, clientID, clientSecret, resourceServer, scope string, allowConsent bool) (*core.Config, error) {
-	return ScopedClientConfigWithNamespace(ctx, profile, clientID, clientSecret, resourceServer, scope, "globus-cli", allowConsent)
+	return ScopedClientConfigWithNamespace(ctx, profile, clientID, clientSecret, resourceServer, scope, LoginNamespace, allowConsent)
 }
 
 // ScopedClientConfigWithNamespace is ScopedClientConfig with an explicit
-// token-storage namespace (see ScopedAppWithNamespace for why this is needed
-// when a scope shares a resource server with the login token).
+// token-storage namespace. This matters when a dynamic scope shares a
+// resource server with the standard login token (e.g. the auth.globus.org
+// manage_projects scope vs the login's openid/profile/email token): a
+// distinct namespace keeps them from overwriting each other and from
+// authorizing with the wrong token. The consent login runs as the client a
+// login runs as (see LoginClient), and the token refreshes as the client it
+// was issued to (see IssuingClient).
 func ScopedClientConfigWithNamespace(ctx context.Context, profile, clientID, clientSecret, resourceServer, scope, namespace string, allowConsent bool) (*core.Config, error) {
-	userApp, err := ScopedAppWithNamespace(profile, clientID, clientSecret, resourceServer, scope, namespace)
-	if err != nil {
-		return nil, err
+	cfg, found, err := scopedConfig(profile, clientID, clientSecret, resourceServer, scope, namespace)
+	if err != nil || found {
+		return cfg, err
 	}
-
-	authz, err := userApp.GetAuthorizer(ctx, resourceServer)
-	if err != nil {
-		if !allowConsent {
-			return nil, fmt.Errorf("%w (run 'globus login' or retry with consent)", err)
-		}
-		// No stored token for this resource server: escalate consent.
-		if lerr := userApp.Login(ctx); lerr != nil {
-			return nil, fmt.Errorf("consent login failed: %w\n\n"+
-				"If the browser rejected the request with \"Invalid client_id\" or "+
-				"\"PKCE code_challenge required\", the configured client cannot complete "+
-				"this consent. Set a native/public client registered for the "+
-				"https://auth.globus.org/v2/web/auth-code redirect via GLOBUS_CLIENT_ID "+
-				"or your profile config.", lerr)
-		}
-		authz, err = userApp.GetAuthorizer(ctx, resourceServer)
-		if err != nil {
-			return nil, fmt.Errorf("no token after consent for %q: %w", resourceServer, err)
-		}
+	if !allowConsent {
+		return nil, fmt.Errorf("no token for resource server %q (run 'globus login' or retry with consent)", resourceServer)
 	}
-
-	return &core.Config{Authorizer: authz, Scopes: []string{scope}}, nil
+	// No stored token for this resource server: escalate consent.
+	if _, lerr := interactiveLogin(ctx, profile, clientID, clientSecret, namespace, []string{scope}, nil); lerr != nil {
+		return nil, fmt.Errorf("consent login failed: %w\n\n"+
+			"If the browser rejected the request with \"Invalid client_id\" or "+
+			"\"PKCE code_challenge required\", the configured client cannot complete "+
+			"this consent. Set a native/public client registered for the "+
+			"https://auth.globus.org/v2/web/auth-code redirect via GLOBUS_CLIENT_ID "+
+			"or your profile config.", lerr)
+	}
+	return scopedConfigAfterConsent(profile, clientID, clientSecret, resourceServer, scope, namespace)
 }

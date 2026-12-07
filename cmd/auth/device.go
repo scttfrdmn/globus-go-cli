@@ -13,8 +13,6 @@ import (
 
 	"github.com/scttfrdmn/globus-go-cli/pkg/config"
 	"github.com/scttfrdmn/globus-go-cli/pkg/globusauth"
-	"github.com/scttfrdmn/globus-go-sdk/v4/pkg/authorizers"
-	"github.com/scttfrdmn/globus-go-sdk/v4/pkg/core"
 	"github.com/scttfrdmn/globus-go-sdk/v4/pkg/services/auth"
 )
 
@@ -28,7 +26,11 @@ func DeviceCmd() *cobra.Command {
 
 This method is useful for environments without a web browser or when browser-based
 login is not possible. It provides a code to enter at a URL using another device
-with a web browser.`,
+with a web browser.
+
+Like 'globus login', it runs as the CLI's templated client for the profile
+(or, if GLOBUS_CLIENT_SECRET is set, the configured client), so the tokens are
+issued to that client.`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return deviceLogin(cmd)
 		},
@@ -47,23 +49,18 @@ func deviceLogin(cmd *cobra.Command) error {
 	profile := viper.GetString("profile")
 	fmt.Printf("Using profile: %s\n", profile)
 
-	// Check if we already have valid tokens for the transfer resource server.
-	if !forceLogin {
-		if _, err := globusauth.TokenFor(profile, globusauth.ServiceTransfer); err == nil {
-			fmt.Println("You are already logged in with valid tokens.")
-			fmt.Println("Use --force to force a new login.")
-			return nil
-		}
-	}
-
 	// Load client configuration.
 	clientCfg, err := config.LoadClientConfig()
 	if err != nil {
 		return fmt.Errorf("failed to load client configuration: %w", err)
 	}
-	clientID := clientCfg.ClientID
-	if clientID == "" {
-		clientID = globusauth.DefaultClientID
+
+	// Check if we already have a Transfer login issued to the client this
+	// login would run as.
+	if !forceLogin && globusauth.HasReusableLogin(profile, clientCfg.ClientSecret, globusauth.ServiceTransfer) {
+		fmt.Println("You are already logged in with valid tokens.")
+		fmt.Println("Use --force to force a new login.")
+		return nil
 	}
 
 	// Determine which services to request tokens for. --scopes names services
@@ -94,13 +91,19 @@ func deviceLogin(cmd *cobra.Command) error {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
 	defer cancel()
 
-	// The device authorization endpoints authenticate the client with Basic auth.
-	authClient, err := auth.NewClient(ctx, &core.Config{
-		Authorizer: authorizers.NewBasicAuthAuthorizer(clientID, clientCfg.ClientSecret),
-	})
+	// Like every login, the device flow runs as the profile's templated
+	// client (created on first use), or the configured confidential client.
+	// The device authorization endpoints authenticate it with Basic auth.
+	loginClient, err := globusauth.LoginClient(ctx, profile, clientCfg.ClientID, clientCfg.ClientSecret)
 	if err != nil {
-		return fmt.Errorf("failed to create auth client: %w", err)
+		return err
 	}
+	authClient, err := globusauth.AuthClientAs(ctx, loginClient)
+	if err != nil {
+		return err
+	}
+	defer authClient.Close()
+	clientID := loginClient.ID
 
 	fmt.Println("Starting device code flow...")
 	deviceResp, err := authClient.StartDeviceAuthorization(ctx, clientID, scopes)
@@ -132,7 +135,7 @@ func deviceLogin(cmd *cobra.Command) error {
 		for i := range tokenResp.OtherTokens {
 			toStore = append(toStore, tokenResponseToStored(&tokenResp.OtherTokens[i]))
 		}
-		if err := globusauth.StoreTokens(profile, now, toStore...); err != nil {
+		if err := globusauth.StoreIssuedTokens(profile, loginClient, now, toStore...); err != nil {
 			return fmt.Errorf("error saving tokens: %w", err)
 		}
 	}

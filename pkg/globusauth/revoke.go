@@ -10,7 +10,6 @@ import (
 	"net/http"
 	"os"
 	"sort"
-	"strings"
 	"time"
 
 	"github.com/scttfrdmn/globus-go-sdk/v4/pkg/authorizers"
@@ -19,12 +18,14 @@ import (
 	"github.com/scttfrdmn/globus-go-sdk/v4/pkg/tokenstorage"
 )
 
-// AuthBaseURL is the Globus Auth base URL used for token revocation. Tests
+// AuthBaseURL is the Globus Auth base URL used for the login flows, token
+// refresh, revocation and introspection, and the templated client. Tests
 // point it at a mock server.
 var AuthBaseURL = "https://auth.globus.org"
 
-// revokeHTTPClient performs revocation requests.
-var revokeHTTPClient = &http.Client{Timeout: 30 * time.Second}
+// authHTTPClient performs the single-attempt requests: token grants,
+// revocation, and creating and deleting the templated client.
+var authHTTPClient = &http.Client{Timeout: 30 * time.Second}
 
 // NetworkError reports that Globus Auth could not be reached at all, as
 // opposed to Auth answering with an error status. Logout aborts on it (the
@@ -36,16 +37,18 @@ func (e *NetworkError) Error() string { return "cannot reach Globus Auth: " + e.
 func (e *NetworkError) Unwrap() error { return e.Err }
 
 // RevokeToken revokes one access or refresh token at Globus Auth
-// (POST /v2/oauth2/token/revoke, RFC 7009) with the SDK's Auth client. A
-// confidential client (non-empty clientSecret) authenticates with HTTP Basic
-// auth; a native client sends its client_id in the form body. Basic auth with
-// an empty secret is not a valid native-client credential, which is the bug
+// (POST /v2/oauth2/token/revoke, RFC 7009) as issuer, the client the token
+// was issued to (see IssuingClient), with the SDK's Auth client. A
+// confidential client (non-empty Secret) authenticates with HTTP Basic auth;
+// a native client sends its client_id in the form body. Basic auth with an
+// empty secret is not a valid native-client credential, which is the bug
 // Python globus-cli 3.45.0 fixed. An unreachable Auth is a *NetworkError.
-func RevokeToken(ctx context.Context, clientID, clientSecret, token string) error {
-	client, err := revocationClient(ctx, clientID, clientSecret)
+func RevokeToken(ctx context.Context, issuer Client, token string) error {
+	client, err := revocationClient(ctx, issuer)
 	if err != nil {
 		return fmt.Errorf("failed to create auth client: %w", err)
 	}
+	defer client.Close()
 	if err := client.RevokeToken(ctx, token); err != nil {
 		var netErr *core.NetworkError
 		if errors.As(err, &netErr) {
@@ -60,19 +63,20 @@ func RevokeToken(ctx context.Context, clientID, clientSecret, token string) erro
 // app client without a secret, or a Basic-auth confidential client (which
 // needs no scopes) with one. It makes a single attempt with no retries, so an
 // error status is reported as such rather than retried into a network error.
-func revocationClient(ctx context.Context, clientID, clientSecret string) (*auth.Client, error) {
-	if clientID == "" {
-		clientID = DefaultClientID
+func revocationClient(ctx context.Context, issuer Client) (*auth.Client, error) {
+	id := issuer.ID
+	if id == "" {
+		id = DefaultClientID
 	}
 	cfg := &core.Config{
-		BaseURL:     strings.TrimRight(AuthBaseURL, "/") + "/v2",
-		HTTPClient:  revokeHTTPClient,
+		BaseURL:     authV2URL(),
+		HTTPClient:  authHTTPClient,
 		RetryConfig: &core.RetryConfig{},
 	}
-	if clientSecret == "" {
-		return auth.NewNativeAppClient(ctx, clientID, cfg)
+	if issuer.Secret == "" {
+		return auth.NewNativeAppClient(ctx, id, cfg)
 	}
-	cfg.Authorizer = authorizers.NewBasicAuthAuthorizer(clientID, clientSecret)
+	cfg.Authorizer = authorizers.NewBasicAuthAuthorizer(id, issuer.Secret)
 	return auth.NewClient(ctx, cfg)
 }
 
@@ -83,7 +87,7 @@ func IsNetworkError(err error) bool {
 }
 
 // TokenNamespaces lists every token-storage namespace present in the
-// profile's token file: "globus-cli" for the login tokens, plus any dedicated
+// profile's token file: LoginNamespace for the login tokens, plus any dedicated
 // namespaces used for scoped consents (e.g. manage_projects, per-collection
 // data access). Missing file means no namespaces.
 func TokenNamespaces(profile string) ([]string, error) {
