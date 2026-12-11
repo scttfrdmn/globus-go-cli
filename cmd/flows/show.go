@@ -35,7 +35,7 @@ Examples:
 // runFlowsShow shows a flow as the Python CLI's flows show does: GET
 // /flows/{flow_id}, printed as a record of flow_format_fields.
 func runFlowsShow(cmd *cobra.Command, args []string) error {
-	flowID := args[0]
+	flowID := uuidArg(args[0])
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -46,7 +46,7 @@ func runFlowsShow(cmd *cobra.Command, args []string) error {
 	}
 	raw, err := getRaw(ctx, client, "/flows/"+url.PathEscape(flowID), nil)
 	if err != nil {
-		return fmt.Errorf("error getting flow: %w", err)
+		return fmt.Errorf("error getting flow: %w", forFlow(err, flowID))
 	}
 	return displayRecord(ctx, cmd, raw, flowFields)
 }

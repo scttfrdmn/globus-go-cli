@@ -38,6 +38,10 @@ var StartCmd = &cobra.Command{
 The input must conform to the flow's input schema. You can provide input
 from a JSON file or as a JSON string on the command line.
 
+As in the Python CLI, the run is started with a token for the flow's own
+scope. If you have none, the command exits with status 4 and asks you to run
+"globus login --flow FLOW_ID" first.
+
 Text output is a record of the new run, with principals shown as usernames;
 JSON output is the run document as the service returns it. With --wait, the
 run is printed once it has ended.
@@ -72,7 +76,7 @@ func init() {
 }
 
 func runFlowsStart(cmd *cobra.Command, args []string) error {
-	flowID := args[0]
+	flowID := uuidArg(args[0])
 
 	// Validate input
 	if startInputFile == "" && startInputJSON == "" {
@@ -112,7 +116,10 @@ func runFlowsStart(cmd *cobra.Command, args []string) error {
 	}
 	defer cancel()
 
-	client, err := rawClient(ctx)
+	// As in the Python CLI (a SpecificFlowClient), the run is started with
+	// the token for the flow's own scope, which `globus login --flow
+	// FLOW_ID` stores; without it, a MissingLoginError names that command.
+	flowClient, err := specificFlowClient(ctx, flowID)
 	if err != nil {
 		return err
 	}
@@ -132,15 +139,20 @@ func runFlowsStart(cmd *cobra.Command, args []string) error {
 
 	// Start the flow (POST /flows/{flow_id}/run) and print the run document
 	// the service returns as the Python CLI does: a record of
-	// flow_run_format_fields.
-	raw, err := doRaw(ctx, client, http.MethodPost, "/flows/"+url.PathEscape(flowID)+"/run", nil, runInput)
+	// flow_run_format_fields. An auth requirements error suggests the
+	// command that also renews the flow's own token (FlowScopeInjector).
+	raw, err := doRaw(ctx, flowClient, http.MethodPost, "/flows/"+url.PathEscape(flowID)+"/run", nil, runInput)
 	if err != nil {
-		return fmt.Errorf("error starting flow: %w", err)
+		return fmt.Errorf("error starting flow: %w", forFlow(err, flowID))
 	}
 
 	// --wait (not in the Python CLI) prints the run once it has ended
-	// instead.
+	// instead, polling it with the Flows token.
 	if startWait {
+		client, err := rawClient(ctx)
+		if err != nil {
+			return err
+		}
 		raw, err = waitForRun(ctx, cmd, client, raw)
 		if err != nil {
 			return err

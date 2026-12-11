@@ -41,7 +41,7 @@ func init() {
 }
 
 func runFlowsDelete(cmd *cobra.Command, args []string) error {
-	flowID := args[0]
+	flowID := uuidArg(args[0])
 
 	// Confirm deletion unless --yes flag is set
 	if !deleteYes {
@@ -75,7 +75,7 @@ func runFlowsDelete(cmd *cobra.Command, args []string) error {
 	// whether it was deleted, then flow_format_fields.
 	raw, err := doRaw(ctx, client, http.MethodDelete, "/flows/"+url.PathEscape(flowID), nil, nil)
 	if err != nil {
-		return fmt.Errorf("error deleting flow: %w", err)
+		return fmt.Errorf("error deleting flow: %w", forFlow(err, flowID))
 	}
 	return displayRecord(ctx, cmd, raw, deletedFlowFields)
 }

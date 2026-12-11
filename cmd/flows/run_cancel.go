@@ -29,7 +29,7 @@ Examples:
 }
 
 func runFlowsRunCancel(cmd *cobra.Command, args []string) error {
-	runID := args[0]
+	runID := uuidArg(args[0])
 
 	// Create context with timeout
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
@@ -45,7 +45,7 @@ func runFlowsRunCancel(cmd *cobra.Command, args []string) error {
 	// flow_run_format_fields.
 	raw, err := doRaw(ctx, client, http.MethodPost, "/runs/"+url.PathEscape(runID)+"/cancel", nil, nil)
 	if err != nil {
-		return fmt.Errorf("error canceling run: %w", err)
+		return fmt.Errorf("error canceling run: %w", forRun(ctx, err, runID))
 	}
 	return displayRecord(ctx, cmd, raw, runFields)
 }

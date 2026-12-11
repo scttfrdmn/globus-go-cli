@@ -59,7 +59,7 @@ Examples:
 			if limit < 1 {
 				return fmt.Errorf("invalid --limit %d: must be at least 1", limit)
 			}
-			return runFlowsRunShowLogs(cmd, args[0], limit, details, reverse)
+			return runFlowsRunShowLogs(cmd, uuidArg(args[0]), limit, details, reverse)
 		},
 	}
 	cmd.Flags().BoolVar(&details, "details", false, "Include log entry details (using a text record format)")
@@ -113,7 +113,7 @@ func runFlowsRunShowLogs(cmd *cobra.Command, runID string, limit int, details, r
 	// Fetch the run to check its status, as the Python CLI does.
 	raw, err := getRaw(ctx, client, "/runs/"+url.PathEscape(runID), nil)
 	if err != nil {
-		return fmt.Errorf("error getting run: %w", err)
+		return fmt.Errorf("error getting run: %w", forRun(ctx, err, runID))
 	}
 	var run struct {
 		Status string `json:"status"`
@@ -136,6 +136,11 @@ func runFlowsRunShowLogs(cmd *cobra.Command, runID string, limit int, details, r
 // more than limit entries or the service reports no further pages. It returns
 // at most limit entries and whether more exist, as the Python CLI's
 // PagingWrapper does by reading one entry ahead.
+//
+// An auth requirements error for the first page suggests the command that
+// also renews the token of the run's flow, as in Python, whose
+// FlowScopeInjector wraps only that page's request: PagingWrapper gets it
+// up front and the rest as they are printed.
 func collectRunLogs(ctx context.Context, client *core.Client, runID string, limit int, reverse bool) ([]runLogEntry, bool, error) {
 	pageSize := limit + 1
 	if pageSize > maxRunLogPageSize {
@@ -147,9 +152,12 @@ func collectRunLogs(ctx context.Context, client *core.Client, runID string, limi
 	}
 
 	var entries []runLogEntry
-	for {
+	for first := true; ; first = false {
 		raw, err := getRaw(ctx, client, "/runs/"+url.PathEscape(runID)+"/log", query)
 		if err != nil {
+			if first {
+				err = forRun(ctx, err, runID)
+			}
 			return nil, false, err
 		}
 		var page runLogPage

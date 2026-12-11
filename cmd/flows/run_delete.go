@@ -26,7 +26,7 @@ Examples:
 }
 
 func runFlowsRunDelete(cmd *cobra.Command, args []string) error {
-	runID := args[0]
+	runID := uuidArg(args[0])
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -41,7 +41,7 @@ func runFlowsRunDelete(cmd *cobra.Command, args []string) error {
 	// flow_run_format_fields.
 	raw, err := doRaw(ctx, client, http.MethodPost, "/runs/"+url.PathEscape(runID)+"/release", nil, nil)
 	if err != nil {
-		return fmt.Errorf("error deleting run: %w", err)
+		return fmt.Errorf("error deleting run: %w", forRun(ctx, err, runID))
 	}
 	return displayRecord(ctx, cmd, raw, runFields)
 }

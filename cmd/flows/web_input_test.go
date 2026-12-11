@@ -6,6 +6,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -19,21 +20,35 @@ import (
 	"github.com/scttfrdmn/globus-go-sdk/v4/pkg/services/flows"
 )
 
-// useMockFlows points getClient and the raw-document requests (getRawConfig)
-// at handler for the duration of the test.
+// useMockFlows points getClient, the raw-document requests (getRawConfig)
+// and the requests made with a flow's own token (getFlowConfig) at handler
+// for the duration of the test. The Flows token is "test-token", and a
+// flow's token is flowToken(FLOW_ID). The Search lookup of a run's flow
+// (getSearchConfig) fails, unless the test mocks it (see useMockSearch).
 func useMockFlows(t *testing.T, handler http.HandlerFunc) {
 	t.Helper()
 	srv := httptest.NewServer(handler)
 	t.Cleanup(srv.Close)
-	orig, origRaw := getClient, getRawConfig
+	orig, origRaw, origFlow, origSearch := getClient, getRawConfig, getFlowConfig, getSearchConfig
 	getClient = func(ctx context.Context) (*flows.Client, error) {
 		return flows.NewClient(ctx, &core.Config{BaseURL: srv.URL, AccessToken: "test-token", Scopes: []string{"test"}})
 	}
 	getRawConfig = func(ctx context.Context) (*core.Config, error) {
 		return &core.Config{BaseURL: srv.URL, AccessToken: "test-token", Scopes: []string{"test"}}, nil
 	}
-	t.Cleanup(func() { getClient, getRawConfig = orig, origRaw })
+	getFlowConfig = func(_ context.Context, flowID string) (*core.Config, error) {
+		return &core.Config{BaseURL: srv.URL, AccessToken: flowToken(flowID), Scopes: []string{"test"}}, nil
+	}
+	getSearchConfig = func(context.Context) (*core.Config, error) {
+		return nil, errors.New("no Search login in this test")
+	}
+	t.Cleanup(func() {
+		getClient, getRawConfig, getFlowConfig, getSearchConfig = orig, origRaw, origFlow, origSearch
+	})
 }
+
+// flowToken is the mock access token for the flow flowID's own scope.
+func flowToken(flowID string) string { return "flow-token-" + flowID }
 
 // runCmd executes cmd with args in the given output format and returns stdout.
 func runCmd(t *testing.T, cmd *cobra.Command, format string, args ...string) (string, error) {

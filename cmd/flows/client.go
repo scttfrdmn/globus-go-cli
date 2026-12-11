@@ -86,6 +86,45 @@ func rawClient(ctx context.Context) (*core.Client, error) {
 	return client, nil
 }
 
+// getFlowConfig returns the core config for the requests the Python CLI
+// makes with a SpecificFlowClient for the flow flowID, authorized with the
+// flow's own token. It is a variable so tests can point those requests at
+// a mock server.
+var getFlowConfig = specificFlowConfig
+
+// specificFlowConfig is the production getFlowConfig: a core config
+// authorized with the profile's token for the flow's user scope, the token
+// `globus login --flow FLOW_ID` stores (see globusauth.FlowConfig). Without
+// it, the error is the MissingLoginError of Python's
+// LoginManager.get_specific_flow_client.
+func specificFlowConfig(_ context.Context, flowID string) (*core.Config, error) {
+	clientCfg, err := config.LoadClientConfig()
+	if err != nil {
+		return nil, fmt.Errorf("failed to load client configuration: %w", err)
+	}
+	return globusauth.FlowConfig(viper.GetString("profile"), clientCfg.ClientID, clientCfg.ClientSecret, flowID)
+}
+
+// specificFlowClient is the Python CLI's
+// LoginManager.get_specific_flow_client: a core client for the Flows API,
+// authorized with the token for flowID's own scope, which the Python CLI
+// starts and resumes the flow's runs with. Its error, without that token,
+// is a MissingLoginError naming `globus login --flow FLOW_ID`.
+func specificFlowClient(ctx context.Context, flowID string) (*core.Client, error) {
+	cfg, err := getFlowConfig(ctx, flowID)
+	if err != nil {
+		return nil, err
+	}
+	if cfg.BaseURL == "" {
+		cfg.BaseURL = defaultFlowsBaseURL
+	}
+	client, err := core.NewClient(cfg)
+	if err != nil {
+		return nil, fmt.Errorf("failed to create flows client: %w", err)
+	}
+	return client, nil
+}
+
 // getRaw GETs path from the Flows API with client and returns the response
 // document as returned.
 func getRaw(ctx context.Context, client *core.Client, path string, query url.Values) (json.RawMessage, error) {

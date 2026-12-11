@@ -72,6 +72,32 @@ func ToGARE(doc map[string]interface{}) *GARE {
 	return nil
 }
 
+// APIErrorGARE is globus-sdk-python's gare.to_gare for a GlobusAPIError:
+// for the API error err stands for, as the hooks read err (see Handle), the
+// Globus Auth Requirements Error its response document is (see ToGARE) or,
+// failing that, the first of its error subdocuments that is one. isAPIError
+// reports whether err stands for an API error at all; gare is nil if it
+// does not, or if neither the document nor a subdocument is a GARE. Each
+// call parses a new GARE, which the caller may change.
+func APIErrorGARE(err error) (gare *GARE, isAPIError bool) {
+	if err == nil {
+		return nil, false
+	}
+	s := newSubject(err)
+	if s.api == nil {
+		return nil, false
+	}
+	if g := ToGARE(s.api.doc); g != nil {
+		return g, true
+	}
+	for _, d := range s.api.errors {
+		if g := ToGARE(d.raw); g != nil {
+			return g, true
+		}
+	}
+	return nil, true
+}
+
 // parseGARE is GARE.from_dict: code a string, and authorization_parameters
 // an object whose fields have the GlobusAuthorizationParameters types.
 func parseGARE(doc map[string]interface{}) (*GARE, bool) {

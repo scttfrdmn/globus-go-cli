@@ -42,7 +42,7 @@ func init() {
 // runFlowsRunShow shows a run as the Python CLI's flows run show does: GET
 // /runs/{run_id}, printed as a record of flow_run_format_fields.
 func runFlowsRunShow(cmd *cobra.Command, args []string) error {
-	runID := args[0]
+	runID := uuidArg(args[0])
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -59,7 +59,7 @@ func runFlowsRunShow(cmd *cobra.Command, args []string) error {
 	}
 	raw, err := getRaw(ctx, client, "/runs/"+url.PathEscape(runID), query)
 	if err != nil {
-		return fmt.Errorf("error getting run: %w", err)
+		return fmt.Errorf("error getting run: %w", forRun(ctx, err, runID))
 	}
 	return displayRecord(ctx, cmd, raw, runFields)
 }

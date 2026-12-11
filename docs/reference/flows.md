@@ -314,6 +314,10 @@ the consent it needs, or it needs a session update, the command prints the
 "globus session" command to run and exits with status 4 without resuming the
 run. After a session update, resume the run with --skip-inactive-reason-check.
 
+As in the Python CLI, the run is resumed with a token for its flow's own
+scope. If you have none, the command exits with status 4 and asks you to run
+"globus login --flow FLOW_ID" first.
+
 Text output is a record of the resumed run, with principals shown as
 usernames; JSON output is the run document as the service returns it.
 
@@ -459,6 +463,10 @@ Start a new execution (run) of a flow with the specified input.
 
 The input must conform to the flow's input schema. You can provide input
 from a JSON file or as a JSON string on the command line.
+
+As in the Python CLI, the run is started with a token for the flow's own
+scope. If you have none, the command exits with status 4 and asks you to run
+"globus login --flow FLOW_ID" first.
 
 Text output is a record of the new run, with principals shown as usernames;
 JSON output is the run document as the service returns it. With --wait, the

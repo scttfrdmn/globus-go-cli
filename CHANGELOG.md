@@ -7,6 +7,42 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Flows auth requirements errors also request the flow's own scope, as in
+  Python** (#117). Python wraps 11 flows commands in its `FlowScopeInjector`:
+  `flows show`, `delete`, `update` and `start`, and `flows run show`,
+  `show-definition`, `update`, `cancel`, `delete`, `show-logs` and `resume`.
+  When one of them gets an auth requirements error (a GARE, or a legacy
+  `ConsentRequired`), the suggested `globus session consent` or `globus
+  session update` command now requests the flow's `flow_<id>_user` scope
+  first, unless a required scope already starts with it, so it also renews
+  the flow's own token. The message is the default one. A run command looks
+  the run's flow up in Search's Flows run index, and if that lookup fails the
+  error prints as before; `flows run resume` uses the run's flow once it has
+  the run, and `show-logs` covers its first page of log entries and its final
+  check of the run. As in Python, `-F json` still prints the error document,
+  and `--map-http-status` no longer maps these errors.
+
+### Changed
+- **`flows start` and `flows run resume` use the flow's own token, as in
+  Python** (#117). Like Python's `SpecificFlowClient`, they start or resume
+  the run with the token for the flow's `flow_<id>_user` scope that `globus
+  login --flow FLOW_ID` stores, not the Flows token. Without that token they
+  fail with Python's MissingLoginError, `Missing 'user' consent for a flow.`,
+  and the `globus login --flow FLOW_ID` command to run (exit status 4).
+  `flows run resume` first gets the run with the Flows token, for its flow
+  ID, and fails before its inactive-reason check. `start --wait` still polls
+  the run with the Flows token.
+
+### Fixed
+- **Flows commands use FLOW_ID and RUN_ID in canonical form, as in Python**
+  (#117). The 11 commands above treat a UUID argument as `click.UUID` does:
+  lowercase and hyphenated, without braces, a `urn:uuid:` prefix or
+  surrounding spaces. That form goes into request paths, the Search lookup,
+  the `globus login --flow` hint and the `globus flows run resume
+  --skip-inactive-reason-check RUN_ID` epilog. An argument that is not a UUID
+  is still sent as given.
+
 ## [4.11.0-1] - 2026-12-11
 
 Dynamic dependent scopes: `login --gcs`/`--flow`, `session consent
