@@ -23,7 +23,6 @@ import (
 	"github.com/scttfrdmn/globus-go-cli/pkg/globusauth"
 	"github.com/scttfrdmn/globus-go-cli/pkg/usage"
 	"github.com/scttfrdmn/globus-go-sdk/v4/pkg/core"
-	"github.com/scttfrdmn/globus-go-sdk/v4/pkg/services/gcs"
 	"github.com/scttfrdmn/globus-go-sdk/v4/pkg/services/transfer"
 )
 
@@ -103,15 +102,15 @@ func defaultTransferClient(ctx context.Context) (*transfer.Client, error) {
 var gcsConfig = defaultGCSConfig
 
 // defaultGCSConfig is the production gcsConfig. As with the `gcs` and
-// `collection` commands, the token is keyed on the endpoint ID as resource
-// server, and consent is requested (a login prompt) on first use.
-func defaultGCSConfig(ctx context.Context, endpointID string) (*core.Config, error) {
+// `collection` commands, the token is the endpoint's manage_collections token
+// `globus login --gcs ENDPOINT_ID` stores, and without it the error is
+// Python's MissingLoginError naming that command (see globusauth.GCSConfig).
+func defaultGCSConfig(_ context.Context, endpointID string) (*core.Config, error) {
 	clientCfg, err := config.LoadClientConfig()
 	if err != nil {
 		return nil, fmt.Errorf("failed to load client configuration: %w", err)
 	}
-	scope := gcs.EndpointManageCollectionsScope(endpointID)
-	return globusauth.ScopedClientConfig(ctx, viper.GetString("profile"), clientCfg.ClientID, clientCfg.ClientSecret, endpointID, scope, true)
+	return globusauth.GCSConfig(viper.GetString("profile"), clientCfg.ClientID, clientCfg.ClientSecret, endpointID, "")
 }
 
 // loginConfig returns the current profile's stored-token config for svc.
@@ -285,7 +284,7 @@ PATH is joined onto the manager's API root, as in the Python CLI, so
 sends a GET request to https://GCS_MANAGER/api/endpoint.
 
 The request is authorized with the endpoint's manage_collections consent; if
-it has not been granted yet, you are asked to log in to grant it.
+it has not been granted yet, run 'globus login --gcs ENDPOINT_ID' to grant it.
 
 ` + outputHelp,
 		Args: methodArgs(3, 1),

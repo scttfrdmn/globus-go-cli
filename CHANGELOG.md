@@ -7,6 +7,47 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **`login --gcs ENDPOINT_ID[:COLLECTION_ID]`, `login --flow FLOW_ID` and
+  `session consent --timer-data-access COLLECTION_ID`, as in Python** (#120).
+  `--gcs` requests the endpoint's `manage_collections` scope, with a
+  dependent `data_access` scope on the mapped collection when one is given;
+  `--flow` requests the flow's `flow_<id>_user` scope. Both may be repeated,
+  and the login also requests the services' scopes. The tokens are stored,
+  and recorded as issued to the CLI's templated client, where the commands
+  read them, so `gcs`, `collection` and `api gcs` commands for the endpoint
+  ask for no other consent, and `logout` revokes and removes them. `login`
+  runs when any of them is missing; `--force` logs in again regardless, so
+  the `globus login --gcs ... --force` hint for a timed-out session works.
+  `--timer-data-access` requests Python's Timers scope with a dependent
+  Transfer scope carrying each collection's optional `data_access` scope;
+  like Python, `session consent` now also requests the Globus Auth login
+  scopes, and takes no SCOPES when an option gives one.
+
+### Changed
+- **GCS commands without the endpoint's consent fail as in Python** (#120).
+  `gcs`, `collection` and `api gcs` commands no longer start a consent login
+  on first use. Like Python's `get_gcs_client`, they fail with a
+  MissingLoginError: `Missing 'manage_collections' consent on an endpoint.`
+  (or `Missing 'data_access' consent on a mapped collection.`) and the
+  `globus login --gcs ENDPOINT_ID[:COLLECTION_ID]` command to run. Tokens
+  that earlier consents stored are still read.
+
+### Fixed
+- **A plain `globus login` now includes Timers, as in Python** (#127). The
+  CLI requested Timers with `https://auth.globus.org/scopes/a1a171d5-…/timers.api`,
+  which is not a Timers scope, so #40 took Timers out of the default login.
+  The CLI now requests Python's `TIMER_SCOPE_WITH_DEPENDENCIES`,
+  `https://auth.globus.org/scopes/524230d7-ea86-4a52-8312-86065a9e0417/timer[urn:globus:auth:scope:transfer.api.globus.org:all]`,
+  in every login, `session update` and `device` login, after Search and
+  before Flows as Python orders them. As in Python's `has_login`, the login
+  checks compare scope strings without their dependencies, since Globus
+  Auth grants the token `.../timer` alone. A token from `session consent
+  --timer-data-access` now satisfies the timer commands. A missing Timers
+  login suggests plain `globus login` instead of `globus login --scopes
+  timers`. The first `globus login` after upgrading logs in again, to get
+  the Timers token.
+
 ## [4.10.0-4] - 2026-12-06
 
 Python globus-cli 3.45.0 output and error parity: `-F json`, tables and

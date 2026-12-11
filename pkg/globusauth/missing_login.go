@@ -16,22 +16,14 @@ import (
 // (or "Missing logins for Globus Auth and Globus Transfer."), then the
 // command to run. A service's resource server is named as the Python CLI's
 // nice_server_name names it ("Globus Compute" for this CLI's compute
-// service), and any other resource server by its ID. The command is
-// "globus login", or for a service a plain login does not request (Timers)
-// "globus login --scopes" with the services missing.
+// service), and any other resource server by its ID. The command is, as in
+// Python, "globus login", which requests every service.
 func MissingLogin(resourceServers ...string) *errhooks.MissingLoginError {
 	names := make([]string, len(resourceServers))
-	var services []string
-	optIn := false
 	for i, rs := range resourceServers {
 		names[i] = rs
-		for svc, info := range registry {
-			if info.resourceServer == rs {
-				names[i] = info.niceName
-				services = append(services, string(svc))
-				optIn = optIn || !slices.Contains(DefaultLoginServices, svc)
-				break
-			}
+		if svc, ok := serviceOf(rs); ok {
+			names[i] = registry[svc].niceName
 		}
 	}
 	sort.Strings(names)
@@ -39,12 +31,7 @@ func MissingLogin(resourceServers ...string) *errhooks.MissingLoginError {
 	if len(resourceServers) != 1 {
 		login = "logins"
 	}
-	command := "globus login"
-	if optIn {
-		sort.Strings(services)
-		command += " --scopes " + strings.Join(services, ",")
-	}
-	return errhooks.NewMissingLoginError(fmt.Sprintf("Missing %s for %s.", login, formatListOfWords(names)), command)
+	return errhooks.NewMissingLoginError(fmt.Sprintf("Missing %s for %s.", login, formatListOfWords(names)), "globus login")
 }
 
 // RequireLogin is the Python CLI's LoginManager.assert_logins: it returns

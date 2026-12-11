@@ -201,8 +201,8 @@ COLLECTION_BASE_PATH, a file path on the mapped collection.
 Without --user-credential-id, the CLI selects your single User Credential on
 the mapped collection's storage gateway (narrowed by --local-username). For a
 non-high-assurance mapped collection, the endpoint's manage_collections consent
-must include data_access on the mapped collection; the CLI requests it on first
-use.`,
+must include data_access on the mapped collection; grant it with 'globus login
+--gcs ENDPOINT_ID:MAPPED_COLLECTION_ID'.`,
 		Args: cobra.ExactArgs(3),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			mappedID, basePath, displayName := args[0], args[1], args[2]

@@ -8,6 +8,8 @@ import (
 	"net/http"
 	"strings"
 	"testing"
+
+	"github.com/scttfrdmn/globus-go-cli/pkg/globusauth"
 )
 
 func TestCollectionShowResolvesEndpointFromCollectionID(t *testing.T) {
@@ -25,7 +27,7 @@ func TestCollectionShowResolvesEndpointFromCollectionID(t *testing.T) {
 	}
 	call := m.managerCalls[0]
 	if call.EndpointID != testEndpointID || call.ManagerURL != m.gcsURL ||
-		call.Scope != "urn:globus:auth:scope:"+testEndpointID+":manage_collections" || call.Namespace != manageNamespace {
+		call.Scope != "urn:globus:auth:scope:"+testEndpointID+":manage_collections" || call.Namespace != globusauth.LoginNamespace {
 		t.Errorf("manager client should target the owning endpoint's manage_collections scope, got %+v", call)
 	}
 	if req := only(t, m.gcsReqs); req.Method != http.MethodGet || len(req.Query) != 0 {
@@ -508,7 +510,7 @@ func TestCollectionCreateGuestHighAssuranceSkipsDataAccess(t *testing.T) {
 		"--user-credential-id", testCredentialID, "--identity-id", testIdentityID); err != nil {
 		t.Fatal(err)
 	}
-	if len(m.managerCalls) != 1 || m.managerCalls[0].Namespace != manageNamespace {
+	if len(m.managerCalls) != 1 || m.managerCalls[0].Namespace != globusauth.LoginNamespace {
 		t.Errorf("a high-assurance mapped collection needs only manage_collections, got %+v", m.managerCalls)
 	}
 	if ar := only(t, m.authReqs); ar.Path != "/api/identities" || ar.Query.Get("ids") != testIdentityID {

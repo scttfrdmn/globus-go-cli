@@ -50,11 +50,19 @@ type templatedAuth struct {
 	introspectedBy []string
 	deleted        []string
 	revoked        []string
+	revokedTokens  []string // the token of each revocation
 	granted        []string
 	codes          []string
 	deleteStatus   int
 	n              int
+	// codeGrants are the other tokens an authorization code grants, after
+	// the Auth token: for each, its resource server and scope.
+	codeGrants []codeGrant
 }
+
+// codeGrant is a token an authorization code grants besides the Auth
+// token.
+type codeGrant struct{ resourceServer, scope string }
 
 // setupTemplatedAuth isolates HOME, stores a login token, and points Globus
 // Auth at a mock server.
@@ -202,8 +210,16 @@ func (f *templatedAuth) serve(w http.ResponseWriter, r *http.Request) {
 			at, rt := fmt.Sprintf("at-login-%d", f.n), fmt.Sprintf("rt-login-%d", f.n)
 			f.issuedTo[at], f.issuedTo[rt] = client, client
 			authScope, _ := globusauth.Scope(globusauth.ServiceAuth)
+			var others []string
+			for _, g := range f.codeGrants {
+				f.n++
+				oat, ort := fmt.Sprintf("at-login-%d", f.n), fmt.Sprintf("rt-login-%d", f.n)
+				f.issuedTo[oat], f.issuedTo[ort] = client, client
+				others = append(others, fmt.Sprintf(`{"access_token": %q, "refresh_token": %q, "expires_in": 3600,
+  "token_type": "Bearer", "resource_server": %q, "scope": %q}`, oat, ort, g.resourceServer, g.scope))
+			}
 			_, _ = fmt.Fprintf(w, `{"access_token": %q, "refresh_token": %q, "expires_in": 3600, "token_type": "Bearer",
-  "resource_server": "auth.globus.org", "scope": %q}`, at, rt, authScope)
+  "resource_server": "auth.globus.org", "scope": %q, "other_tokens": [%s]}`, at, rt, authScope, strings.Join(others, ", "))
 		default:
 			f.t.Errorf("unexpected grant %q", form.Get("grant_type"))
 			w.WriteHeader(http.StatusBadRequest)
@@ -258,6 +274,7 @@ func (f *templatedAuth) serve(w http.ResponseWriter, r *http.Request) {
 			client = id
 		}
 		f.revoked = append(f.revoked, client)
+		f.revokedTokens = append(f.revokedTokens, form.Get("token"))
 		w.WriteHeader(http.StatusOK)
 
 	default:

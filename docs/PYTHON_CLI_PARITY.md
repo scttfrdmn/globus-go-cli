@@ -117,10 +117,13 @@ arguments, `--all` and `--policy`; `consent` runs a scoped login.
   1. the endpoint's **GCS Manager URL** is now on the transfer `Endpoint`
      (`gcs_manager_url`, SDK v4.8.1-2), so the CLI resolves the manager address
      from the endpoint ID via the Transfer API; and
-  2. **dynamic consent escalation** — `pkg/globusauth.ScopedClientConfig` builds
-     a GlobusApp for an endpoint/collection's dynamic scope and runs a consent
-     login on first use. Management uses the endpoint's `manage_collections`
-     scope (`gcs.EndpointManageCollectionsScope`, SDK v4.8.1-3).
+  2. **dynamic consents** — as in Python, `globus login --gcs
+     ENDPOINT_ID[:MAPPED_COLLECTION_ID]` requests the endpoint's
+     `manage_collections` scope (with a dependent `data_access` scope on the
+     mapped collection), and the commands read that token
+     (`pkg/globusauth.GCSConfig`, #120). Without it they fail, as Python's
+     `get_gcs_client` does, with a MissingLoginError naming the `globus login
+     --gcs` command to run.
   The `gcs collection` / `collection`, `gcs endpoint`, storage-gateway and
   user-credential trees follow Python 3.45.0's shape (#55, #56), and
   `gcs endpoint set-subscription-id` (#79) completes them on SDK v4.10.0-4,
@@ -242,11 +245,12 @@ timer, auth/session). Flags that the v4 SDK cannot express are intentionally
   the paste-code flow, which Python's `--no-local-server` selects; both
   accept `--no-local-server`. (`session update --all` is no longer blocked:
   like Python, it reads the identity set from userinfo.)
-- **`login --gcs/--flow`** and `session consent --timer-data-access` —
-  build dynamic dependent scopes the fixed service registry doesn't model
-  (the `project`/`collection` trees use scoped consent instead). Timers is now
-  selectable via `login --scopes timers` (opt-in because its client-specific
-  scope isn't requestable by a generic client — see #40).
+- **`login --timer flow:FLOW_ID`** — not yet ported (not SDK-blocked): the
+  Timers scope with a dependent flow scope, which Python's `timer create
+  flow` check suggests. (`login --gcs`, `login --flow` and `session consent
+  --timer-data-access` are no longer gaps, #120. Nor is the Timers login: a
+  plain `globus login` requests Python's Timers scope,
+  `.../524230d7-.../timer[...transfer...:all]`, #127.)
 - **`timer create transfer --notify/--skip-source-errors/--fail-on-quota-errors`**
   — transfer-body extras not modeled by the timers schedule/body types.
 - **Granular `task list --filter-task-id/type/label/date`** — absent from the

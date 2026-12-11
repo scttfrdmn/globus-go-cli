@@ -29,8 +29,8 @@ func TestMissingLoginMatchesPython(t *testing.T) {
 		{[]string{"search.api.globus.org"}, "Missing login for Globus Search.", "globus login"},
 		{[]string{"flows.globus.org"}, "Missing login for Globus Flows.", "globus login"},
 		{[]string{"funcx_service"}, "Missing login for Globus Compute.", "globus login"},
-		// A plain login does not request Timers.
-		{[]string{"524230d7-ea86-4a52-8312-86065a9e0417"}, "Missing login for Globus Timers.", "globus login --scopes timers"},
+		// As in Python, a plain login requests Timers too.
+		{[]string{"524230d7-ea86-4a52-8312-86065a9e0417"}, "Missing login for Globus Timers.", "globus login"},
 		// Any other resource server is named by its ID.
 		{[]string{"12b3a34c-b818-4e5c-87e9-a294f43a845c"}, "Missing login for 12b3a34c-b818-4e5c-87e9-a294f43a845c.", "globus login"},
 		// Sorted by name, as Python's format_list_of_words lists them.
@@ -39,7 +39,7 @@ func TestMissingLoginMatchesPython(t *testing.T) {
 		{[]string{"transfer.api.globus.org", "12b3a34c-b818-4e5c-87e9-a294f43a845c", "auth.globus.org"},
 			"Missing logins for 12b3a34c-b818-4e5c-87e9-a294f43a845c, Globus Auth, and Globus Transfer.", "globus login"},
 		{[]string{"524230d7-ea86-4a52-8312-86065a9e0417", "auth.globus.org"},
-			"Missing logins for Globus Auth and Globus Timers.", "globus login --scopes auth,timers"},
+			"Missing logins for Globus Auth and Globus Timers.", "globus login"},
 	} {
 		got := MissingLogin(tc.servers...)
 		if want := missingLoginText(tc.message, tc.command); got.Message != want {
@@ -100,7 +100,7 @@ func TestNoStoredTokenIsMissingLoginError(t *testing.T) {
 		t.Errorf("ClientConfig: got %#v", err)
 	}
 	_, err = ClientConfig(context.Background(), "p", "", "", ServiceTimers)
-	if !errors.As(err, &missing) || missing.Message != missingLoginText("Missing login for Globus Timers.", "globus login --scopes timers") {
+	if !errors.As(err, &missing) || missing.Message != missingLoginText("Missing login for Globus Timers.", "globus login") {
 		t.Errorf("ClientConfig(timers): got %#v", err)
 	}
 }

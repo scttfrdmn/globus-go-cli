@@ -5,7 +5,9 @@ package auth
 import (
 	"context"
 	"fmt"
+	"slices"
 	"sort"
+	"strings"
 	"time"
 
 	"github.com/spf13/cobra"
@@ -15,6 +17,7 @@ import (
 	"github.com/scttfrdmn/globus-go-cli/pkg/globusauth"
 	"github.com/scttfrdmn/globus-go-cli/pkg/identity"
 	"github.com/scttfrdmn/globus-go-cli/pkg/output"
+	"github.com/scttfrdmn/globus-go-cli/pkg/usage"
 	"github.com/scttfrdmn/globus-go-sdk/v4/pkg/services/auth"
 )
 
@@ -47,20 +50,29 @@ func loadClientCreds() (clientID, clientSecret string, err error) {
 // sessionConsentCmd returns the `session consent` command: it runs the login
 // flow requesting one or more explicit scopes, granting those consents.
 func sessionConsentCmd() *cobra.Command {
-	return &cobra.Command{
-		Use:   "consent SCOPE [SCOPE...]",
+	var timerDataAccess []string
+	cmd := &cobra.Command{
+		Use:   "consent [SCOPES]...",
 		Short: "Add specific consents to your session",
 		Long: `Update your current CLI auth session by authenticating with a specific scope
 or set of scopes. Use this when a command needs a consent you have not yet
-granted (e.g. a collection's data_access scope).`,
-		Args: cobra.MinimumNArgs(1),
+granted (e.g. a collection's data_access scope).
+
+--timer-data-access COLLECTION_ID requests, as in Python, the Timers scope
+with a dependent Transfer scope that carries the collection's data_access
+scope, the consent a timer needs to transfer data on the collection. As in
+Python, the login also requests the Globus Auth login scopes.`,
 		RunE: func(cmd *cobra.Command, args []string) error {
+			scopes := consentScopes(args, timerDataAccess)
+			if len(scopes) == 0 {
+				return usage.Error(cmd, "You must provide either SCOPES or at least one scope-defining option.")
+			}
 			profile := viper.GetString("profile")
 			clientID, clientSecret, err := loadClientCreds()
 			if err != nil {
 				return err
 			}
-			stored, err := globusauth.SessionLogin(cmd.Context(), profile, clientID, clientSecret, args, nil)
+			stored, err := globusauth.SessionLogin(cmd.Context(), profile, clientID, clientSecret, scopes, nil)
 			if err != nil {
 				return fmt.Errorf("session consent failed: %w", err)
 			}
@@ -68,6 +80,44 @@ granted (e.g. a collection's data_access scope).`,
 			return nil
 		},
 	}
+	cmd.Flags().StringArrayVar(&timerDataAccess, "timer-data-access", nil, "This is a shorthand for specifying a Globus Timer data_access scope, a type of consent needed for a timer to access certain collections.")
+	return cmd
+}
+
+// consentScopes returns the scopes session consent requests, as Python's
+// does: the SCOPES arguments (each without the single quotes cmd.exe
+// leaves around it), then, for timerDataAccess, the Timers scope with
+// their data_access scopes (see globusauth.TimerScope). Unless there are
+// none, Python's run_login_flow then adds each Globus Auth login scope not
+// already given, as it does for every login.
+func consentScopes(args, timerDataAccess []string) []string {
+	scopes := make([]string, 0, len(args)+1)
+	for _, arg := range args {
+		scopes = append(scopes, unquoteCmdpromptSingleQuotes(arg))
+	}
+	if len(timerDataAccess) > 0 {
+		scopes = append(scopes, globusauth.TimerScope(timerDataAccess...))
+	}
+	if len(scopes) == 0 {
+		return nil
+	}
+	authScope, _ := globusauth.Scope(globusauth.ServiceAuth)
+	for _, s := range strings.Fields(authScope) {
+		if !slices.Contains(scopes, s) {
+			scopes = append(scopes, s)
+		}
+	}
+	return scopes
+}
+
+// unquoteCmdpromptSingleQuotes is the Python CLI's
+// unquote_cmdprompt_single_quotes: it removes a leading and a trailing
+// single quote when arg has both, which cmd.exe passes on as typed.
+func unquoteCmdpromptSingleQuotes(arg string) string {
+	if len(arg) >= 2 && arg[0] == '\'' && arg[len(arg)-1] == '\'' {
+		return arg[1 : len(arg)-1]
+	}
+	return arg
 }
 
 // sessionAuthClient returns the Auth client session show looks identities

@@ -23,6 +23,10 @@ var (
 
 // LoginCmd returns the login command
 func LoginCmd() *cobra.Command {
+	var (
+		gcsServers gcsServersValue
+		flowIDs    uuidsValue
+	)
 	// loginCmd represents the login command
 	loginCmd := &cobra.Command{
 		Use:   "login",
@@ -42,26 +46,38 @@ which also refreshes, revokes and introspects them. A login made as the
 native client by an earlier version of the CLI keeps working until the next
 'globus login', which logs in again through the templated client; 'session
 show' and 'tokens introspect' need that. If GLOBUS_CLIENT_SECRET (or the
-profile's client secret) is set, the configured client logs in instead.`,
+profile's client secret) is set, the configured client logs in instead.
+
+As in Python, --gcs and --flow add the consents that commands for a Globus
+Connect Server endpoint or a flow need: a GCS endpoint's manage_collections
+scope (with a dependent data_access scope on a mapped collection given as
+ENDPOINT_ID:COLLECTION_ID), and a flow's own scope. The login requests them
+with the services' scopes, and runs if any of them is missing. --force logs
+in again even if nothing is missing, which also re-authenticates, as a
+high-assurance collection whose session has timed out needs.`,
 		RunE: func(cmd *cobra.Command, args []string) error {
-			return login(cmd)
+			return login(cmd, loginRequirements(gcsServers.servers, flowIDs.ids))
 		},
 	}
 
 	// Add login flags
-	loginCmd.Flags().StringSliceVar(&loginScopes, "scopes", []string{}, "comma-separated services to request tokens for: auth,transfer,groups,search,flows,compute,timers (default: all except timers)")
+	loginCmd.Flags().StringSliceVar(&loginScopes, "scopes", []string{}, "comma-separated services to request tokens for: auth,transfer,groups,search,flows,compute,timers (default: all)")
 	loginCmd.Flags().BoolVar(&noLocalServer, "no-local-server", false, "do not start a local server for the OAuth callback")
 	loginCmd.Flags().BoolVar(&noSaveTokens, "no-save-tokens", false, "do not save tokens to disk")
 	loginCmd.Flags().BoolVar(&noOpenBrowser, "no-browser", false, "do not automatically open the browser")
-	loginCmd.Flags().BoolVar(&forceLogin, "force", false, "force login even if valid tokens exist")
+	loginCmd.Flags().BoolVar(&forceLogin, "force", false, "Do a fresh login, ignoring any existing credentials")
+	loginCmd.Flags().Var(&gcsServers, "gcs", "A GCS Endpoint ID and optional GCS Mapped Collection ID (<endpoint_id>[:<collection_id>]). For each endpoint, a 'manage_collections' scope will be added with a dependent 'data_access' scope if the collection id is specified. This option may be given multiple times.")
+	loginCmd.Flags().Var(&flowIDs, "flow", "A flow ID, for which permissions will be requested. This option may be given multiple times.")
 
 	return loginCmd
 }
 
-// login handles the login command with globusauth.Login, which runs the
+// login handles the login command with globusauth.LoginWith, which runs the
 // OAuth2 authorization-code flow as the profile's templated client (or the
-// configured confidential client) and stores one token per resource server.
-func login(cmd *cobra.Command) error {
+// configured confidential client) and stores one token per resource server,
+// and the token of each of reqs, the requirements of --gcs and --flow, where
+// the commands that need it read it.
+func login(cmd *cobra.Command, reqs []globusauth.Requirement) error {
 	profile := viper.GetString("profile")
 	fmt.Printf("Using profile: %s\n", profile)
 
@@ -71,10 +87,9 @@ func login(cmd *cobra.Command) error {
 		return fmt.Errorf("failed to load client configuration: %w", err)
 	}
 
-	// Resolve which services to request. Default (no --scopes) is the safe set
-	// that every scope of works with the default native client; Timers is
-	// opt-in because its client-specific scope isn't requestable by a generic
-	// client (issue #40).
+	// Resolve which services to request. Default (no --scopes) is every
+	// service, as Python's login requests them all; --scopes (Go-only)
+	// narrows the set.
 	services := globusauth.DefaultLoginServices
 	if len(loginScopes) > 0 {
 		services = nil
@@ -93,11 +108,12 @@ func login(cmd *cobra.Command) error {
 
 	// Already-logged-in short-circuit: unless --force is given, do nothing if
 	// every requested service has a stored token granted all of its login
-	// scopes and issued to the client this login would run as. A login from
-	// before a scope was added (such as Auth's view_identity_set), or made as
-	// the native client before the CLI logged in through its templated
-	// client, runs again, as in the Python CLI.
-	if !forceLogin && globusauth.HasReusableLogin(profile, clientCfg.ClientSecret, services...) {
+	// scopes and issued to the client this login would run as, and so has
+	// each --gcs and --flow requirement where its commands read it. A login
+	// from before a scope was added (such as Auth's view_identity_set), or
+	// made as the native client before the CLI logged in through its
+	// templated client, runs again, as in the Python CLI.
+	if !forceLogin && globusauth.HasReusableLoginWith(profile, clientCfg.ClientSecret, services, reqs...) {
 		fmt.Println("You are already logged in. Use --force to log in again.")
 		return nil
 	}
@@ -114,7 +130,7 @@ func login(cmd *cobra.Command) error {
 	_ = noLocalServer
 	_ = noOpenBrowser
 
-	if err := globusauth.Login(context.Background(), profile, clientCfg.ClientID, clientCfg.ClientSecret, services...); err != nil {
+	if err := globusauth.LoginWith(context.Background(), profile, clientCfg.ClientID, clientCfg.ClientSecret, services, reqs...); err != nil {
 		return fmt.Errorf("login failed: %w", err)
 	}
 

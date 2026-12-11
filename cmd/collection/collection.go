@@ -35,8 +35,9 @@ func CollectionCmd() *cobra.Command {
 owning endpoint's GCS Manager.
 
 Commands that act on an existing collection take its COLLECTION_ID; the CLI
-looks up the collection's endpoint and GCS Manager URL from it. The endpoint's
-manage_collections consent is requested on first use (a paste-code login).
+looks up the collection's endpoint and GCS Manager URL from it. The commands
+need the endpoint's manage_collections consent; grant it with 'globus login
+--gcs ENDPOINT_ID'.
 
 For compatibility with earlier releases of this CLI, show, update, delete and
 cat also accept the owning ENDPOINT_ID before the COLLECTION_ID, and

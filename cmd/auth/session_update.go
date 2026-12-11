@@ -158,9 +158,7 @@ func sessionUpdate(cmd *cobra.Command, args []string, f *sessionUpdateFlags) err
 	// service's token is renewed in the updated session, and any --scope.
 	var scopes []string
 	for _, svc := range globusauth.DefaultLoginServices {
-		if s, ok := globusauth.Scope(svc); ok {
-			scopes = append(scopes, strings.Fields(s)...)
-		}
+		scopes = append(scopes, globusauth.LoginScopes(svc)...)
 	}
 	scopes = append(scopes, f.scopes...)
 

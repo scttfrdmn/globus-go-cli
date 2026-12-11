@@ -64,8 +64,8 @@ func deviceLogin(cmd *cobra.Command) error {
 	}
 
 	// Determine which services to request tokens for. --scopes names services
-	// (auth,transfer,…,timers); the default set excludes Timers because its
-	// client-specific scope isn't requestable by a generic client (issue #40).
+	// (auth,transfer,…,timers); the default is every service, as a plain
+	// login requests.
 	services := globusauth.DefaultLoginServices
 	if len(loginScopes) > 0 {
 		services = nil

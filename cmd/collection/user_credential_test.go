@@ -11,6 +11,8 @@ import (
 	"testing"
 
 	"github.com/spf13/cobra"
+
+	"github.com/scttfrdmn/globus-go-cli/pkg/globusauth"
 )
 
 func TestUserCredentialList(t *testing.T) {
@@ -219,7 +221,7 @@ func TestUserCredentialManagerUsesEndpointConsent(t *testing.T) {
 	if _, err := run(t, GCSCmd(), "text", "user-credential", "list", testEndpointID); err != nil {
 		t.Fatal(err)
 	}
-	if call := m.managerCalls[0]; call.EndpointID != testEndpointID || call.Namespace != manageNamespace {
+	if call := m.managerCalls[0]; call.EndpointID != testEndpointID || call.Namespace != globusauth.LoginNamespace {
 		t.Errorf("unexpected manager call %+v", call)
 	}
 }
