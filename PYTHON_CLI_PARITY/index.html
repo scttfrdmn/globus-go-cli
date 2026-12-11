@@ -1630,10 +1630,13 @@ arguments, <code>--all</code> and <code>--policy</code>; <code>consent</code> ru
 <li>the endpoint's <strong>GCS Manager URL</strong> is now on the transfer <code>Endpoint</code>
      (<code>gcs_manager_url</code>, SDK v4.8.1-2), so the CLI resolves the manager address
      from the endpoint ID via the Transfer API; and</li>
-<li><strong>dynamic consent escalation</strong> — <code>pkg/globusauth.ScopedClientConfig</code> builds
-     a GlobusApp for an endpoint/collection's dynamic scope and runs a consent
-     login on first use. Management uses the endpoint's <code>manage_collections</code>
-     scope (<code>gcs.EndpointManageCollectionsScope</code>, SDK v4.8.1-3).
+<li><strong>dynamic consents</strong> — as in Python, <code>globus login --gcs
+     ENDPOINT_ID[:MAPPED_COLLECTION_ID]</code> requests the endpoint's
+     <code>manage_collections</code> scope (with a dependent <code>data_access</code> scope on the
+     mapped collection), and the commands read that token
+     (<code>pkg/globusauth.GCSConfig</code>, #120). Without it they fail, as Python's
+     <code>get_gcs_client</code> does, with a MissingLoginError naming the <code>globus login
+     --gcs</code> command to run.
   The <code>gcs collection</code> / <code>collection</code>, <code>gcs endpoint</code>, storage-gateway and
   user-credential trees follow Python 3.45.0's shape (#55, #56), and
   <code>gcs endpoint set-subscription-id</code> (#79) completes them on SDK v4.10.0-4,
@@ -1743,11 +1746,12 @@ timer, auth/session). Flags that the v4 SDK cannot express are intentionally
   the paste-code flow, which Python's <code>--no-local-server</code> selects; both
   accept <code>--no-local-server</code>. (<code>session update --all</code> is no longer blocked:
   like Python, it reads the identity set from userinfo.)</li>
-<li><strong><code>login --gcs/--flow</code></strong> and <code>session consent --timer-data-access</code> —
-  build dynamic dependent scopes the fixed service registry doesn't model
-  (the <code>project</code>/<code>collection</code> trees use scoped consent instead). Timers is now
-  selectable via <code>login --scopes timers</code> (opt-in because its client-specific
-  scope isn't requestable by a generic client — see #40).</li>
+<li><strong><code>login --timer flow:FLOW_ID</code></strong> — not yet ported (not SDK-blocked): the
+  Timers scope with a dependent flow scope, which Python's <code>timer create
+  flow</code> check suggests. (<code>login --gcs</code>, <code>login --flow</code> and <code>session consent
+  --timer-data-access</code> are no longer gaps, #120. Nor is the Timers login: a
+  plain <code>globus login</code> requests Python's Timers scope,
+  <code>.../524230d7-.../timer[...transfer...:all]</code>, #127.)</li>
 <li><strong><code>timer create transfer --notify/--skip-source-errors/--fail-on-quota-errors</code></strong>
   — transfer-body extras not modeled by the timers schedule/body types.</li>
 <li><strong>Granular <code>task list --filter-task-id/type/label/date</code></strong> — absent from the
@@ -1780,7 +1784,7 @@ addable if/when the SDK grows the corresponding field.</p>
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 7, 2026 05:57:54 UTC">December 7, 2026</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 11, 2026 02:05:00 UTC">December 11, 2026</span>
   </span>
 
     

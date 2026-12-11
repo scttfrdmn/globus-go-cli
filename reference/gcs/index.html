@@ -2820,8 +2820,8 @@
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>Manager: collections, the endpoint itself and its roles, storage gateways, and
 <a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>user credentials.
 <a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>
-<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>The endpoint's manage_collections consent is requested on first use (a
-<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>paste-code login).
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>Commands need the endpoint's manage_collections consent; grant it with
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>'globus login --gcs ENDPOINT_ID'.
 <a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>
 <a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>Usage:
 <a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>  globus gcs [command]
@@ -2841,26 +2841,27 @@
 <a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>owning endpoint's GCS Manager.
 <a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>
 <a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>Commands that act on an existing collection take its COLLECTION_ID; the CLI
-<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>looks up the collection's endpoint and GCS Manager URL from it. The endpoint's
-<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>manage_collections consent is requested on first use (a paste-code login).
-<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>
-<a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>For compatibility with earlier releases of this CLI, show, update, delete and
-<a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a>cat also accept the owning ENDPOINT_ID before the COLLECTION_ID, and
-<a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a>"create ENDPOINT_ID --type mapped|guest ..." still works.
-<a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a>
-<a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a>Usage:
-<a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a>  globus gcs collection [command]
-<a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a>
-<a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a>Available Commands:
-<a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a>  cat         Print a file's contents from an HTTPS-enabled collection
-<a id="__codelineno-1-17" name="__codelineno-1-17" href="#__codelineno-1-17"></a>  create      Create a new Collection
-<a id="__codelineno-1-18" name="__codelineno-1-18" href="#__codelineno-1-18"></a>  delete      Delete an existing Collection
-<a id="__codelineno-1-19" name="__codelineno-1-19" href="#__codelineno-1-19"></a>  list        List all Collections on an Endpoint
-<a id="__codelineno-1-20" name="__codelineno-1-20" href="#__codelineno-1-20"></a>  role        Manage Roles on Collections
-<a id="__codelineno-1-21" name="__codelineno-1-21" href="#__codelineno-1-21"></a>  show        Show a Collection definition
-<a id="__codelineno-1-22" name="__codelineno-1-22" href="#__codelineno-1-22"></a>  update      Update a Collection definition
-<a id="__codelineno-1-23" name="__codelineno-1-23" href="#__codelineno-1-23"></a>
-<a id="__codelineno-1-24" name="__codelineno-1-24" href="#__codelineno-1-24"></a>Use "globus gcs collection [command] --help" for more information about a command.
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>looks up the collection's endpoint and GCS Manager URL from it. The commands
+<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>need the endpoint's manage_collections consent; grant it with 'globus login
+<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>--gcs ENDPOINT_ID'.
+<a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>
+<a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a>For compatibility with earlier releases of this CLI, show, update, delete and
+<a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a>cat also accept the owning ENDPOINT_ID before the COLLECTION_ID, and
+<a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a>"create ENDPOINT_ID --type mapped|guest ..." still works.
+<a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a>
+<a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a>Usage:
+<a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a>  globus gcs collection [command]
+<a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a>
+<a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a>Available Commands:
+<a id="__codelineno-1-17" name="__codelineno-1-17" href="#__codelineno-1-17"></a>  cat         Print a file's contents from an HTTPS-enabled collection
+<a id="__codelineno-1-18" name="__codelineno-1-18" href="#__codelineno-1-18"></a>  create      Create a new Collection
+<a id="__codelineno-1-19" name="__codelineno-1-19" href="#__codelineno-1-19"></a>  delete      Delete an existing Collection
+<a id="__codelineno-1-20" name="__codelineno-1-20" href="#__codelineno-1-20"></a>  list        List all Collections on an Endpoint
+<a id="__codelineno-1-21" name="__codelineno-1-21" href="#__codelineno-1-21"></a>  role        Manage Roles on Collections
+<a id="__codelineno-1-22" name="__codelineno-1-22" href="#__codelineno-1-22"></a>  show        Show a Collection definition
+<a id="__codelineno-1-23" name="__codelineno-1-23" href="#__codelineno-1-23"></a>  update      Update a Collection definition
+<a id="__codelineno-1-24" name="__codelineno-1-24" href="#__codelineno-1-24"></a>
+<a id="__codelineno-1-25" name="__codelineno-1-25" href="#__codelineno-1-25"></a>Use "globus gcs collection [command] --help" for more information about a command.
 </code></pre></div>
 <h2 id="globus-gcs-collection-cat">globus gcs collection cat<a class="headerlink" href="#globus-gcs-collection-cat" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>Read and print a file from a Globus Connect Server v5 collection over its
@@ -2909,8 +2910,8 @@
 <a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a>Without --user-credential-id, the CLI selects your single User Credential on
 <a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a>the mapped collection's storage gateway (narrowed by --local-username). For a
 <a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a>non-high-assurance mapped collection, the endpoint's manage_collections consent
-<a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a>must include data_access on the mapped collection; the CLI requests it on first
-<a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a>use.
+<a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a>must include data_access on the mapped collection; grant it with 'globus login
+<a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a>--gcs ENDPOINT_ID:MAPPED_COLLECTION_ID'.
 <a id="__codelineno-4-12" name="__codelineno-4-12" href="#__codelineno-4-12"></a>
 <a id="__codelineno-4-13" name="__codelineno-4-13" href="#__codelineno-4-13"></a>Usage:
 <a id="__codelineno-4-14" name="__codelineno-4-14" href="#__codelineno-4-14"></a>  globus gcs collection create guest MAPPED_COLLECTION_ID COLLECTION_BASE_PATH DISPLAY_NAME [flags]
@@ -3378,26 +3379,27 @@
 <a id="__codelineno-40-2" name="__codelineno-40-2" href="#__codelineno-40-2"></a>owning endpoint's GCS Manager.
 <a id="__codelineno-40-3" name="__codelineno-40-3" href="#__codelineno-40-3"></a>
 <a id="__codelineno-40-4" name="__codelineno-40-4" href="#__codelineno-40-4"></a>Commands that act on an existing collection take its COLLECTION_ID; the CLI
-<a id="__codelineno-40-5" name="__codelineno-40-5" href="#__codelineno-40-5"></a>looks up the collection's endpoint and GCS Manager URL from it. The endpoint's
-<a id="__codelineno-40-6" name="__codelineno-40-6" href="#__codelineno-40-6"></a>manage_collections consent is requested on first use (a paste-code login).
-<a id="__codelineno-40-7" name="__codelineno-40-7" href="#__codelineno-40-7"></a>
-<a id="__codelineno-40-8" name="__codelineno-40-8" href="#__codelineno-40-8"></a>For compatibility with earlier releases of this CLI, show, update, delete and
-<a id="__codelineno-40-9" name="__codelineno-40-9" href="#__codelineno-40-9"></a>cat also accept the owning ENDPOINT_ID before the COLLECTION_ID, and
-<a id="__codelineno-40-10" name="__codelineno-40-10" href="#__codelineno-40-10"></a>"create ENDPOINT_ID --type mapped|guest ..." still works.
-<a id="__codelineno-40-11" name="__codelineno-40-11" href="#__codelineno-40-11"></a>
-<a id="__codelineno-40-12" name="__codelineno-40-12" href="#__codelineno-40-12"></a>Usage:
-<a id="__codelineno-40-13" name="__codelineno-40-13" href="#__codelineno-40-13"></a>  globus collection [command]
-<a id="__codelineno-40-14" name="__codelineno-40-14" href="#__codelineno-40-14"></a>
-<a id="__codelineno-40-15" name="__codelineno-40-15" href="#__codelineno-40-15"></a>Available Commands:
-<a id="__codelineno-40-16" name="__codelineno-40-16" href="#__codelineno-40-16"></a>  cat         Print a file's contents from an HTTPS-enabled collection
-<a id="__codelineno-40-17" name="__codelineno-40-17" href="#__codelineno-40-17"></a>  create      Create a new Collection
-<a id="__codelineno-40-18" name="__codelineno-40-18" href="#__codelineno-40-18"></a>  delete      Delete an existing Collection
-<a id="__codelineno-40-19" name="__codelineno-40-19" href="#__codelineno-40-19"></a>  list        List all Collections on an Endpoint
-<a id="__codelineno-40-20" name="__codelineno-40-20" href="#__codelineno-40-20"></a>  role        Manage Roles on Collections
-<a id="__codelineno-40-21" name="__codelineno-40-21" href="#__codelineno-40-21"></a>  show        Show a Collection definition
-<a id="__codelineno-40-22" name="__codelineno-40-22" href="#__codelineno-40-22"></a>  update      Update a Collection definition
-<a id="__codelineno-40-23" name="__codelineno-40-23" href="#__codelineno-40-23"></a>
-<a id="__codelineno-40-24" name="__codelineno-40-24" href="#__codelineno-40-24"></a>Use "globus collection [command] --help" for more information about a command.
+<a id="__codelineno-40-5" name="__codelineno-40-5" href="#__codelineno-40-5"></a>looks up the collection's endpoint and GCS Manager URL from it. The commands
+<a id="__codelineno-40-6" name="__codelineno-40-6" href="#__codelineno-40-6"></a>need the endpoint's manage_collections consent; grant it with 'globus login
+<a id="__codelineno-40-7" name="__codelineno-40-7" href="#__codelineno-40-7"></a>--gcs ENDPOINT_ID'.
+<a id="__codelineno-40-8" name="__codelineno-40-8" href="#__codelineno-40-8"></a>
+<a id="__codelineno-40-9" name="__codelineno-40-9" href="#__codelineno-40-9"></a>For compatibility with earlier releases of this CLI, show, update, delete and
+<a id="__codelineno-40-10" name="__codelineno-40-10" href="#__codelineno-40-10"></a>cat also accept the owning ENDPOINT_ID before the COLLECTION_ID, and
+<a id="__codelineno-40-11" name="__codelineno-40-11" href="#__codelineno-40-11"></a>"create ENDPOINT_ID --type mapped|guest ..." still works.
+<a id="__codelineno-40-12" name="__codelineno-40-12" href="#__codelineno-40-12"></a>
+<a id="__codelineno-40-13" name="__codelineno-40-13" href="#__codelineno-40-13"></a>Usage:
+<a id="__codelineno-40-14" name="__codelineno-40-14" href="#__codelineno-40-14"></a>  globus collection [command]
+<a id="__codelineno-40-15" name="__codelineno-40-15" href="#__codelineno-40-15"></a>
+<a id="__codelineno-40-16" name="__codelineno-40-16" href="#__codelineno-40-16"></a>Available Commands:
+<a id="__codelineno-40-17" name="__codelineno-40-17" href="#__codelineno-40-17"></a>  cat         Print a file's contents from an HTTPS-enabled collection
+<a id="__codelineno-40-18" name="__codelineno-40-18" href="#__codelineno-40-18"></a>  create      Create a new Collection
+<a id="__codelineno-40-19" name="__codelineno-40-19" href="#__codelineno-40-19"></a>  delete      Delete an existing Collection
+<a id="__codelineno-40-20" name="__codelineno-40-20" href="#__codelineno-40-20"></a>  list        List all Collections on an Endpoint
+<a id="__codelineno-40-21" name="__codelineno-40-21" href="#__codelineno-40-21"></a>  role        Manage Roles on Collections
+<a id="__codelineno-40-22" name="__codelineno-40-22" href="#__codelineno-40-22"></a>  show        Show a Collection definition
+<a id="__codelineno-40-23" name="__codelineno-40-23" href="#__codelineno-40-23"></a>  update      Update a Collection definition
+<a id="__codelineno-40-24" name="__codelineno-40-24" href="#__codelineno-40-24"></a>
+<a id="__codelineno-40-25" name="__codelineno-40-25" href="#__codelineno-40-25"></a>Use "globus collection [command] --help" for more information about a command.
 </code></pre></div>
 <h2 id="globus-collection-cat">globus collection cat<a class="headerlink" href="#globus-collection-cat" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-41-1" name="__codelineno-41-1" href="#__codelineno-41-1"></a>Read and print a file from a Globus Connect Server v5 collection over its
@@ -3446,8 +3448,8 @@
 <a id="__codelineno-43-7" name="__codelineno-43-7" href="#__codelineno-43-7"></a>Without --user-credential-id, the CLI selects your single User Credential on
 <a id="__codelineno-43-8" name="__codelineno-43-8" href="#__codelineno-43-8"></a>the mapped collection's storage gateway (narrowed by --local-username). For a
 <a id="__codelineno-43-9" name="__codelineno-43-9" href="#__codelineno-43-9"></a>non-high-assurance mapped collection, the endpoint's manage_collections consent
-<a id="__codelineno-43-10" name="__codelineno-43-10" href="#__codelineno-43-10"></a>must include data_access on the mapped collection; the CLI requests it on first
-<a id="__codelineno-43-11" name="__codelineno-43-11" href="#__codelineno-43-11"></a>use.
+<a id="__codelineno-43-10" name="__codelineno-43-10" href="#__codelineno-43-10"></a>must include data_access on the mapped collection; grant it with 'globus login
+<a id="__codelineno-43-11" name="__codelineno-43-11" href="#__codelineno-43-11"></a>--gcs ENDPOINT_ID:MAPPED_COLLECTION_ID'.
 <a id="__codelineno-43-12" name="__codelineno-43-12" href="#__codelineno-43-12"></a>
 <a id="__codelineno-43-13" name="__codelineno-43-13" href="#__codelineno-43-13"></a>Usage:
 <a id="__codelineno-43-14" name="__codelineno-43-14" href="#__codelineno-43-14"></a>  globus collection create guest MAPPED_COLLECTION_ID COLLECTION_BASE_PATH DISPLAY_NAME [flags]
@@ -3841,7 +3843,7 @@
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 6, 2026 17:32:09 UTC">December 6, 2026</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 11, 2026 02:05:00 UTC">December 11, 2026</span>
   </span>
 
     

@@ -1701,35 +1701,46 @@
 <a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a>show' and 'tokens introspect' need that. If GLOBUS_CLIENT_SECRET (or the
 <a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a>profile's client secret) is set, the configured client logs in instead.
 <a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a>
-<a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a>Usage:
-<a id="__codelineno-0-19" name="__codelineno-0-19" href="#__codelineno-0-19"></a>  globus login [flags]
-<a id="__codelineno-0-20" name="__codelineno-0-20" href="#__codelineno-0-20"></a>
-<a id="__codelineno-0-21" name="__codelineno-0-21" href="#__codelineno-0-21"></a>Flags:
-<a id="__codelineno-0-22" name="__codelineno-0-22" href="#__codelineno-0-22"></a>      --force             force login even if valid tokens exist
-<a id="__codelineno-0-23" name="__codelineno-0-23" href="#__codelineno-0-23"></a>      --no-browser        do not automatically open the browser
-<a id="__codelineno-0-24" name="__codelineno-0-24" href="#__codelineno-0-24"></a>      --no-local-server   do not start a local server for the OAuth callback
-<a id="__codelineno-0-25" name="__codelineno-0-25" href="#__codelineno-0-25"></a>      --no-save-tokens    do not save tokens to disk
-<a id="__codelineno-0-26" name="__codelineno-0-26" href="#__codelineno-0-26"></a>      --scopes strings    comma-separated services to request tokens for: auth,transfer,groups,search,flows,compute,timers (default: all except timers)
+<a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a>As in Python, --gcs and --flow add the consents that commands for a Globus
+<a id="__codelineno-0-19" name="__codelineno-0-19" href="#__codelineno-0-19"></a>Connect Server endpoint or a flow need: a GCS endpoint's manage_collections
+<a id="__codelineno-0-20" name="__codelineno-0-20" href="#__codelineno-0-20"></a>scope (with a dependent data_access scope on a mapped collection given as
+<a id="__codelineno-0-21" name="__codelineno-0-21" href="#__codelineno-0-21"></a>ENDPOINT_ID:COLLECTION_ID), and a flow's own scope. The login requests them
+<a id="__codelineno-0-22" name="__codelineno-0-22" href="#__codelineno-0-22"></a>with the services' scopes, and runs if any of them is missing. --force logs
+<a id="__codelineno-0-23" name="__codelineno-0-23" href="#__codelineno-0-23"></a>in again even if nothing is missing, which also re-authenticates, as a
+<a id="__codelineno-0-24" name="__codelineno-0-24" href="#__codelineno-0-24"></a>high-assurance collection whose session has timed out needs.
+<a id="__codelineno-0-25" name="__codelineno-0-25" href="#__codelineno-0-25"></a>
+<a id="__codelineno-0-26" name="__codelineno-0-26" href="#__codelineno-0-26"></a>Usage:
+<a id="__codelineno-0-27" name="__codelineno-0-27" href="#__codelineno-0-27"></a>  globus login [flags]
+<a id="__codelineno-0-28" name="__codelineno-0-28" href="#__codelineno-0-28"></a>
+<a id="__codelineno-0-29" name="__codelineno-0-29" href="#__codelineno-0-29"></a>Flags:
+<a id="__codelineno-0-30" name="__codelineno-0-30" href="#__codelineno-0-30"></a>      --flow UUID                             A flow ID, for which permissions will be requested. This option may be given multiple times.
+<a id="__codelineno-0-31" name="__codelineno-0-31" href="#__codelineno-0-31"></a>      --force                                 Do a fresh login, ignoring any existing credentials
+<a id="__codelineno-0-32" name="__codelineno-0-32" href="#__codelineno-0-32"></a>      --gcs &lt;endpoint_id&gt;[:&lt;collection_id&gt;]   A GCS Endpoint ID and optional GCS Mapped Collection ID (&lt;endpoint_id&gt;[:&lt;collection_id&gt;]). For each endpoint, a 'manage_collections' scope will be added with a dependent 'data_access' scope if the collection id is specified. This option may be given multiple times.
+<a id="__codelineno-0-33" name="__codelineno-0-33" href="#__codelineno-0-33"></a>      --no-browser                            do not automatically open the browser
+<a id="__codelineno-0-34" name="__codelineno-0-34" href="#__codelineno-0-34"></a>      --no-local-server                       do not start a local server for the OAuth callback
+<a id="__codelineno-0-35" name="__codelineno-0-35" href="#__codelineno-0-35"></a>      --no-save-tokens                        do not save tokens to disk
+<a id="__codelineno-0-36" name="__codelineno-0-36" href="#__codelineno-0-36"></a>      --scopes strings                        comma-separated services to request tokens for: auth,transfer,groups,search,flows,compute,timers (default: all)
 </code></pre></div>
 <h2 id="globus-logout">globus logout<a class="headerlink" href="#globus-logout" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>Log out of the Globus CLI.
 <a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>
-<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>This revokes every token the CLI holds for the current profile (login tokens
-<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>and any scoped consents, such as manage_projects or collection data access),
-<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>each as the client it was issued to, and removes them from local storage.
-<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>The CLI's templated client for the profile is kept.
-<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>
-<a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>Interactive sessions are asked to confirm; pass --yes to skip the prompt.
-<a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a>If Globus Auth cannot be reached, logout is cancelled so the tokens can still
-<a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a>be revoked later; pass --ignore-errors to remove them locally anyway (then
-<a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a>rescind them at https://auth.globus.org/consents).
-<a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a>
-<a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a>Usage:
-<a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a>  globus logout [flags]
-<a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a>
-<a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a>Flags:
-<a id="__codelineno-1-17" name="__codelineno-1-17" href="#__codelineno-1-17"></a>      --ignore-errors   Ignore any errors encountered during logout
-<a id="__codelineno-1-18" name="__codelineno-1-18" href="#__codelineno-1-18"></a>      --yes             Automatically say "yes" to all prompts
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>This revokes every token the CLI holds for the current profile (login tokens,
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>including those 'login --gcs' and 'login --flow' add, and any scoped
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>consents, such as manage_projects or collection data access), each as the
+<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>client it was issued to, and removes them from local storage.
+<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>The CLI's templated client for the profile is kept.
+<a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>
+<a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a>Interactive sessions are asked to confirm; pass --yes to skip the prompt.
+<a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a>If Globus Auth cannot be reached, logout is cancelled so the tokens can still
+<a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a>be revoked later; pass --ignore-errors to remove them locally anyway (then
+<a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a>rescind them at https://auth.globus.org/consents).
+<a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a>
+<a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a>Usage:
+<a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a>  globus logout [flags]
+<a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a>
+<a id="__codelineno-1-17" name="__codelineno-1-17" href="#__codelineno-1-17"></a>Flags:
+<a id="__codelineno-1-18" name="__codelineno-1-18" href="#__codelineno-1-18"></a>      --ignore-errors   Ignore any errors encountered during logout
+<a id="__codelineno-1-19" name="__codelineno-1-19" href="#__codelineno-1-19"></a>      --yes             Automatically say "yes" to all prompts
 </code></pre></div>
 <h2 id="globus-whoami">globus whoami<a class="headerlink" href="#globus-whoami" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>Display information for the currently logged-in user.
@@ -1795,8 +1806,16 @@
 <a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>or set of scopes. Use this when a command needs a consent you have not yet
 <a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>granted (e.g. a collection's data_access scope).
 <a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>
-<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>Usage:
-<a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a>  globus session consent SCOPE [SCOPE...] [flags]
+<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>--timer-data-access COLLECTION_ID requests, as in Python, the Timers scope
+<a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a>with a dependent Transfer scope that carries the collection's data_access
+<a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a>scope, the consent a timer needs to transfer data on the collection. As in
+<a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a>Python, the login also requests the Globus Auth login scopes.
+<a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a>
+<a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a>Usage:
+<a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a>  globus session consent [SCOPES]... [flags]
+<a id="__codelineno-5-12" name="__codelineno-5-12" href="#__codelineno-5-12"></a>
+<a id="__codelineno-5-13" name="__codelineno-5-13" href="#__codelineno-5-13"></a>Flags:
+<a id="__codelineno-5-14" name="__codelineno-5-14" href="#__codelineno-5-14"></a>      --timer-data-access stringArray   This is a shorthand for specifying a Globus Timer data_access scope, a type of consent needed for a timer to access certain collections.
 </code></pre></div>
 <h2 id="globus-session-show">globus session show<a class="headerlink" href="#globus-session-show" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>Show the identities that have authenticated in your current Globus Auth
@@ -1954,7 +1973,7 @@
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 7, 2026 05:57:54 UTC">December 7, 2026</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 11, 2026 02:05:00 UTC">December 11, 2026</span>
   </span>
 
     
