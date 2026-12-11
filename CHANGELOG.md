@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.11.0-1] - 2026-12-11
+
+Dynamic dependent scopes: `login --gcs`/`--flow`, `session consent
+--timer-data-access`, and Python's Timers scope in every login. Go SDK
+v4.11.0-1 (Python globus-sdk 4.11.0), with a 401 refreshing the token and
+retrying.
+
 ### Added
 - **`login --gcs ENDPOINT_ID[:COLLECTION_ID]`, `login --flow FLOW_ID` and
   `session consent --timer-data-access COLLECTION_ID`, as in Python** (#120).
