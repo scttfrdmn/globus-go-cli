@@ -33,7 +33,7 @@ Examples:
 }
 
 func runFlowsRunShowDefinition(cmd *cobra.Command, args []string) error {
-	runID := args[0]
+	runID := uuidArg(args[0])
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -44,7 +44,7 @@ func runFlowsRunShowDefinition(cmd *cobra.Command, args []string) error {
 	}
 	raw, err := getRaw(ctx, client, "/runs/"+url.PathEscape(runID)+"/definition", nil)
 	if err != nil {
-		return fmt.Errorf("error getting run definition: %w", err)
+		return fmt.Errorf("error getting run definition: %w", forRun(ctx, err, runID))
 	}
 	return printRunDefinition(cmd.OutOrStdout(), raw)
 }

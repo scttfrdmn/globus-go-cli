@@ -52,7 +52,7 @@ func init() {
 }
 
 func runFlowsRunUpdate(cmd *cobra.Command, args []string) error {
-	runID := args[0]
+	runID := uuidArg(args[0])
 
 	// Build update request with only specified fields
 	request := &flows.RunUpdate{}
@@ -93,7 +93,7 @@ func runFlowsRunUpdate(cmd *cobra.Command, args []string) error {
 	// flow_run_format_fields.
 	raw, err := doRaw(ctx, client, http.MethodPut, "/runs/"+url.PathEscape(runID), nil, request)
 	if err != nil {
-		return fmt.Errorf("error updating run: %w", err)
+		return fmt.Errorf("error updating run: %w", forRun(ctx, err, runID))
 	}
 	return displayRecord(ctx, cmd, raw, runFields)
 }

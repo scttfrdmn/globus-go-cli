@@ -4,6 +4,9 @@ package errhooks
 
 import (
 	"encoding/json"
+	"errors"
+	"fmt"
+	"net/http"
 	"reflect"
 	"testing"
 )
@@ -84,5 +87,49 @@ func TestOtherRequirements(t *testing.T) {
 		if got := g.AuthorizationParameters.OtherRequirements(); !reflect.DeepEqual(got, tc.want) {
 			t.Errorf("%s: got %q, want %q", tc.params, got, tc.want)
 		}
+	}
+}
+
+// TestAPIErrorGARE checks APIErrorGARE reads an API error as
+// globus-sdk-python's gare.to_gare reads a GlobusAPIError: its document
+// first, then each of its error subdocuments, and only API errors.
+func TestAPIErrorGARE(t *testing.T) {
+	for _, tc := range []struct {
+		name  string
+		err   error
+		want  *GARE
+		isAPI bool
+	}{
+		{"the document", sdkError(t, flowsHost, "/flows/x", jsonResponse(http.StatusForbidden, flowsWebInputPolicyRequired)),
+			&GARE{Code: "AuthenticationPolicyRequired", AuthorizationParameters: AuthorizationParameters{
+				SessionMessage:          "Globus Flows detected an unsatisfied session policy for this web input.",
+				SessionRequiredPolicies: []string{"6f2c1d7e-3b4a-4a5e-9f0f-8f2a1b7c4d9e"}}}, true},
+		// FlowsAPIError reads a top-level "error" object as its only
+		// subdocument: here, an action provider's ConsentRequired.
+		{"a Flows error subdocument", sdkError(t, flowsHost, "/runs/x", jsonResponse(http.StatusForbidden,
+			`{"error": {"code": "ConsentRequired", "required_scope": "s1", "description": "d"}}`)),
+			&GARE{Code: "ConsentRequired", AuthorizationParameters: AuthorizationParameters{SessionMessage: "d", RequiredScopes: []string{"s1"}}}, true},
+		// Each of a JSON:API error's errors, the first that is one.
+		{"the first subdocument that is one", sdkError(t, otherHost, "/x", response{status: http.StatusForbidden, contentType: "application/vnd.api+json",
+			body: `{"errors": [{"code": "Other", "detail": "x"}, {"code": "ConsentRequired", "required_scopes": ["s2"]}, {"code": "ConsentRequired", "required_scopes": ["s3"]}]}`}),
+			&GARE{Code: "ConsentRequired", AuthorizationParameters: AuthorizationParameters{RequiredScopes: []string{"s2"}}}, true},
+		{"not a GARE", sdkError(t, flowsHost, "/runs/x", jsonResponse(http.StatusNotFound, `{"error": {"code": "NOT_FOUND", "detail": "No run"}}`)), nil, true},
+		{"no JSON document", sdkError(t, flowsHost, "/runs/x", response{status: http.StatusBadGateway, contentType: "text/html", body: "<html></html>"}), nil, true},
+		{"not an API error", fmt.Errorf("wrapped: %w", errors.New("boom")), nil, false},
+		{"nil", nil, nil, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			got, isAPI := APIErrorGARE(tc.err)
+			if !reflect.DeepEqual(got, tc.want) || isAPI != tc.isAPI {
+				t.Errorf("got %#v, %v\nwant %#v, %v", got, isAPI, tc.want, tc.isAPI)
+			}
+		})
+	}
+	// Each call parses a new GARE.
+	err := sdkError(t, flowsHost, "/flows/x", jsonResponse(http.StatusForbidden, flowsWebInputPolicyRequired))
+	first, _ := APIErrorGARE(err)
+	first.AuthorizationParameters.RequiredScopes = []string{"changed"}
+	if second, _ := APIErrorGARE(err); second.AuthorizationParameters.RequiredScopes != nil {
+		t.Errorf("a change to one GARE reached the next: %#v", second)
 	}
 }

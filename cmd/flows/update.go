@@ -95,7 +95,7 @@ func init() {
 }
 
 func runFlowsUpdate(cmd *cobra.Command, args []string) error {
-	flowID := args[0]
+	flowID := uuidArg(args[0])
 
 	// Build update request with only specified fields
 	request := &flows.FlowUpdate{}
@@ -184,7 +184,7 @@ func runFlowsUpdate(cmd *cobra.Command, args []string) error {
 	// service returns as the Python CLI does: a record of flow_format_fields.
 	raw, err := doRaw(ctx, client, http.MethodPut, "/flows/"+url.PathEscape(flowID), nil, request)
 	if err != nil {
-		return fmt.Errorf("error updating flow: %w", err)
+		return fmt.Errorf("error updating flow: %w", forFlow(err, flowID))
 	}
 	return displayRecord(ctx, cmd, raw, flowFields)
 }

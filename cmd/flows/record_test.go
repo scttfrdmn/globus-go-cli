@@ -51,6 +51,8 @@ var recordIdentities = map[string]string{
 type recordedRequest struct {
 	method, path, query string
 	body                map[string]interface{}
+	// auth is its Authorization header.
+	auth string
 }
 
 // String renders the request as "METHOD /path[?query]".
@@ -79,7 +81,7 @@ func useMockRecordServices(t *testing.T, routes map[string]string) (*[]recordedR
 	var mu sync.Mutex
 	var flowReqs []recordedRequest
 	useMockFlows(t, func(w http.ResponseWriter, r *http.Request) {
-		req := recordedRequest{method: r.Method, path: r.URL.Path, query: r.URL.RawQuery}
+		req := recordedRequest{method: r.Method, path: r.URL.Path, query: r.URL.RawQuery, auth: r.Header.Get("Authorization")}
 		if b, _ := io.ReadAll(r.Body); len(b) > 0 {
 			if err := json.Unmarshal(b, &req.body); err != nil {
 				t.Errorf("request body %q: %v", b, err)
