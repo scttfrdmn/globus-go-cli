@@ -180,12 +180,16 @@ func (a *refreshingAuthorizer) GetAuthorizationHeader(ctx context.Context) (stri
 	return "Bearer " + a.td.AccessToken, nil
 }
 
-// HandleMissingAuthorization refreshes the access token, and reports
-// whether that succeeded.
-func (a *refreshingAuthorizer) HandleMissingAuthorization(ctx context.Context) bool {
+// HandleMissingAuthorization answers a 401 by forgetting the access token
+// and returning true, as Python's RenewingAuthorizer does: the SDK then asks
+// GetAuthorizationHeader for the retry's header, which refreshes. So a
+// failed refresh (e.g. invalid_grant) is the request's error, as Python's
+// AuthAPIError is, not the 401.
+func (a *refreshingAuthorizer) HandleMissingAuthorization(context.Context) bool {
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	return a.refresh(ctx) == nil
+	a.td.AccessToken = ""
+	return true
 }
 
 // refresh refreshes a.td. a.mu must be held.

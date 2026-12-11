@@ -32,6 +32,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (or `Missing 'data_access' consent on a mapped collection.`) and the
   `globus login --gcs ENDPOINT_ID[:COLLECTION_ID]` command to run. Tokens
   that earlier consents stored are still read.
+- **Go SDK v4.11.0-1, which ports Python globus-sdk 4.11.0** (#129). GCS
+  output names the new Gfarm connector, which was `UNKNOWN (2aba8e4c-…)`
+  before.
 
 ### Fixed
 - **A plain `globus login` now includes Timers, as in Python** (#127). The
@@ -47,6 +50,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   login suggests plain `globus login` instead of `globus login --scopes
   timers`. The first `globus login` after upgrading logs in again, to get
   the Timers token.
+- **A 401 refreshes the token and resends the request, as in Python**
+  (#129). A token revoked before its recorded expiry used to fail the
+  command. Now the CLI refreshes it as the client it was issued to, stores
+  it, and retries once. If the refresh fails, the command reports the token
+  endpoint's error (e.g. `invalid_grant`), as Python does, not the 401.
+  `globus api --no-retry` turns the retry off.
+
 
 ## [4.10.0-4] - 2026-12-06
 
